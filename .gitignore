@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Ignore Notion schema file
+notion-schema.json
+notion-sample-entry.json
+notion-extracted-data.json
