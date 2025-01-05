@@ -4,7 +4,7 @@ import PreviewIcon from '@mui/icons-material/Preview';
 import SendIcon from '@mui/icons-material/Send';
 import RichTextEditor from '@/components/RichTextEditor';
 import { getDatabaseProperties } from '@/lib/notion';
-import { log } from '@/lib/logger';
+import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
 import { GetServerSideProps } from 'next';
 
@@ -39,9 +39,9 @@ export default function Home({ movies, total }: HomeProps) {
         throw new Error('Failed to send newsletter');
       }
 
-      log.info('Newsletter sent successfully');
+      logger.info('Newsletter sent successfully');
     } catch (error) {
-      log.error('Failed to send newsletter', error);
+      logger.error('Failed to send newsletter', { error });
     }
   };
 

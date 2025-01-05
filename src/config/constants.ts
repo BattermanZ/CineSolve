@@ -5,8 +5,10 @@ export const CONFIG = {
   },
   LISTMONK: {
     API_URL: process.env.LISTMONK_API_URL || '',
-    USERNAME: process.env.LISTMONK_USERNAME || '',
-    PASSWORD: process.env.LISTMONK_PASSWORD || '',
+    API_USER: process.env.LISTMONK_API_USER || '',
+    API_KEY: process.env.LISTMONK_API_KEY || '',
+    LIST_ID: Number(process.env.LISTMONK_LIST_ID) || 0,
+    FROM_EMAIL: process.env.LISTMONK_FROM_EMAIL || '',
   },
   APP: {
     NEWSLETTER_FREQUENCY_DAYS: 14,

@@ -1,22 +1,95 @@
 import { useEffect, useState } from 'react';
-import { Container, Typography, Paper, Box, CircularProgress } from '@mui/material';
-import { useRouter } from 'next/router';
-import Image from 'next/image';
+import { CircularProgress, Box, Button, Snackbar, Alert, Paper, Typography } from '@mui/material';
 import { NotionMovie } from '@/types/notion';
 
 export default function Preview() {
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [introduction, setIntroduction] = useState('');
   const [movies, setMovies] = useState<NotionMovie[]>([]);
+  const [htmlPreview, setHtmlPreview] = useState('');
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error';
+  }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
 
   useEffect(() => {
     const intro = localStorage.getItem('newsletterIntroduction');
     const moviesData = localStorage.getItem('newsletterMovies');
     if (intro) setIntroduction(intro);
     if (moviesData) setMovies(JSON.parse(moviesData));
+
+    // Fetch the HTML preview
+    fetchHtmlPreview(intro || '', moviesData ? JSON.parse(moviesData) : []);
     setLoading(false);
   }, []);
+
+  const fetchHtmlPreview = async (intro: string, moviesList: NotionMovie[]) => {
+    try {
+      const response = await fetch('/api/send-newsletter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Preview-Only': 'true', // Add this header to indicate preview mode
+        },
+        body: JSON.stringify({
+          introduction: intro,
+          movies: moviesList,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch preview');
+      }
+
+      const data = await response.json();
+      setHtmlPreview(data.html);
+    } catch (error) {
+      console.error('Failed to fetch preview:', error);
+    }
+  };
+
+  const handleSendNewsletter = async () => {
+    try {
+      setSending(true);
+      
+      const response = await fetch('/api/send-newsletter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          introduction,
+          movies,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to send newsletter');
+      }
+
+      setSnackbar({
+        open: true,
+        message: 'Newsletter sent successfully!',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Failed to send newsletter:', error);
+      setSnackbar({
+        open: true,
+        message: error instanceof Error ? error.message : 'Failed to send newsletter. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -27,106 +100,68 @@ export default function Preview() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <Paper sx={{ p: 4, mb: 4 }}>
-        <Typography variant="h2" component="h1" gutterBottom sx={{ color: '#1976d2' }}>
-          CineSolve Newsletter
-        </Typography>
-        
-        <Box sx={{ my: 4 }}>
-          <div dangerouslySetInnerHTML={{ __html: introduction }} />
-        </Box>
+    <>
+      <Box mb={4} display="flex" justifyContent="center">
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleSendNewsletter}
+          disabled={sending}
+          sx={{ position: 'fixed', bottom: 20, zIndex: 1000 }}
+        >
+          {sending ? 'Sending...' : 'Send Newsletter'}
+        </Button>
+      </Box>
 
-        {movies.map((movie, index) => (
-          <Paper key={index} sx={{ p: 3, mb: 3, bgcolor: '#f5f5f5' }}>
-            <Box sx={{ display: 'flex', gap: 3 }}>
-              {movie.imageUrl && (
-                <Box sx={{ 
-                  position: 'relative', 
-                  width: 120, 
-                  height: 180, 
-                  flexShrink: 0,
-                  borderRadius: 1,
-                  overflow: 'hidden',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-                }}>
-                  <Image
-                    src={movie.imageUrl}
-                    alt={movie.title || 'Movie poster'}
-                    fill
-                    style={{ objectFit: 'cover' }}
-                  />
-                </Box>
-              )}
-              
-              <Box sx={{ flex: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <Typography variant="h5" sx={{ color: '#2c3e50' }}>
-                    {movie.title}
-                  </Typography>
-                  <Typography 
-                    variant="body2" 
-                    sx={{ 
-                      bgcolor: movie.type === 'Movie' ? 'primary.main' : 'secondary.main',
-                      color: 'white',
-                      px: 1,
-                      py: 0.5,
-                      borderRadius: 1,
-                      fontSize: '0.75rem'
-                    }}
-                  >
-                    {movie.type}
-                  </Typography>
-                </Box>
-                
-                {movie.director && (
-                  <Typography variant="subtitle1" sx={{ mb: 2, color: '#34495e' }}>
-                    Directed by {movie.director}
-                  </Typography>
-                )}
+      <Box p={3}>
+        <Paper sx={{ p: 2, mb: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            HTML Preview
+          </Typography>
+          <Box
+            component="pre"
+            sx={{
+              backgroundColor: '#f5f5f5',
+              p: 2,
+              borderRadius: 1,
+              overflow: 'auto',
+              maxHeight: '500px',
+              '& code': {
+                fontFamily: 'monospace',
+                whiteSpace: 'pre-wrap',
+                wordWrap: 'break-word',
+              },
+            }}
+          >
+            <code>{htmlPreview}</code>
+          </Box>
+        </Paper>
 
-                {movie.synopsis && (
-                  <Typography variant="body1" sx={{ mb: 2 }}>
-                    {movie.synopsis}
-                  </Typography>
-                )}
-                
-                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                  {movie.aurelRating && (
-                    <Paper sx={{ px: 2, py: 1, bgcolor: '#e3f2fd', color: '#1565c0' }}>
-                      Aurel: {movie.aurelRating}
-                    </Paper>
-                  )}
-                  {movie.nadineRating && (
-                    <Paper sx={{ px: 2, py: 1, bgcolor: '#fce4ec', color: '#c2185b' }}>
-                      Nadine: {movie.nadineRating}
-                    </Paper>
-                  )}
-                </Box>
+        <Paper sx={{ p: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            Visual Preview
+          </Typography>
+          <Box
+            sx={{
+              backgroundColor: '#fff',
+              p: 2,
+              borderRadius: 1,
+              '& > *': { maxWidth: '100%' },
+            }}
+            dangerouslySetInnerHTML={{ __html: htmlPreview }}
+          />
+        </Paper>
+      </Box>
 
-                {movie.genre.length > 0 && (
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
-                    {movie.genre.map((g, i) => (
-                      <Paper 
-                        key={i} 
-                        sx={{ 
-                          px: 1.5, 
-                          py: 0.5, 
-                          bgcolor: 'rgba(0,0,0,0.04)', 
-                          color: 'text.secondary',
-                          fontSize: '0.875rem'
-                        }}
-                      >
-                        {g}
-                      </Paper>
-                    ))}
-                  </Box>
-                )}
-              </Box>
-            </Box>
-          </Paper>
-        ))}
-      </Paper>
-    </Container>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+      >
+        <Alert severity={snackbar.severity} sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </>
   );
 } 

@@ -1,7 +1,7 @@
 import type { AppProps } from 'next/app'
 import { useEffect } from 'react'
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material'
-import { log } from '@/lib/logger'
+import { logger } from '@/lib/logger'
 
 const theme = createTheme({
   typography: {
@@ -46,7 +46,7 @@ const theme = createTheme({
 
 export default function App({ Component, pageProps }: AppProps) {
   useEffect(() => {
-    log.info('Application started')
+    logger.info('Application started')
   }, [])
 
   return <ThemeProvider theme={theme}>
