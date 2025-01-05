@@ -75,6 +75,14 @@ function getMultiSelectContent(property: NotionProperty): string[] {
   return property.multi_select.map((option: NotionMultiSelectOption) => option.name);
 }
 
+function getImageUrl(property: NotionProperty): string | null {
+  if (property?.type !== 'files' || !property.files?.length) {
+    return null;
+  }
+  const file = property.files[0];
+  return file.type === 'external' ? file.external.url : file.file.url;
+}
+
 export async function getDatabaseProperties() {
   try {
     log.info('Starting to fetch database entries...');
@@ -88,6 +96,12 @@ export async function getDatabaseProperties() {
         database_id: CONFIG.NOTION.DATABASE_ID,
         page_size: 100,
         start_cursor: startCursor,
+        sorts: [
+          {
+            property: 'Last Edited',
+            direction: 'descending',
+          },
+        ],
       });
 
       const pageResults = response.results.filter((page): page is PageObjectResponse => 
@@ -122,6 +136,10 @@ export async function getDatabaseProperties() {
 
           // URLs
           trailer: props['Trailer']?.type === 'url' ? props['Trailer'].url : null,
+          imageUrl: getImageUrl(props['IMG']),
+
+          // Type
+          type: getSelectContent(props['Type']),
 
           // Timestamps
           createdTime: page.created_time,
@@ -146,18 +164,27 @@ export async function getDatabaseProperties() {
       // Filter only movies that have either Aurel's or Nadine's rating
       .filter(movie => movie.aurelRating !== null || movie.nadineRating !== null);
 
-    const totalRatedMovies = extractedData.length;
-    log.info(`Found ${totalRatedMovies} movies with ratings`);
+    // Separate movies and TV series
+    const movies = extractedData.filter(item => item.type === 'Movie').slice(0, 5);
+    const series = extractedData.filter(item => item.type === 'TV Series').slice(0, 5);
+
+    // Combine and sort by last edited
+    const combinedResults = [...movies, ...series].sort(
+      (a, b) => new Date(b.lastEdited).getTime() - new Date(a.lastEdited).getTime()
+    );
+
+    const totalRatedItems = extractedData.length;
+    log.info(`Found ${movies.length} movies and ${series.length} TV series with ratings`);
 
     // Write to file only on server side
     writeToFile('notion-extracted-data.json', {
-      total: totalRatedMovies,
-      movies: extractedData
+      total: totalRatedItems,
+      movies: combinedResults
     });
 
     return {
-      total: totalRatedMovies,
-      movies: extractedData
+      total: totalRatedItems,
+      movies: combinedResults
     };
   } catch (error) {
     log.error('Error fetching database properties', error);

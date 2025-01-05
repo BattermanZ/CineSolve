@@ -8,6 +8,7 @@ export interface NotionMovie {
   nadineInsight: string | null;
   imdbId: string | null;
   trailer: string | null;
+  imageUrl: string | null;
   createdTime: string;
   lastEdited: string;
   watchedInCinema: boolean;
@@ -16,6 +17,7 @@ export interface NotionMovie {
   top: string | null;
   hiddenGem: string | null;
   genre: string[];
+  type: string | null;
 }
 
 export interface NewsletterData {
