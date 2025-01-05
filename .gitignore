@@ -44,3 +44,6 @@ next-env.d.ts
 notion-schema.json
 notion-sample-entry.json
 notion-extracted-data.json
+
+# examples
+/example files

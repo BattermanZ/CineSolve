@@ -3,10 +3,19 @@ import { CONFIG } from '@/config/constants';
 import fs from 'fs';
 import path from 'path';
 import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
+import { log } from './logger';
 
 const notion = new Client({
   auth: CONFIG.NOTION.API_KEY,
 });
+
+// Only use fs in server-side code
+const writeToFile = (filename: string, data: any) => {
+  if (typeof window === 'undefined') {
+    const filePath = path.join(process.cwd(), filename);
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  }
+};
 
 interface NotionRichText {
   type: 'text';
@@ -68,7 +77,7 @@ function getMultiSelectContent(property: NotionProperty): string[] {
 
 export async function getDatabaseProperties() {
   try {
-    console.log('Fetching database entries...');
+    log.info('Starting to fetch database entries...');
     let allResults: PageObjectResponse[] = [];
     let hasMore = true;
     let startCursor: string | undefined = undefined;
@@ -89,10 +98,10 @@ export async function getDatabaseProperties() {
       hasMore = response.has_more;
       startCursor = response.next_cursor || undefined;
       
-      console.log(`Fetched batch of ${pageResults.length} entries...`);
+      log.info(`Fetched batch of ${pageResults.length} entries...`);
     }
 
-    console.log(`Processing ${allResults.length} total entries...`);
+    log.info(`Processing ${allResults.length} total entries...`);
     const extractedData = allResults
       .map((page: PageObjectResponse) => {
         const props = page.properties;
@@ -138,21 +147,20 @@ export async function getDatabaseProperties() {
       .filter(movie => movie.aurelRating !== null || movie.nadineRating !== null);
 
     const totalRatedMovies = extractedData.length;
-    console.log(`Found ${totalRatedMovies} movies with ratings`);
+    log.info(`Found ${totalRatedMovies} movies with ratings`);
 
-    // Write extracted data to file for debugging
-    const extractedPath = path.join(process.cwd(), 'notion-extracted-data.json');
-    fs.writeFileSync(extractedPath, JSON.stringify({
+    // Write to file only on server side
+    writeToFile('notion-extracted-data.json', {
       total: totalRatedMovies,
       movies: extractedData
-    }, null, 2), 'utf-8');
+    });
 
     return {
       total: totalRatedMovies,
       movies: extractedData
     };
   } catch (error) {
-    console.error('Error fetching database properties:', error);
+    log.error('Error fetching database properties', error);
     throw error;
   }
 } 

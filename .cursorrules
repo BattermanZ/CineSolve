@@ -1,0 +1,61 @@
+Project: Cinesolve
+Description: A simple newsletter automation system that pulls movie reviews from Notion and sends them via Listmonk.
+
+Technical Stack:
+- Next.js (pages router)
+- React Email for newsletter templates
+- Notion API for fetching reviews
+- Listmonk for sending newsletters
+- Docker for deployment
+
+Architecture Rules:
+1. Keep it simple - no database needed, direct processing only
+2. Minimal dependencies - only essential packages
+3. Single codebase combining frontend and backend
+4. Follow React Email best practices for email templates
+
+Core Features:
+1. Fetch from Notion:
+   - Get movies and TV shows with their properties
+   - Focus on recently reviewed items
+   - Essential properties: Name, Synopsis, Director, Genre, Rating, Review
+
+2. Web Interface:
+   - Simple, clean and beautifulUI
+   - Text field for newsletter introduction
+   - Preview functionality
+   - Send button
+
+3. Newsletter Template:
+   - Use @react-email/components
+   - Responsive design
+   - Beautiful and clean design
+   - Clean typography
+   - Card-based layout for reviews
+
+Code Style:
+- Use TypeScript for type safety
+- Implement proper error handling
+- Keep components small and focused
+- Use meaningful variable names
+- Add comments for complex logic
+
+File Structure:
+/src
+  /components     # React components
+  /emails        # Email templates
+  /lib           # Utility functions
+  /pages         # Next.js pages
+  /types         # TypeScript types
+
+Don't:
+- Add unnecessary complexity
+- Include database systems
+- Over-engineer solutions
+- Add unused features
+
+Focus on:
+- Clean, maintainable code
+- Core functionality first
+- Performance
+- User experience

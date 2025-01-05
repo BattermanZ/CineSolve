@@ -1,0 +1,32 @@
+[2025-01-05T07:30:25.110Z] info: Application started
+[2025-01-05T07:33:29.258Z] info: Application started
+[2025-01-05T07:46:21.330Z] info: Application started
+[2025-01-05T07:46:21.332Z] info: Starting to fetch database entries...
+[2025-01-05T07:46:21.647Z] error: Error fetching database properties: Load failed
+[2025-01-05T07:46:21.649Z] error: Failed to fetch movies: Load failed
+[2025-01-05T07:46:23.581Z] info: Starting to fetch database entries...
+[2025-01-05T07:46:23.583Z] info: Application started
+[2025-01-05T07:46:23.786Z] error: Error fetching database properties: Load failed
+[2025-01-05T07:46:23.788Z] error: Failed to fetch movies: Load failed
+[2025-01-05T07:46:30.101Z] info: Application started
+[2025-01-05T07:46:42.045Z] info: Starting to fetch database entries...
+[2025-01-05T07:46:42.047Z] info: Application started
+[2025-01-05T07:46:42.238Z] error: Error fetching database properties: Load failed
+[2025-01-05T07:46:42.239Z] error: Failed to fetch movies: Load failed
+[2025-01-05T08:01:30.875Z] info: Application started
+[2025-01-05T08:01:40.224Z] info: Application started
+[2025-01-05T08:03:45.317Z] info: Application started
+[2025-01-05T08:33:00.370Z] info: Application started
+[2025-01-05T08:41:59.720Z] info: Application started
+[2025-01-05T09:39:48.434Z] info: Application started
+[2025-01-05T09:39:48.435Z] info: Application started
+[2025-01-05T09:40:36.311Z] info: Application started
+[2025-01-05T09:40:36.314Z] info: Application started
+[2025-01-05T09:45:49.703Z] info: Application started
+[2025-01-05T09:45:49.704Z] info: Application started
+[2025-01-05T10:27:30.911Z] info: Application started
+[2025-01-05T10:27:30.914Z] info: Application started
+[2025-01-05T10:27:36.819Z] info: Application started
+[2025-01-05T10:27:36.821Z] info: Application started
+[2025-01-05T10:27:53.085Z] info: Application started
+[2025-01-05T10:27:53.090Z] info: Application started

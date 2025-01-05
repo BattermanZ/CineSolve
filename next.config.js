@@ -1,13 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  webpack: (config) => {
-    config.externals = [...config.externals, '@react-email/components'];
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      // Don't attempt to load node-specific modules on the client side
+      config.resolve.fallback = {
+        fs: false,
+        path: false
+      };
+    }
     return config;
-  },
-  images: {
-    domains: ['www.notion.so'], // Add other domains as needed
-  },
-};
+  }
+}
 
-module.exports = nextConfig; 
+module.exports = nextConfig 
