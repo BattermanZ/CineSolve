@@ -1,42 +1,95 @@
-import { getStreamingInfo, organizeStreamingServices } from '@/lib/streaming';
+import { getStreamingInfo, organizeStreamingServices, COUNTRY_NAMES } from '@/lib/streaming';
 import { Metadata } from 'next';
 import Image from 'next/image';
 
-const COUNTRY_NAMES: Record<string, string> = {
-  'nl': 'Netherlands',
-  'fr': 'France',
-  'gb': 'United Kingdom',
-  'at': 'Austria',
-  'au': 'Australia',
-  'ca': 'Canada',
-  'de': 'Germany',
-  'ie': 'Ireland',
-  'it': 'Italy',
-  'us': 'United States'
-};
-
-interface PageProps {
-  params: {
-    imdbId: string;
+interface StreamingService {
+  serviceName: string;
+  streamingType: string;
+  price?: {
+    formatted: string;
   };
+  quality?: string;
+  addon?: string;
+  serviceId: string;
+  serviceThemeColor?: string;
+  imageSet?: {
+    lightThemeImage: string;
+    darkThemeImage: string;
+    whiteImage: string;
+  };
+  videoLink?: string;
+  link: string;
+  expiresSoon?: boolean;
+}
+
+function groupServicesByType(services: StreamingService[]) {
+  return {
+    free: services.filter(s => s.streamingType === 'free'),
+    subscription: services.filter(s => s.streamingType === 'subscription'),
+    paid: services.filter(s => ['rent', 'buy'].includes(s.streamingType))
+  };
+}
+
+function ServiceCard({ service }: { service: StreamingService }) {
+  return (
+    <div 
+      className="group relative bg-white rounded-lg border border-gray-100 hover:border-gray-200 transition-all duration-200 hover:shadow-sm"
+      style={{ borderLeftWidth: '4px', borderLeftColor: service.serviceThemeColor || '#e5e7eb' }}
+    >
+      <a
+        href={service.videoLink || service.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block p-4"
+      >
+        <div className="flex items-center gap-3">
+          {service.imageSet && (
+            <Image
+              src={service.imageSet.lightThemeImage}
+              alt={service.serviceName}
+              width={80}
+              height={24}
+              className="h-6 w-auto"
+            />
+          )}
+          {!service.imageSet && (
+            <span className="font-medium">{service.serviceName}</span>
+          )}
+        </div>
+        
+        <div className="mt-2 text-sm text-gray-600">
+          {service.price ? (
+            <span>{service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)} - {service.price.formatted}</span>
+          ) : (
+            <span>{service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)}</span>
+          )}
+          {service.quality && (
+            <span className="ml-2 text-gray-500">• {service.quality.toUpperCase()}</span>
+          )}
+          {service.addon && (
+            <span className="ml-2 text-gray-500">• {service.addon}</span>
+          )}
+          {service.expiresSoon && (
+            <span className="ml-2 text-red-600">• Expiring Soon</span>
+          )}
+        </div>
+      </a>
+    </div>
+  );
 }
 
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
-  const imdbId = await Promise.resolve(params.imdbId);
-  const info = await getStreamingInfo(imdbId);
+  const info = await getStreamingInfo(params.imdbId);
   return {
     title: info ? `Watch ${info.title} (${info.year})` : 'Streaming Availability',
     description: info ? `Find where to watch ${info.title} online` : undefined,
   };
 }
 
-export default async function WatchPage(
-  { params }: { params: { imdbId: string } }
-) {
-  const imdbId = await Promise.resolve(params.imdbId);
-  const info = await getStreamingInfo(imdbId);
+export default async function WatchPage({ params }: { params: { imdbId: string } }) {
+  const info = await getStreamingInfo(params.imdbId);
   
   if (!info) {
     return (
@@ -52,130 +105,142 @@ export default async function WatchPage(
   const { byCountry, allCountries, priorityCountries } = organizeStreamingServices(info.streamingServices);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl mb-2">
-            {info.title} ({info.year})
-          </h1>
-          <p className="text-gray-600">
-            Find where to watch across different streaming platforms
-          </p>
-        </div>
-
-        {/* Priority Countries */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Featured Countries</h2>
-          <div className="grid gap-6 md:grid-cols-3">
-            {priorityCountries.map(country => (
-              <div key={country} className="bg-gray-50 rounded-lg p-4">
-                <h3 className="font-medium text-gray-900 mb-3">
-                  {COUNTRY_NAMES[country]}
-                </h3>
-                {byCountry[country]?.length > 0 ? (
-                  <ul className="space-y-3">
-                    {byCountry[country].map((service, index) => (
-                      <li key={`${service.serviceId}-${index}`} 
-                          style={{ borderLeft: `4px solid ${service.serviceThemeColor || '#e5e7eb'}` }}
-                          className="pl-3 py-2 bg-white rounded shadow-sm">
-                        <a
-                          href={service.videoLink || service.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
-                          <div className="font-medium text-gray-900 flex items-center gap-2">
-                            {service.imageSet && (
-                              <Image
-                                src={service.imageSet.lightThemeImage}
-                                alt={service.serviceName}
-                                width={80}
-                                height={24}
-                                className="h-6 w-auto"
-                              />
-                            )}
-                            {!service.imageSet && service.serviceName}
-                          </div>
-                          <div className="text-sm text-gray-600 mt-1">
-                            {service.streamingType === 'subscription' ? 'Subscription' : 
-                             service.streamingType === 'free' ? 'Free' :
-                             service.price ? `${service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)} - ${service.price.formatted}` :
-                             service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)}
-                            {service.quality && ` • ${service.quality.toUpperCase()}`}
-                            {service.addon && ` • ${service.addon}`}
-                            {service.expiresSoon && (
-                              <span className="text-red-600 ml-1">• Expiring Soon</span>
-                            )}
-                          </div>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-gray-500 italic">Not available</p>
-                )}
-              </div>
-            ))}
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-gradient-to-b from-gray-900 to-gray-800 text-white py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div>
+            <h1 className="text-4xl font-bold mb-2">{info.title}</h1>
+            <p className="text-2xl text-gray-300 mb-4">{info.year}</p>
+            <p className="text-gray-400">
+              Find where to watch across different streaming platforms
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* All Countries */}
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">All Countries</h2>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {priorityCountries.map(country => {
+            const services = byCountry[country] || [];
+            const groupedServices = groupServicesByType(services);
+            
+            return (
+              <div key={country} 
+                   className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                <div className="p-6">
+                  <h2 className="text-xl font-bold text-gray-900 mb-6">
+                    {COUNTRY_NAMES[country]}
+                  </h2>
+                  
+                  {services.length > 0 ? (
+                    <div className="space-y-6">
+                      {/* Free Services */}
+                      {groupedServices.free.length > 0 && (
+                        <div>
+                          <h3 className="text-sm font-medium text-gray-500 mb-3">Free</h3>
+                          <div className="space-y-2">
+                            {groupedServices.free.map((service, index) => (
+                              <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Subscription Services */}
+                      {groupedServices.subscription.length > 0 && (
+                        <div>
+                          <h3 className="text-sm font-medium text-gray-500 mb-3">Subscription</h3>
+                          <div className="space-y-2">
+                            {groupedServices.subscription.map((service, index) => (
+                              <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Paid Services */}
+                      {groupedServices.paid.length > 0 && (
+                        <div>
+                          <h3 className="text-sm font-medium text-gray-500 mb-3">Buy or Rent</h3>
+                          <div className="space-y-2">
+                            {groupedServices.paid.map((service, index) => (
+                              <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-gray-500 italic">Not available</p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-12">
+          <h2 className="text-xl font-bold text-gray-900 mb-6">All Countries</h2>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {allCountries
               .filter(c => !priorityCountries.includes(c))
               .filter(c => byCountry[c]?.length > 0)
-              .map(country => (
-                <div key={country} className="border-l-4 border-gray-200 pl-4">
-                  <h3 className="font-medium text-gray-900 mb-3">
-                    {COUNTRY_NAMES[country] || country}
-                  </h3>
-                  <ul className="space-y-2">
-                    {byCountry[country].map((service, index) => (
-                      <li key={`${service.serviceId}-${index}`}
-                          style={{ borderLeft: `4px solid ${service.serviceThemeColor || '#e5e7eb'}` }}
-                          className="pl-3 py-2 bg-white rounded shadow-sm">
-                        <a
-                          href={service.videoLink || service.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
-                          <div className="font-medium text-gray-900 flex items-center gap-2">
-                            {service.imageSet && (
-                              <Image
-                                src={service.imageSet.lightThemeImage}
-                                alt={service.serviceName}
-                                width={80}
-                                height={24}
-                                className="h-6 w-auto"
-                              />
-                            )}
-                            {!service.imageSet && service.serviceName}
+              .map(country => {
+                const services = byCountry[country] || [];
+                const groupedServices = groupServicesByType(services);
+                
+                return (
+                  <div key={country} 
+                       className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-200">
+                    <div className="p-6">
+                      <h3 className="text-lg font-bold text-gray-900 mb-4">
+                        {COUNTRY_NAMES[country] || country}
+                      </h3>
+                      
+                      <div className="space-y-4">
+                        {/* Free Services */}
+                        {groupedServices.free.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-500 mb-2">Free</h4>
+                            <div className="space-y-2">
+                              {groupedServices.free.map((service, index) => (
+                                <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                              ))}
+                            </div>
                           </div>
-                          <div className="text-sm text-gray-600 mt-1">
-                            {service.streamingType === 'subscription' ? 'Subscription' : 
-                             service.streamingType === 'free' ? 'Free' :
-                             service.price ? `${service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)} - ${service.price.formatted}` :
-                             service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)}
-                            {service.quality && ` • ${service.quality.toUpperCase()}`}
-                            {service.addon && ` • ${service.addon}`}
-                            {service.expiresSoon && (
-                              <span className="text-red-600 ml-1">• Expiring Soon</span>
-                            )}
+                        )}
+                        
+                        {/* Subscription Services */}
+                        {groupedServices.subscription.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-500 mb-2">Subscription</h4>
+                            <div className="space-y-2">
+                              {groupedServices.subscription.map((service, index) => (
+                                <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                              ))}
+                            </div>
                           </div>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-            ))}
+                        )}
+                        
+                        {/* Paid Services */}
+                        {groupedServices.paid.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-500 mb-2">Buy or Rent</h4>
+                            <div className="space-y-2">
+                              {groupedServices.paid.map((service, index) => (
+                                <ServiceCard key={`${service.serviceId}-${index}`} service={service} />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
 
-        {/* Footer */}
         <div className="mt-8 text-center text-sm text-gray-500">
           Last updated: {new Date(info.fetchedAt).toLocaleDateString()}
         </div>

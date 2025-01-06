@@ -10,7 +10,11 @@ interface StreamingService {
   link: string;
   availableCountries: string[];
   quality?: string;
-  price?: Price;
+  price?: {
+    amount: string;
+    currency: string;
+    formatted: string;
+  };
   addon?: string;
   serviceId: string;
   serviceName: string;
@@ -29,85 +33,82 @@ interface StreamingInfo {
   imdbId: string;
   title: string;
   year: number;
+  overview?: string;
   streamingServices: StreamingService[];
   fetchedAt: string;
 }
 
+// Priority countries: Netherlands, France, UK
+const PRIORITY_COUNTRIES = ['nl', 'fr', 'gb'];
+
 const COUNTRY_NAMES: Record<string, string> = {
-  'ar': 'Argentina',
-  'au': 'Australia',
-  'at': 'Austria',
-  'az': 'Azerbaijan',
-  'be': 'Belgium',
-  'br': 'Brazil',
-  'bg': 'Bulgaria',
-  'ca': 'Canada',
-  'cl': 'Chile',
-  'co': 'Colombia',
-  'hr': 'Croatia',
-  'cy': 'Cyprus',
-  'cz': 'Czech Republic',
-  'dk': 'Denmark',
-  'ec': 'Ecuador',
-  'ee': 'Estonia',
-  'fi': 'Finland',
-  'fr': 'France',
-  'de': 'Germany',
-  'gr': 'Greece',
-  'hk': 'Hong Kong',
-  'hu': 'Hungary',
-  'is': 'Iceland',
-  'in': 'India',
-  'id': 'Indonesia',
-  'ie': 'Ireland',
-  'il': 'Israel',
-  'it': 'Italy',
-  'jp': 'Japan',
-  'lv': 'Latvia',
-  'li': 'Liechtenstein',
-  'lt': 'Lithuania',
-  'lu': 'Luxembourg',
-  'my': 'Malaysia',
-  'mt': 'Malta',
-  'mx': 'Mexico',
-  'md': 'Moldova',
   'nl': 'Netherlands',
-  'nz': 'New Zealand',
-  'mk': 'North Macedonia',
+  'fr': 'France',
+  'gb': 'United Kingdom',
+  'at': 'Austria',
+  'au': 'Australia',
+  'ca': 'Canada',
+  'de': 'Germany',
+  'ie': 'Ireland',
+  'it': 'Italy',
+  'us': 'United States',
+  'es': 'Spain',
+  'be': 'Belgium',
+  'ch': 'Switzerland',
+  'dk': 'Denmark',
+  'fi': 'Finland',
   'no': 'Norway',
-  'pa': 'Panama',
-  'pe': 'Peru',
-  'ph': 'Philippines',
-  'pl': 'Poland',
+  'se': 'Sweden',
   'pt': 'Portugal',
+  'pl': 'Poland',
+  'gr': 'Greece',
+  'hu': 'Hungary',
+  'cz': 'Czech Republic',
   'ro': 'Romania',
-  'ru': 'Russia',
-  'sa': 'Saudi Arabia',
+  'bg': 'Bulgaria',
+  'hr': 'Croatia',
   'rs': 'Serbia',
-  'sg': 'Singapore',
   'sk': 'Slovakia',
   'si': 'Slovenia',
-  'za': 'South Africa',
+  'ee': 'Estonia',
+  'lv': 'Latvia',
+  'lt': 'Lithuania',
+  'cy': 'Cyprus',
+  'mt': 'Malta',
+  'is': 'Iceland',
+  'lu': 'Luxembourg',
+  'li': 'Liechtenstein',
+  'mc': 'Monaco',
+  'sm': 'San Marino',
+  'va': 'Vatican City',
+  'ad': 'Andorra',
+  'jp': 'Japan',
   'kr': 'South Korea',
-  'es': 'Spain',
-  'se': 'Sweden',
-  'ch': 'Switzerland',
+  'cn': 'China',
+  'hk': 'Hong Kong',
   'tw': 'Taiwan',
+  'sg': 'Singapore',
+  'my': 'Malaysia',
   'th': 'Thailand',
-  'tr': 'Turkey',
-  'ua': 'Ukraine',
-  'ae': 'United Arab Emirates',
-  'gb': 'United Kingdom',
-  'us': 'United States',
-  'uy': 'Uruguay',
-  've': 'Venezuela',
-  'vn': 'Vietnam'
+  'vn': 'Vietnam',
+  'ph': 'Philippines',
+  'id': 'Indonesia',
+  'in': 'India',
+  'pk': 'Pakistan',
+  'bd': 'Bangladesh',
+  'np': 'Nepal',
+  'lk': 'Sri Lanka',
+  'mv': 'Maldives',
+  'bn': 'Brunei',
+  'kh': 'Cambodia',
+  'la': 'Laos',
+  'mm': 'Myanmar',
+  'tl': 'Timor-Leste'
 };
-
-const PRIORITY_COUNTRIES = ['nl', 'fr', 'gb'];
 
 export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
   try {
+    // Get streaming data
     const response = await fetch(`https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}`, {
       headers: {
         'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
@@ -125,6 +126,7 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
       imdbId,
       title: data.title,
       year: data.releaseYear,
+      overview: data.overview,
       streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
         Object.entries(services).map(([_, details]: [string, any]) => ({
           name: details.service.name,
@@ -160,10 +162,7 @@ export function organizeStreamingServices(services: StreamingService[]) {
       if (!acc[country]) {
         acc[country] = [];
       }
-      acc[country].push({
-        ...service,
-        name: formatServiceName(service)
-      });
+      acc[country].push(service);
     });
     return acc;
   }, {} as Record<string, StreamingService[]>);
@@ -175,7 +174,7 @@ export function organizeStreamingServices(services: StreamingService[]) {
     }
   });
 
-  // Sort countries: priority countries first, then alphabetically
+  // Sort countries: priority countries first, then alphabetically by full name
   const allCountries = Object.keys(byCountry).sort((a, b) => {
     const aIndex = PRIORITY_COUNTRIES.indexOf(a);
     const bIndex = PRIORITY_COUNTRIES.indexOf(b);
@@ -192,30 +191,4 @@ export function organizeStreamingServices(services: StreamingService[]) {
   };
 }
 
-function formatServiceName(service: StreamingService): string {
-  const parts = [service.serviceName];
-  
-  if (service.addon) {
-    parts.push(`(${service.addon})`);
-  }
-  
-  if (service.streamingType === 'subscription') {
-    parts.push('Subscription');
-  } else if (service.streamingType === 'free') {
-    parts.push('Free');
-  } else if (service.price) {
-    parts.push(`${service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1)} - ${service.price.formatted}`);
-  } else {
-    parts.push(service.streamingType.charAt(0).toUpperCase() + service.streamingType.slice(1));
-  }
-  
-  if (service.quality) {
-    parts.push(`• ${service.quality.toUpperCase()}`);
-  }
-
-  if (service.expiresSoon) {
-    parts.push("• Expiring Soon");
-  }
-  
-  return parts.join(' ');
-} 
+export { COUNTRY_NAMES }; 

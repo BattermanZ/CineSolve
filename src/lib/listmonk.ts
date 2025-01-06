@@ -25,6 +25,13 @@ export async function sendNewsletter(htmlContent: string) {
       type: 'regular',
     };
 
+    // Log configuration (without sensitive data)
+    logger.info('Listmonk configuration', {
+      apiUrl: CONFIG.LISTMONK.API_URL,
+      listId: CONFIG.LISTMONK.LIST_ID,
+      fromEmail: CONFIG.LISTMONK.FROM_EMAIL
+    });
+
     // Create the campaign
     logger.info('Creating campaign');
     const createResponse = await fetch(`${CONFIG.LISTMONK.API_URL}/campaigns`, {
@@ -34,14 +41,27 @@ export async function sendNewsletter(htmlContent: string) {
         'Authorization': `Basic ${auth}`,
       },
       body: JSON.stringify(campaign),
+    }).catch(error => {
+      logger.error('Network error while creating campaign', {
+        error: error.message,
+        code: error.code,
+        cause: error.cause
+      });
+      throw new Error(`Network error: ${error.message}`);
     });
 
     if (!createResponse.ok) {
-      const error = await createResponse.json();
-      throw new Error(`Failed to create campaign: ${JSON.stringify(error)}`);
+      const error = await createResponse.text();
+      logger.error('Failed to create campaign', {
+        status: createResponse.status,
+        statusText: createResponse.statusText,
+        error
+      });
+      throw new Error(`Failed to create campaign: ${error}`);
     }
 
-    const { data: createdCampaign } = await createResponse.json();
+    const createResponseData = await createResponse.json();
+    const { data: createdCampaign } = createResponseData;
     logger.info('Campaign created', { campaignId: createdCampaign.id });
 
     // Start the campaign
@@ -53,11 +73,23 @@ export async function sendNewsletter(htmlContent: string) {
         'Authorization': `Basic ${auth}`,
       },
       body: JSON.stringify({ status: 'running' }),
+    }).catch(error => {
+      logger.error('Network error while starting campaign', {
+        error: error.message,
+        code: error.code,
+        cause: error.cause
+      });
+      throw new Error(`Network error: ${error.message}`);
     });
 
     if (!startResponse.ok) {
-      const error = await startResponse.json();
-      throw new Error(`Failed to start campaign: ${JSON.stringify(error)}`);
+      const error = await startResponse.text();
+      logger.error('Failed to start campaign', {
+        status: startResponse.status,
+        statusText: startResponse.statusText,
+        error
+      });
+      throw new Error(`Failed to start campaign: ${error}`);
     }
 
     const result = await startResponse.json();
@@ -65,7 +97,10 @@ export async function sendNewsletter(htmlContent: string) {
     return result.data;
 
   } catch (error) {
-    logger.error('Failed to send newsletter', { error });
+    logger.error('Failed to send newsletter', {
+      error: error instanceof Error ? error.message : error,
+      stack: error instanceof Error ? error.stack : undefined
+    });
     throw error;
   }
 } 
