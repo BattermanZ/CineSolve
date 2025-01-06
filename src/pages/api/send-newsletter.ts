@@ -3,8 +3,98 @@ import { sendNewsletter } from '@/lib/listmonk';
 import { logger } from '@/lib/logger';
 
 function generateHtml(introduction: string, movies: any[]) {
-  const moviesList = movies.filter((m: any) => m.type === 'Movie');
+  const cinemaMovies = movies.filter((m: any) => m.type === 'Movie' && m.watchedInCinema);
+  const otherMovies = movies.filter((m: any) => m.type === 'Movie' && !m.watchedInCinema);
   const seriesList = movies.filter((m: any) => m.type === 'TV Series');
+
+  const renderMovie = (movie: any) => `
+    <div style="background-color: #ffffff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+      ${movie.imageUrl ? `
+        <div style="width: 100%; margin-bottom: 16px;">
+          <img 
+            src="${movie.imageUrl}" 
+            width="200" 
+            height="300" 
+            alt="${movie.title || 'Movie poster'}" 
+            style="border-radius: 4px; width: 200px; height: 300px; object-fit: cover; display: block; margin: 0 auto;"
+          />
+        </div>
+      ` : ''}
+      <div>
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+          <h3 style="font-size: 20px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
+            ${movie.title}
+          </h3>
+          <span style="font-size: 12px; background-color: #1976d2; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-weight: 400;">
+            ${movie.type}
+          </span>
+          ${movie.top ? `
+            <span style="font-size: 12px; background-color: #ffd700; color: #000000; padding: 4px 8px; border-radius: 4px; font-weight: 600;">
+              🏆 TOP PICK
+            </span>
+          ` : ''}
+          ${movie.hiddenGem ? `
+            <span style="font-size: 12px; background-color: #9c27b0; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-weight: 600;">
+              💎 HIDDEN GEM
+            </span>
+          ` : ''}
+        </div>
+
+        ${movie.director ? `
+          <p style="font-size: 14px; color: #34495e; margin: 8px 0;">
+            Directed by ${movie.director}
+          </p>
+        ` : ''}
+
+        ${movie.cast ? `
+          <p style="font-size: 14px; color: #34495e; margin: 8px 0;">
+            Starring: ${movie.cast.split(',').slice(0, 4).join(', ')}
+          </p>
+        ` : ''}
+
+        <div style="margin: 12px 0;">
+          ${movie.aurelRating ? `
+            <div style="margin-bottom: 8px;">
+              <span style="font-size: 14px; background-color: #e3f2fd; color: #1565c0; padding: 4px 12px; border-radius: 4px; display: inline-block;">
+                Aurel: ${movie.aurelRating}
+              </span>
+              ${movie.aurelReview ? `
+                <p style="font-size: 14px; color: #1565c0; margin: 8px 0 0 12px; font-style: italic;">
+                  "${movie.aurelReview}"
+                </p>
+              ` : ''}
+            </div>
+          ` : ''}
+          ${movie.nadineRating ? `
+            <div style="margin-bottom: 8px;">
+              <span style="font-size: 14px; background-color: #fce4ec; color: #c2185b; padding: 4px 12px; border-radius: 4px; display: inline-block;">
+                Nadine: ${movie.nadineRating}
+              </span>
+              ${movie.nadineInsight ? `
+                <p style="font-size: 14px; color: #c2185b; margin: 8px 0 0 12px; font-style: italic;">
+                  "${movie.nadineInsight}"
+                </p>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+          ${movie.genre.map((g: string) => `
+            <span style="font-size: 12px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 8px; border-radius: 4px;">
+              ${g}
+            </span>
+          `).join('')}
+        </div>
+
+        ${movie.trailer ? `
+          <a href="${movie.trailer}" target="_blank" style="display: inline-block; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px;">
+            🎬 Watch Trailer
+          </a>
+        ` : ''}
+      </div>
+    </div>
+  `;
 
   return `
     <!DOCTYPE html>
@@ -22,61 +112,21 @@ function generateHtml(introduction: string, movies: any[]) {
             ${introduction}
           </div>
 
-          ${moviesList.length > 0 ? `
+          ${cinemaMovies.length > 0 ? `
+            <div style="margin-bottom: 32px;">
+              <h2 style="font-size: 24px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin-bottom: 16px;">
+                🎬 Seen in Cinema
+              </h2>
+              ${cinemaMovies.map(renderMovie).join('')}
+            </div>
+          ` : ''}
+
+          ${otherMovies.length > 0 ? `
             <div style="margin-bottom: 32px;">
               <h2 style="font-size: 24px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin-bottom: 16px;">
                 Latest Movies
               </h2>
-              ${moviesList.map((movie: any) => `
-                <div style="background-color: #ffffff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                  <div style="display: flex;">
-                    ${movie.imageUrl ? `
-                      <div style="width: 120px;">
-                        <img src="${movie.imageUrl}" width="120" height="180" alt="${movie.title || 'Movie poster'}" style="border-radius: 4px;" />
-                      </div>
-                    ` : ''}
-                    <div style="padding-left: 16px;">
-                      <h3 style="font-size: 20px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0 0 8px 0;">
-                        ${movie.title}
-                        <span style="font-size: 12px; background-color: #1976d2; color: #ffffff; padding: 4px 8px; border-radius: 4px; margin-left: 8px; font-weight: 400;">
-                          ${movie.type}
-                        </span>
-                      </h3>
-                      ${movie.director ? `
-                        <p style="font-size: 14px; color: #34495e; margin: 0 0 12px 0;">
-                          Directed by ${movie.director}
-                        </p>
-                      ` : ''}
-                      ${movie.synopsis ? `
-                        <p style="font-size: 14px; line-height: 1.6; color: #2c3e50; margin: 0 0 16px 0;">
-                          ${movie.synopsis}
-                        </p>
-                      ` : ''}
-                      <div style="margin-bottom: 12px;">
-                        ${movie.aurelRating ? `
-                          <span style="font-size: 14px; background-color: #e3f2fd; color: #1565c0; padding: 4px 12px; border-radius: 4px; margin-right: 8px;">
-                            Aurel: ${movie.aurelRating}
-                          </span>
-                        ` : ''}
-                        ${movie.nadineRating ? `
-                          <span style="font-size: 14px; background-color: #fce4ec; color: #c2185b; padding: 4px 12px; border-radius: 4px;">
-                            Nadine: ${movie.nadineRating}
-                          </span>
-                        ` : ''}
-                      </div>
-                      ${movie.genre.length > 0 ? `
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                          ${movie.genre.map((g: string) => `
-                            <span style="font-size: 12px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 8px; border-radius: 4px;">
-                              ${g}
-                            </span>
-                          `).join('')}
-                        </div>
-                      ` : ''}
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
+              ${otherMovies.map(renderMovie).join('')}
             </div>
           ` : ''}
 
@@ -85,56 +135,7 @@ function generateHtml(introduction: string, movies: any[]) {
               <h2 style="font-size: 24px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin-bottom: 16px;">
                 Latest TV Series
               </h2>
-              ${seriesList.map((movie: any) => `
-                <div style="background-color: #ffffff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                  <div style="display: flex;">
-                    ${movie.imageUrl ? `
-                      <div style="width: 120px;">
-                        <img src="${movie.imageUrl}" width="120" height="180" alt="${movie.title || 'Movie poster'}" style="border-radius: 4px;" />
-                      </div>
-                    ` : ''}
-                    <div style="padding-left: 16px;">
-                      <h3 style="font-size: 20px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0 0 8px 0;">
-                        ${movie.title}
-                        <span style="font-size: 12px; background-color: #1976d2; color: #ffffff; padding: 4px 8px; border-radius: 4px; margin-left: 8px; font-weight: 400;">
-                          ${movie.type}
-                        </span>
-                      </h3>
-                      ${movie.director ? `
-                        <p style="font-size: 14px; color: #34495e; margin: 0 0 12px 0;">
-                          Directed by ${movie.director}
-                        </p>
-                      ` : ''}
-                      ${movie.synopsis ? `
-                        <p style="font-size: 14px; line-height: 1.6; color: #2c3e50; margin: 0 0 16px 0;">
-                          ${movie.synopsis}
-                        </p>
-                      ` : ''}
-                      <div style="margin-bottom: 12px;">
-                        ${movie.aurelRating ? `
-                          <span style="font-size: 14px; background-color: #e3f2fd; color: #1565c0; padding: 4px 12px; border-radius: 4px; margin-right: 8px;">
-                            Aurel: ${movie.aurelRating}
-                          </span>
-                        ` : ''}
-                        ${movie.nadineRating ? `
-                          <span style="font-size: 14px; background-color: #fce4ec; color: #c2185b; padding: 4px 12px; border-radius: 4px;">
-                            Nadine: ${movie.nadineRating}
-                          </span>
-                        ` : ''}
-                      </div>
-                      ${movie.genre.length > 0 ? `
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                          ${movie.genre.map((g: string) => `
-                            <span style="font-size: 12px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 8px; border-radius: 4px;">
-                              ${g}
-                            </span>
-                          `).join('')}
-                        </div>
-                      ` : ''}
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
+              ${seriesList.map(renderMovie).join('')}
             </div>
           ` : ''}
         </div>
