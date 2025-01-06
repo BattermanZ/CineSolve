@@ -1,10 +1,10 @@
-import { Client } from '@notionhq/client';
+import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
 import fs from 'fs';
 import path from 'path';
-import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
+import { PageObjectResponse, PartialPageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
 
 const notion = new Client({
   auth: CONFIG.NOTION.API_KEY,
@@ -46,6 +46,10 @@ interface NotionMultiSelectOption {
   id: string;
   name: string;
   color: string;
+}
+
+interface NotionPageInfo extends Omit<PageObjectResponse, 'public_url'> {
+  public_url: string | null;
 }
 
 function getRichTextContent(property: NotionProperty): string | null {
@@ -98,17 +102,23 @@ export async function getDatabaseProperties() {
         database_id: CONFIG.NOTION.DATABASE_ID,
         start_cursor: startCursor,
         page_size: 100,
+        sorts: [
+          {
+            property: 'Watch date',
+            direction: 'descending'
+          }
+        ]
       });
 
       const pageResults = response.results;
       
       // Fetch public URL for each page
-      const pagesWithUrls = await Promise.all(pageResults.map(async (page: PageObjectResponse) => {
+      const pagesWithUrls = await Promise.all(pageResults.filter(isFullPage).map(async (page) => {
         try {
-          const pageInfo = await notion.pages.retrieve({ page_id: page.id });
+          const pageInfo = await notion.pages.retrieve({ page_id: page.id }) as NotionPageInfo;
           return {
             ...page,
-            public_url: pageInfo.public_url
+            publicUrl: pageInfo.public_url
           };
         } catch (error) {
           logger.error('Failed to fetch page info', { pageId: page.id, error });
@@ -126,76 +136,56 @@ export async function getDatabaseProperties() {
     logger.info(`Processing ${allResults.length} total entries...`);
 
     const extractedData = allResults
-      .map((page: PageObjectResponse & { public_url?: string }) => {
+      .map((page: PageObjectResponse & { publicUrl: string | null }) => {
         const props = page.properties;
         const data = {
           id: page.id,
-          url: page.public_url,
-          // Title Field
+          url: page.publicUrl,
           title: getTitleContent(props['Name']),
-
-          // Text Fields (rich_text)
           director: getRichTextContent(props['Director']),
           engName: getRichTextContent(props['Eng Name']),
           synopsis: getRichTextContent(props['Synopsis']),
           cast: getRichTextContent(props['Cast']),
           aurelReview: getRichTextContent(props["Aurel's review"]),
           nadineInsight: getRichTextContent(props["Nadine's insight"]),
-
-          // Text
           imdbId: getRichTextContent(props['IMDb ID']),
-
-          // URLs
           trailer: props['Trailer']?.type === 'url' ? props['Trailer'].url : null,
           imageUrl: getImageUrl(props['IMG']),
-
-          // Type
           type: getSelectContent(props['Type']),
-
-          // Timestamps
           createdTime: page.created_time,
           lastEdited: page.last_edited_time,
-
-          // Checkbox
+          watchDate: props['Watch date']?.type === 'date' ? props['Watch date'].date?.start : null,
           watchedInCinema: props['Watched in the cinema']?.type === 'checkbox' ? 
             props['Watched in the cinema'].checkbox : false,
-
-          // Select Fields
           nadineRating: getSelectContent(props["Nadine's rating"]),
           aurelRating: getSelectContent(props["Aurel's rating"]),
           top: getSelectContent(props['Top']),
           hiddenGem: getSelectContent(props['Hidden Gem']),
-
-          // Multi-select Fields
           genre: getMultiSelectContent(props['Genre']),
         };
         
         return data;
       })
-      // Filter only movies that have either Aurel's or Nadine's rating
       .filter(movie => movie.aurelRating !== null || movie.nadineRating !== null);
 
-    // Separate movies and TV series
-    const movies = extractedData.filter(item => item.type === 'Movie').slice(0, 5);
-    const series = extractedData.filter(item => item.type === 'TV Series').slice(0, 5);
-
-    // Combine and sort by last edited
-    const combinedResults = [...movies, ...series].sort(
-      (a, b) => new Date(b.lastEdited).getTime() - new Date(a.lastEdited).getTime()
-    );
-
-    const totalRatedItems = extractedData.length;
-    logger.info(`Found ${movies.length} movies and ${series.length} TV series with ratings`);
-
-    // Write to file only on server side
-    writeToFile('notion-extracted-data.json', {
-      total: totalRatedItems,
-      movies: combinedResults
+    // Sort by watch date
+    const sortedData = extractedData.sort((a, b) => {
+      if (!a.watchDate) return 1;
+      if (!b.watchDate) return -1;
+      return new Date(b.watchDate).getTime() - new Date(a.watchDate).getTime();
     });
 
+    // Get the latest 5 movies and TV shows
+    const movies = sortedData
+      .filter(item => item.type === 'Movie')
+      .slice(0, 5);
+
+    const tvShows = sortedData
+      .filter(item => item.type === 'TV Series')
+      .slice(0, 5);
+
     return {
-      total: totalRatedItems,
-      movies: combinedResults
+      movies: [...movies, ...tvShows]
     };
   } catch (error) {
     logger.error('Failed to fetch database properties', { error });
