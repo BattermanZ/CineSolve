@@ -20,32 +20,43 @@ function generateHtml(introduction: string, movies: any[]) {
         </div>
       ` : ''}
 
-      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
-        <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
-          <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
-            ${movie.title}
-          </a>
-        </h3>
-        ${movie.top ? `
-          <span style="font-size: 14px; background-color: #ffd700; color: #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600;">
-            🏆 TOP PICK
-          </span>
-        ` : ''}
-        ${movie.hiddenGem ? `
-          <span style="font-size: 14px; background-color: #9c27b0; color: #ffffff; padding: 4px 12px; border-radius: 4px; font-weight: 600;">
-            💎 HIDDEN GEM
-          </span>
-        ` : ''}
+      <div style="margin-bottom: 16px;">
+        <div style="text-align: center;">
+          ${movie.top || movie.hiddenGem ? `
+            <div style="margin-bottom: 12px; text-align: center;">
+              ${movie.top ? `
+                <span style="font-size: 14px; background-color: #ffd700; color: #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px;">
+                  🏆 TOP PICK
+                </span>
+              ` : ''}
+              ${movie.hiddenGem ? `
+                <span style="font-size: 14px; background-color: #9c27b0; color: #ffffff; padding: 4px 12px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px;">
+                  💎 HIDDEN GEM
+                </span>
+              ` : ''}
+            </div>
+          ` : ''}
+          <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
+            <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
+              ${movie.title}
+            </a>
+            ${movie.engName ? `
+              <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
+                (${movie.engName})
+              </span>
+            ` : ''}
+          </h3>
+        </div>
       </div>
 
       ${movie.director ? `
-        <p style="font-size: 16px; color: #34495e; margin: 12px 0;">
+        <p style="font-size: 16px; color: #34495e; margin: 12px 0; text-align: left;">
           Directed by ${movie.director}
         </p>
       ` : ''}
 
       ${movie.cast ? `
-        <p style="font-size: 16px; color: #34495e; margin: 12px 0;">
+        <p style="font-size: 16px; color: #34495e; margin: 12px 0; text-align: left;">
           Starring: ${movie.cast.split(',').slice(0, 4).join(', ')}
         </p>
       ` : ''}
@@ -54,10 +65,13 @@ function generateHtml(introduction: string, movies: any[]) {
         ${movie.aurelRating ? `
           <div style="margin-bottom: 16px;">
             <div style="font-size: 16px; color: #1565c0; margin-bottom: 8px;">
-              <strong>Aurel:</strong> ${movie.aurelRating}
+              <strong>Aurel:</strong> 
+              <span style="background-color: #e3f2fd; padding: 4px 8px; border-radius: 4px; margin-left: 4px; display: inline-flex; align-items: center;">
+                ${movie.aurelRating}
+              </span>
             </div>
             ${movie.aurelReview ? `
-              <p style="font-size: 16px; color: #1565c0; margin: 0; font-style: italic;">
+              <p style="font-size: 16px; color: #1565c0; margin: 0; font-style: italic; text-align: justify;">
                 "${movie.aurelReview}"
               </p>
             ` : ''}
@@ -66,10 +80,13 @@ function generateHtml(introduction: string, movies: any[]) {
         ${movie.nadineRating ? `
           <div style="margin-bottom: 16px;">
             <div style="font-size: 16px; color: #c2185b; margin-bottom: 8px;">
-              <strong>Nadine:</strong> ${movie.nadineRating}
+              <strong>Nadine:</strong>
+              <span style="background-color: #fce4ec; padding: 4px 8px; border-radius: 4px; margin-left: 4px; display: inline-flex; align-items: center;">
+                ${movie.nadineRating}
+              </span>
             </div>
             ${movie.nadineInsight ? `
-              <p style="font-size: 16px; color: #c2185b; margin: 0; font-style: italic;">
+              <p style="font-size: 16px; color: #c2185b; margin: 0; font-style: italic; text-align: justify;">
                 "${movie.nadineInsight}"
               </p>
             ` : ''}
@@ -77,18 +94,20 @@ function generateHtml(introduction: string, movies: any[]) {
         ` : ''}
       </div>
 
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; justify-content: center;">
         ${movie.genre.map((g: string) => `
-          <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 4px;">
+          <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; height: 24px;">
             ${g}
           </span>
         `).join('')}
       </div>
 
       ${movie.trailer ? `
-        <a href="${movie.trailer}" target="_blank" style="display: inline-block; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px;">
-          🎬 Watch Trailer
-        </a>
+        <div style="text-align: center;">
+          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px;">
+            🎬 Watch Trailer
+          </a>
+        </div>
       ` : ''}
     </div>
   `;
