@@ -3,6 +3,8 @@ import { sendNewsletter } from '@/lib/listmonk';
 import { logger } from '@/lib/logger';
 import { CONFIG } from '@/config/constants';
 
+const STREAMING_BASE_URL = 'http://localhost:2356';
+
 function generateHtml(introduction: string, movies: any[]) {
   const cinemaMovies = movies.filter((m: any) => m.type === 'Movie' && m.watchedInCinema);
   const otherMovies = movies.filter((m: any) => m.type === 'Movie' && !m.watchedInCinema);
@@ -102,13 +104,18 @@ function generateHtml(introduction: string, movies: any[]) {
         `).join('')}
       </div>
 
-      ${movie.trailer ? `
-        <div style="text-align: center;">
-          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px;">
+      <div style="text-align: center;">
+        ${movie.trailer ? `
+          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
             🎬 Watch Trailer
           </a>
-        </div>
-      ` : ''}
+        ` : ''}
+        ${movie.imdbId ? `
+          <a href="${STREAMING_BASE_URL}/watch/${movie.imdbId}" target="_blank" style="display: inline-flex; align-items: center; background-color: #1976d2; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
+            🍿 Where to Watch
+          </a>
+        ` : ''}
+      </div>
     </div>
   `;
 

@@ -503,3 +503,21 @@
 [2025-01-06T11:36:16.991Z] info: Starting newsletter process
 [2025-01-06T11:36:16.991Z] info: Generating newsletter content {"moviesCount":6}
 [2025-01-06T11:36:16.991Z] info: Returning preview HTML
+[2025-01-06T15:19:18.088Z] info: Starting content fetch process
+[2025-01-06T15:19:18.089Z] info: Fetching content from Notion {"fromDate":"2025-01-01"}
+[2025-01-06T15:19:18.089Z] info: Starting to fetch database entries... {"fromDate":"2025-01-01"}
+[2025-01-06T15:19:20.332Z] info: Fetched batch of 2 entries...
+[2025-01-06T15:19:20.333Z] info: Processing 2 total entries...
+[2025-01-06T15:19:20.334Z] info: Content fetched successfully {"totalMovies":2,"cinema":0,"movies":2,"tvShows":0}
+[2025-01-06T15:19:27.024Z] info: Starting content fetch process
+[2025-01-06T15:19:27.024Z] info: Fetching content from Notion {"fromDate":"2024-12-11"}
+[2025-01-06T15:19:27.024Z] info: Starting to fetch database entries... {"fromDate":"2024-12-11"}
+[2025-01-06T15:19:28.775Z] info: Fetched batch of 6 entries...
+[2025-01-06T15:19:28.776Z] info: Processing 6 total entries...
+[2025-01-06T15:19:28.777Z] info: Content fetched successfully {"totalMovies":6,"cinema":2,"movies":4,"tvShows":0}
+[2025-01-06T15:19:34.948Z] info: Starting newsletter process
+[2025-01-06T15:19:34.948Z] info: Generating newsletter content {"moviesCount":6}
+[2025-01-06T15:19:34.948Z] info: Returning preview HTML
+[2025-01-06T15:19:34.949Z] info: Starting newsletter process
+[2025-01-06T15:19:34.950Z] info: Generating newsletter content {"moviesCount":6}
+[2025-01-06T15:19:34.950Z] info: Returning preview HTML
