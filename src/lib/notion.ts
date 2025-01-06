@@ -101,7 +101,22 @@ export async function getDatabaseProperties() {
       });
 
       const pageResults = response.results;
-      allResults = [...allResults, ...pageResults];
+      
+      // Fetch public URL for each page
+      const pagesWithUrls = await Promise.all(pageResults.map(async (page: PageObjectResponse) => {
+        try {
+          const pageInfo = await notion.pages.retrieve({ page_id: page.id });
+          return {
+            ...page,
+            public_url: pageInfo.public_url
+          };
+        } catch (error) {
+          logger.error('Failed to fetch page info', { pageId: page.id, error });
+          return page;
+        }
+      }));
+
+      allResults = [...allResults, ...pagesWithUrls];
       logger.info(`Fetched batch of ${pageResults.length} entries...`);
 
       hasMore = response.has_more;
@@ -111,9 +126,11 @@ export async function getDatabaseProperties() {
     logger.info(`Processing ${allResults.length} total entries...`);
 
     const extractedData = allResults
-      .map((page: PageObjectResponse) => {
+      .map((page: PageObjectResponse & { public_url?: string }) => {
         const props = page.properties;
         const data = {
+          id: page.id,
+          url: page.public_url,
           // Title Field
           title: getTitleContent(props['Name']),
 

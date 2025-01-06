@@ -1,4 +1,5 @@
 export interface NotionMovie {
+  id: string;
   title: string | null;
   director: string | null;
   engName: string | null;
