@@ -88,10 +88,10 @@ function getImageUrl(property: NotionProperty): string | null {
   return file.type === 'external' ? file.external.url : file.file.url;
 }
 
-export async function getDatabaseProperties() {
+export async function getDatabaseProperties(fromDate?: string) {
   try {
     const notion = new Client({ auth: CONFIG.NOTION.API_KEY });
-    logger.info('Starting to fetch database entries...');
+    logger.info('Starting to fetch database entries...', { fromDate });
 
     let allResults: any[] = [];
     let hasMore = true;
@@ -107,7 +107,15 @@ export async function getDatabaseProperties() {
             property: 'Watch date',
             direction: 'descending'
           }
-        ]
+        ],
+        ...(fromDate && {
+          filter: {
+            property: 'Watch date',
+            date: {
+              on_or_after: fromDate
+            }
+          }
+        })
       });
 
       const pageResults = response.results;
@@ -175,17 +183,18 @@ export async function getDatabaseProperties() {
       return new Date(b.watchDate).getTime() - new Date(a.watchDate).getTime();
     });
 
-    // Get the latest 5 movies and TV shows
-    const movies = sortedData
-      .filter(item => item.type === 'Movie')
-      .slice(0, 5);
-
-    const tvShows = sortedData
-      .filter(item => item.type === 'TV Series')
-      .slice(0, 5);
+    // Get movies by category
+    const cinemaMovies = sortedData.filter(item => item.type === 'Movie' && item.watchedInCinema);
+    const otherMovies = sortedData.filter(item => item.type === 'Movie' && !item.watchedInCinema);
+    const tvShows = sortedData.filter(item => item.type === 'TV Series');
 
     return {
-      movies: [...movies, ...tvShows]
+      movies: [...cinemaMovies, ...otherMovies, ...tvShows],
+      categories: {
+        cinema: cinemaMovies,
+        movies: otherMovies,
+        tvShows: tvShows
+      }
     };
   } catch (error) {
     logger.error('Failed to fetch database properties', { error });

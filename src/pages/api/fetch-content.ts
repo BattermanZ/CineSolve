@@ -1,0 +1,34 @@
+import { NextApiRequest, NextApiResponse } from 'next';
+import { getDatabaseProperties } from '@/lib/notion';
+import { logger } from '@/lib/logger';
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') {
+    logger.warn('Invalid method called on fetch-content endpoint', { method: req.method });
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    logger.info('Starting content fetch process');
+    const { fromDate } = req.body;
+    
+    if (!fromDate) {
+      logger.error('Missing required data for content fetch', { fromDate });
+      return res.status(400).json({ error: 'From date is required' });
+    }
+
+    logger.info('Fetching content from Notion', { fromDate });
+    const data = await getDatabaseProperties(fromDate);
+    logger.info('Content fetched successfully', { 
+      totalMovies: data.movies.length,
+      cinema: data.categories?.cinema.length,
+      movies: data.categories?.movies.length,
+      tvShows: data.categories?.tvShows.length
+    });
+    
+    return res.status(200).json(data);
+  } catch (error) {
+    logger.error('Failed to fetch content', { error });
+    return res.status(500).json({ error: 'Failed to fetch content' });
+  }
+} 

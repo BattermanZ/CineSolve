@@ -1,5 +1,6 @@
 export interface NotionMovie {
   id: string;
+  url: string | null;
   title: string | null;
   director: string | null;
   engName: string | null;
@@ -10,15 +11,16 @@ export interface NotionMovie {
   imdbId: string | null;
   trailer: string | null;
   imageUrl: string | null;
+  type: string | null;
   createdTime: string;
   lastEdited: string;
+  watchDate: string | null;
   watchedInCinema: boolean;
   nadineRating: string | null;
   aurelRating: string | null;
   top: string | null;
   hiddenGem: string | null;
   genre: string[];
-  type: string | null;
 }
 
 export interface NewsletterData {
