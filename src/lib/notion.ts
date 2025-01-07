@@ -2,21 +2,12 @@ import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
-import fs from 'fs';
-import path from 'path';
-import { PageObjectResponse, PartialPageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
+import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
 
-const notion = new Client({
-  auth: CONFIG.NOTION.API_KEY,
-});
-
-// Only use fs in server-side code
-const writeToFile = (filename: string, data: any) => {
-  if (typeof window === 'undefined') {
-    const filePath = path.join(process.cwd(), filename);
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
-  }
-};
+// Create a function to get a fresh Notion client instance
+function getNotionClient() {
+  return new Client({ auth: CONFIG.NOTION.API_KEY });
+}
 
 interface NotionRichText {
   type: 'text';
@@ -90,7 +81,7 @@ function getImageUrl(property: NotionProperty): string | null {
 
 export async function getDatabaseProperties(fromDate?: string) {
   try {
-    const notion = new Client({ auth: CONFIG.NOTION.API_KEY });
+    const notion = getNotionClient();
     logger.info('Starting to fetch database entries...', { fromDate });
 
     let allResults: any[] = [];
@@ -108,14 +99,22 @@ export async function getDatabaseProperties(fromDate?: string) {
             direction: 'descending'
           }
         ],
-        ...(fromDate && {
-          filter: {
-            property: 'Watch date',
-            date: {
-              on_or_after: fromDate
-            }
-          }
-        })
+        filter: {
+          and: [
+            {
+              property: 'Watch date',
+              date: {
+                is_not_empty: true
+              }
+            },
+            ...(fromDate ? [{
+              property: 'Watch date',
+              date: {
+                on_or_after: fromDate
+              }
+            }] : [])
+          ]
+        }
       });
 
       const pageResults = response.results;

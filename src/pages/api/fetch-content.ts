@@ -3,6 +3,9 @@ import { getDatabaseProperties } from '@/lib/notion';
 import { logger } from '@/lib/logger';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // Disable caching for this API route
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  
   if (req.method !== 'POST') {
     logger.warn('Invalid method called on fetch-content endpoint', { method: req.method });
     return res.status(405).json({ error: 'Method not allowed' });

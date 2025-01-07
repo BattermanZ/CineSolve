@@ -19,14 +19,34 @@ export default function Preview() {
   });
 
   useEffect(() => {
-    const intro = localStorage.getItem('newsletterIntroduction');
-    const moviesData = localStorage.getItem('newsletterMovies');
-    if (intro) setIntroduction(intro);
-    if (moviesData) setMovies(JSON.parse(moviesData));
+    try {
+      const storedData = localStorage.getItem('previewData');
+      if (!storedData) {
+        setSnackbar({
+          open: true,
+          message: 'No preview data found. Please go back and select content.',
+          severity: 'error',
+        });
+        setLoading(false);
+        return;
+      }
 
-    // Fetch the HTML preview
-    fetchHtmlPreview(intro || '', moviesData ? JSON.parse(moviesData) : []);
-    setLoading(false);
+      const { introduction: intro, movies: moviesList } = JSON.parse(storedData);
+      setIntroduction(intro || '');
+      setMovies(moviesList);
+      
+      // Generate HTML preview
+      fetchHtmlPreview(intro || '', moviesList);
+      setLoading(false);
+    } catch (error) {
+      console.error('Failed to load preview data:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to load preview data. Please try again.',
+        severity: 'error',
+      });
+      setLoading(false);
+    }
   }, []);
 
   const fetchHtmlPreview = async (intro: string, moviesList: NotionMovie[]) => {

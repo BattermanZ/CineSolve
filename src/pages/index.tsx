@@ -30,6 +30,8 @@ export default function Home({ movies }: HomeProps) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
         },
         body: JSON.stringify({ fromDate }),
       });
@@ -48,10 +50,14 @@ export default function Home({ movies }: HomeProps) {
   };
 
   const handlePreview = () => {
-    if (!fetchedData) return;
-    localStorage.setItem('newsletterIntroduction', introduction);
-    localStorage.setItem('newsletterMovies', JSON.stringify(fetchedData.movies));
-    window.open('/preview', '_blank');
+    if (!fetchedData || !fromDate) return;
+    const previewData = {
+      introduction,
+      fromDate,
+      movies: fetchedData.movies
+    };
+    localStorage.setItem('previewData', JSON.stringify(previewData));
+    window.open('http://localhost:2355/preview', '_blank');
   };
 
   const handleSend = async () => {
@@ -143,6 +149,30 @@ export default function Home({ movies }: HomeProps) {
 
         {fetchedData && fetchedData.categories && (
           <Box sx={{ mb: 4 }}>
+            <Box sx={{ mb: 4 }}>
+              <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
+                Newsletter Introduction
+              </Typography>
+              <RichTextEditor value={introduction} onChange={setIntroduction} />
+            </Box>
+
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+              <Button
+                variant="contained"
+                startIcon={<PreviewIcon />}
+                onClick={handlePreview}
+                disabled={!fetchedData}
+                sx={{ 
+                  bgcolor: '#1976d2',
+                  '&:hover': {
+                    bgcolor: '#1565c0',
+                  }
+                }}
+              >
+                Preview Newsletter
+              </Button>
+            </Box>
+
             {fetchedData.categories.cinema.length > 0 && (
               <Box sx={{ mb: 3 }}>
                 <Typography variant="h6" sx={{ color: '#2c3e50', mb: 1 }}>
@@ -173,57 +203,6 @@ export default function Home({ movies }: HomeProps) {
             )}
           </Box>
         )}
-
-        <Box sx={{ mb: 4 }}>
-          <Typography 
-            variant="h5" 
-            component="h2" 
-            gutterBottom 
-            sx={{ 
-              color: '#2c3e50',
-              fontWeight: 500
-            }}
-          >
-            Newsletter Introduction
-          </Typography>
-          <RichTextEditor
-            value={introduction}
-            onChange={setIntroduction}
-          />
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <Button
-            variant="outlined"
-            startIcon={<PreviewIcon />}
-            onClick={handlePreview}
-            disabled={!fetchedData}
-            sx={{ 
-              borderColor: '#1976d2',
-              color: '#1976d2',
-              '&:hover': {
-                borderColor: '#1565c0',
-                backgroundColor: '#e3f2fd',
-              }
-            }}
-          >
-            Preview
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<SendIcon />}
-            onClick={handleSend}
-            disabled={!fetchedData}
-            sx={{ 
-              bgcolor: '#1976d2',
-              '&:hover': {
-                bgcolor: '#1565c0',
-              }
-            }}
-          >
-            Send Newsletter
-          </Button>
-        </Box>
       </Paper>
     </Container>
   );
