@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎬 CineSolve
 
-## Getting Started
+A comprehensive movie review and streaming platform that combines newsletter automation with a streaming interface.
 
-First, run the development server:
+## 🌟 Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### 📧 CineSolve Newsletter
+- Automated newsletter generation from Notion database
+- Rich text editor for custom introductions
+- Preview functionality before sending
+- Categorized movie listings (Cinema, Movies, TV Shows)
+- Beautiful email templates using React Email
+- Integration with Listmonk for subscriber management
+
+### 🎥 CineSolve Watch
+- Modern streaming interface
+- Movie streaming powered by Movie of the Night API
+- Newsletter subscription portal
+- Beautiful, responsive design
+- Seamless user experience
+
+## 🛠 Tech Stack
+
+- **Framework**: Next.js (App Router for Watch, Pages Router for Newsletter)
+- **UI Libraries**: 
+  - Material-UI (Newsletter)
+  - Tailwind CSS (Watch)
+- **APIs & Services**:
+  - Notion API for content management
+  - Listmonk for newsletter delivery
+  - React Email for email templates
+  - Movie of the Night API for streaming sources
+- **Development**:
+  - TypeScript
+  - ESLint
+  - Prettier
+
+## 🚀 Getting Started
+
+1. Clone the repository
+2. Install dependencies:
+   ```bash
+   npm install
+   cd cinesolve-watch && npm install
+   ```
+
+3. Set up environment variables:
+   ```env
+   # Root .env.local
+   NOTION_API_KEY=your_notion_api_key
+   NOTION_DATABASE_ID=your_database_id
+   LISTMONK_API_KEY=your_listmonk_api_key
+   LISTMONK_API_URL=your_listmonk_url
+
+   # cinesolve-watch/.env.local
+   NEXT_PUBLIC_API_URL=your_api_url
+   MOVIE_OF_THE_NIGHT_API_KEY=your_motn_api_key
+   ```
+
+4. Run the development servers:
+   ```bash
+   # Newsletter system (Port 2355)
+   npm run dev
+
+   # Watch platform (Port 2356)
+   cd cinesolve-watch && npm run dev
+   ```
+
+## 📁 Project Structure
+
+```
+.
+├── src/                      # Newsletter system
+│   ├── pages/               # Next.js pages
+│   ├── components/          # React components
+│   ├── lib/                 # Utility functions
+│   ├── config/             # Configuration
+│   └── types/              # TypeScript types
+│
+└── cinesolve-watch/        # CineSolve Watch platform
+    └── app/                # Next.js 13+ app directory
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🔄 Workflow
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Content is managed in Notion
+2. Newsletter system fetches and formats content
+3. Previews are generated using React Email
+4. Newsletters are sent via Listmonk
+5. Users can subscribe through CineSolve Watch
+6. Streaming sources are fetched from Movie of the Night API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🙏 Acknowledgments
 
-## Learn More
+- [Movie of the Night](https://movieofthenight.com/) - For their excellent API providing streaming availability data
+- [Notion](https://notion.so) - For their powerful content management system
+- [Listmonk](https://listmonk.app/) - For their open-source newsletter management system
+- [React Email](https://react.email/) - For their modern email template system
 
-To learn more about Next.js, take a look at the following resources:
+## 📝 License
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+GNU Affero General Public License (AGPL) - This project is free software with a strong copyleft license, ensuring that derivatives of this software remain free and open source.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🤝 Contributing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Contributions are welcome! Please feel free to submit a Pull Request.
