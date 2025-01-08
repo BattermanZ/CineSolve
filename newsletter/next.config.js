@@ -1,7 +1,9 @@
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
-    // Explicitly load environment variables from root .env
     NOTION_DATABASE_ID: process.env.NOTION_DATABASE_ID,
     NOTION_API_KEY: process.env.NOTION_API_KEY,
     LISTMONK_API_URL: process.env.LISTMONK_API_URL,
