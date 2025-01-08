@@ -1,6 +1,12 @@
 import { getStreamingInfo, organizeStreamingServices, COUNTRY_NAMES } from '@/lib/streaming';
 import { Metadata } from 'next';
 import Image from 'next/image';
+import { cache } from 'react';
+
+// Cache the streaming info fetch using React's cache
+const getStreamingInfoCached = cache(async (imdbId: string) => {
+  return getStreamingInfo(imdbId);
+});
 
 interface StreamingService {
   serviceName: string;
@@ -81,8 +87,7 @@ function ServiceCard({ service }: { service: StreamingService }) {
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
-  const imdbId = await Promise.resolve(params.imdbId);
-  const info = await getStreamingInfo(imdbId);
+  const info = await getStreamingInfoCached(params.imdbId);
   return {
     title: info ? `Watch ${info.title} (${info.year})` : 'Streaming Availability',
     description: info ? `Find where to watch ${info.title} online` : undefined,
@@ -90,8 +95,7 @@ export async function generateMetadata(
 }
 
 export default async function WatchPage({ params }: { params: { imdbId: string } }) {
-  const imdbId = await Promise.resolve(params.imdbId);
-  const info = await getStreamingInfo(imdbId);
+  const info = await getStreamingInfoCached(params.imdbId);
   
   if (!info) {
     return (

@@ -1,7 +1,6 @@
 import path from 'path';
 import dotenv from 'dotenv';
 import logger from './logger';
-import { cache } from 'react';
 
 // Load environment variables from root .env file
 dotenv.config({ path: path.join(process.cwd(), '..', '.env') });
@@ -114,8 +113,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   'tl': 'Timor-Leste'
 };
 
-// Wrap the fetch function with React's cache
-export const getStreamingInfo = cache(async (imdbId: string): Promise<StreamingInfo | null> => {
+export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
   try {
     logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
     
@@ -167,7 +165,7 @@ export const getStreamingInfo = cache(async (imdbId: string): Promise<StreamingI
     logger.error('Failed to fetch streaming info:', { error: error instanceof Error ? error.message : String(error) });
     return null;
   }
-});
+}
 
 export function organizeStreamingServices(services: StreamingService[]) {
   // Group services by country
