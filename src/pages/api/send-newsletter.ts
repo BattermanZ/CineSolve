@@ -186,8 +186,17 @@ function generateHtml(introduction: string, movies: any[]) {
 
           <div class="content" style="padding: 40px;">
             <!-- Introduction text -->
-            <div style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; font-weight: 300; color: #000000; text-align: left; margin-bottom: 40px;">
-              ${introduction}
+            <div style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #000000; margin-bottom: 40px; padding: 0 16px;">
+              ${introduction.split('\n').map(paragraph => `
+                <p style="margin: 0 0 16px 0; font-size: 16px !important; line-height: 1.6 !important;">
+                  ${paragraph}
+                </p>
+              `).join('')}
+            </div>
+
+            <!-- Separator after introduction -->
+            <div style="margin: 0 0 40px 0; text-align: center; color: #CCCCCC;">
+              • • •
             </div>
 
             ${cinemaMovies.length > 0 ? `
