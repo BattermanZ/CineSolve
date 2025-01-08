@@ -130,6 +130,7 @@ function generateHtml(introduction: string, movies: any[]) {
     <html>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link href="https://fonts.googleapis.com/css2?family=Italiana&display=swap" rel="stylesheet">
         <style>
           @media only screen and (max-width: 480px) {
             .templateContainer {
@@ -146,14 +147,32 @@ function generateHtml(introduction: string, movies: any[]) {
           }
         </style>
       </head>
-      <body style="background-color: #ffffff; font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Ubuntu,sans-serif; margin: 0; padding: 0;">
+      <body style="background-color: #ffffff; font-family: Helvetica, Arial, sans-serif; margin: 0; padding: 0;">
         <div class="templateContainer" style="max-width: 800px; margin: 0 auto;">
-          <div class="content" style="padding: 40px;">
-            <h1 style="font-size: 32px; line-height: 1.3; font-weight: 700; color: #1976d2; text-align: center; margin: 0 0 40px 0;">
-              CineSolve Newsletter
-            </h1>
+          <!-- Hero Section -->
+          <div style="background-color: #EBE2DB;">
+            <div style="padding: 60px 40px; text-align: center;">
+              <!-- Top line -->
+              <div style="width: 100%; height: 1px; background-color: #000000; margin-bottom: 40px;"></div>
+              
+              <!-- Title -->
+              <h1 style="font-family: 'Italiana', Georgia, serif; font-size: 48px; line-height: 1.2; font-weight: 400; color: #000000; margin: 0;">
+                CineSolve
+              </h1>
+              
+              <!-- Subtitle -->
+              <h2 style="font-family: Helvetica, Arial, sans-serif; font-size: 24px; line-height: 1.4; font-weight: 300; color: #000000; margin: 20px 0 40px 0; letter-spacing: 0.5px;">
+                Your Movie Newsletter
+              </h2>
+              
+              <!-- Bottom line -->
+              <div style="width: 100%; height: 1px; background-color: #000000;"></div>
+            </div>
+          </div>
 
-            <div style="margin-bottom: 40px;">
+          <div class="content" style="padding: 40px;">
+            <!-- Introduction text -->
+            <div style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; font-weight: 300; color: #000000; text-align: left; margin-bottom: 40px;">
               ${introduction}
             </div>
 

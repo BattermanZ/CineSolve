@@ -42,3 +42,4 @@ notion-extracted-data.json
 # logs
 /logs/
 *.log
+logs/cinesolve.log
