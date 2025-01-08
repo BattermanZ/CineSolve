@@ -25,16 +25,16 @@ function generateHtml(introduction: string, movies: any[]) {
         
         <div style="width: 24px; min-width: 24px;"></div>
 
-        <div style="flex: 1; -webkit-box-flex: 1; -ms-flex: 1; min-width: 0;">
+        <div style="flex: 1; -webkit-box-flex: 1; -ms-flex: 1; min-width: 0; font-family: Helvetica, Arial, sans-serif;">
           ${movie.top || movie.hiddenGem ? `
             <div style="margin-bottom: 16px;">
               ${movie.top ? `
-                <span style="font-size: 14px; background-color: #ffd700; color: #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px;">
+                <span style="font-size: 12px; background-color: #ffd700; color: #000000; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
                   🏆 TOP PICK
                 </span>
               ` : ''}
               ${movie.hiddenGem ? `
-                <span style="font-size: 14px; background-color: #9c27b0; color: #ffffff; padding: 4px 12px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px;">
+                <span style="font-size: 12px; background-color: #9c27b0; color: #ffffff; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
                   💎 HIDDEN GEM
                 </span>
               ` : ''}
@@ -54,21 +54,23 @@ function generateHtml(introduction: string, movies: any[]) {
 
           ${movie.director ? `
             <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
-              Directed by ${movie.director}
+              <strong>Directed by</strong> ${movie.director}
             </p>
           ` : ''}
 
           ${movie.cast ? `
             <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
-              Starring: ${movie.cast.split(',').slice(0, 4).join(', ')}
+              <strong>Starring:</strong> ${movie.cast.split(',').slice(0, 4).join(', ')}
             </p>
           ` : ''}
 
-          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+          <div style="display: -webkit-box; display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px 12px -4px;">
             ${movie.genre.map((g: string) => `
-              <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; height: 24px;">
-                ${g}
-              </span>
+              <div style="margin: 0 4px 8px 4px;">
+                <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 4px; display: inline-block; white-space: nowrap;">
+                  ${g}
+                </span>
+              </div>
             `).join('')}
           </div>
         </div>
