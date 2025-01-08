@@ -1,45 +1,33 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Dependencies
+**/node_modules/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
+# Next.js build outputs
+**/.next/
 
-# testing
-/coverage
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
-# next.js
-/.next/
-/out/
+# Log files
+logs/
+*.log
 
-# production
-/build
-
-# misc
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
 .DS_Store
-*.pem
 
-# debug
+# Build artifacts
+**/dist/
+**/build/
+**/out/
+
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-# local env files
-.env*.local
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# Ignore Notion schema file
-notion-schema.json
-notion-sample-entry.json
-notion-extracted-data.json
-
-# logs
-/logs/
-*.log
-logs/cinesolve.log

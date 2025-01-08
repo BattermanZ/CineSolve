@@ -1329,3 +1329,9 @@
 [2025-01-08T16:26:41.146Z] info: Starting newsletter process
 [2025-01-08T16:26:41.146Z] info: Generating newsletter content {"moviesCount":7}
 [2025-01-08T16:26:41.146Z] info: Returning preview HTML
+[2025-01-08T16:58:36.928Z] info: Starting newsletter process
+[2025-01-08T16:58:36.928Z] info: Generating newsletter content {"moviesCount":7}
+[2025-01-08T16:58:36.928Z] info: Returning preview HTML
+[2025-01-08T16:58:36.930Z] info: Starting newsletter process
+[2025-01-08T16:58:36.930Z] info: Generating newsletter content {"moviesCount":7}
+[2025-01-08T16:58:36.930Z] info: Returning preview HTML

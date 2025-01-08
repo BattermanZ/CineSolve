@@ -1,3 +1,11 @@
+import path from 'path';
+import dotenv from 'dotenv';
+import logger from './logger';
+import { cache } from 'react';
+
+// Load environment variables from root .env file
+dotenv.config({ path: path.join(process.cwd(), '..', '.env') });
+
 interface Price {
   amount: string;
   currency: string;
@@ -106,8 +114,11 @@ const COUNTRY_NAMES: Record<string, string> = {
   'tl': 'Timor-Leste'
 };
 
-export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
+// Wrap the fetch function with React's cache
+export const getStreamingInfo = cache(async (imdbId: string): Promise<StreamingInfo | null> => {
   try {
+    logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
+    
     // Get streaming data
     const response = await fetch(`https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}`, {
       headers: {
@@ -117,10 +128,13 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
     });
 
     if (!response.ok) {
-      throw new Error(`API responded with status ${response.status}`);
+      const error = `API responded with status ${response.status}`;
+      logger.error(error);
+      throw new Error(error);
     }
 
     const data = await response.json();
+    logger.info(`Successfully fetched streaming info for ${data.title} (${data.releaseYear})`);
     
     const streamingInfo: StreamingInfo = {
       imdbId,
@@ -150,10 +164,10 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
 
     return streamingInfo;
   } catch (error) {
-    console.error('Failed to fetch streaming info:', error);
+    logger.error('Failed to fetch streaming info:', { error: error instanceof Error ? error.message : String(error) });
     return null;
   }
-}
+});
 
 export function organizeStreamingServices(services: StreamingService[]) {
   // Group services by country

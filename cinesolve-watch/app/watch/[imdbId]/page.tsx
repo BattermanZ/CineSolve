@@ -81,7 +81,8 @@ function ServiceCard({ service }: { service: StreamingService }) {
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
-  const info = await getStreamingInfo(params.imdbId);
+  const imdbId = await Promise.resolve(params.imdbId);
+  const info = await getStreamingInfo(imdbId);
   return {
     title: info ? `Watch ${info.title} (${info.year})` : 'Streaming Availability',
     description: info ? `Find where to watch ${info.title} online` : undefined,
@@ -89,7 +90,8 @@ export async function generateMetadata(
 }
 
 export default async function WatchPage({ params }: { params: { imdbId: string } }) {
-  const info = await getStreamingInfo(params.imdbId);
+  const imdbId = await Promise.resolve(params.imdbId);
+  const info = await getStreamingInfo(imdbId);
   
   if (!info) {
     return (

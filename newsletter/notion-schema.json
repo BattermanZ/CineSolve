@@ -1,0 +1,1368 @@
+{
+  "Director": {
+    "id": "%3CO%7Da",
+    "name": "Director",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Trailer": {
+    "id": "%3FjDP",
+    "name": "Trailer",
+    "type": "url",
+    "url": {}
+  },
+  "Producer": {
+    "id": "Bx%3Ea",
+    "name": "Producer",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Nadine's rating": {
+    "id": "C%7DsD",
+    "name": "Nadine's rating",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "V{=m",
+          "name": "🌗",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "MKo>",
+          "name": "🌕",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "`CKK",
+          "name": "🌕🌗",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "XFLl",
+          "name": "🌕🌕",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "N]FW",
+          "name": "🌕🌕🌗",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "IX^E",
+          "name": "🌕🌕🌕",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "Lqc;",
+          "name": "🌕🌕🌕🌗",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "G}cR",
+          "name": "🌕🌕🌕🌕",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "_WHP",
+          "name": "🌕🌕🌕🌕🌗",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "FlfD",
+          "name": "🌕🌕🌕🌕🌕",
+          "color": "green",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Type": {
+    "id": "GTFY",
+    "name": "Type",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "6c45d2b5-d200-40b0-be20-1c94c995c9ae",
+          "name": "TV Series",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "95742109-02ac-45c8-9ff1-116bddb7493f",
+          "name": "Movie",
+          "color": "blue",
+          "description": null
+        }
+      ]
+    }
+  },
+  "TMDB Rating": {
+    "id": "HkG%5C",
+    "name": "TMDB Rating",
+    "type": "number",
+    "number": {
+      "format": "number"
+    }
+  },
+  "Content Rating": {
+    "id": "IO%5ES",
+    "name": "Content Rating",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "64ff1b8d-ae1d-42bc-83d6-b4231e754590",
+          "name": "PG-13",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "eda70541-94b2-418a-84e2-fe81ad44b707",
+          "name": "R",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "8a3cbe0e-abc1-49f6-b518-58844f4d15f4",
+          "name": "PG",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "17c9fffd-a9a3-4299-8b51-7395a1b18459",
+          "name": "TV-MA",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "ad737e75-5abb-4a58-a76a-36c642a7120b",
+          "name": "TV-14",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "f53ac5f8-f537-4909-8f62-75161784a9d8",
+          "name": "G",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "c4c87cdd-d7ac-457d-8b47-8b4e9709a960",
+          "name": "TV-PG",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "9cbce5e8-3897-4aae-b1d0-6dba76f10247",
+          "name": "NR",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "55f15358-5561-42b3-b963-80b09fbed1c5",
+          "name": "TV-G",
+          "color": "brown",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Seasons": {
+    "id": "ITPc",
+    "name": "Seasons",
+    "type": "number",
+    "number": {
+      "format": "number"
+    }
+  },
+  "Watchlist": {
+    "id": "JMQ%40",
+    "name": "Watchlist",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "Ayg~",
+          "name": "🧑🏻👨🏻",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "XeNW",
+          "name": "👨🏻",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "VByy",
+          "name": "🧑🏻",
+          "color": "orange",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Release Date": {
+    "id": "KZv%3E",
+    "name": "Release Date",
+    "type": "date",
+    "date": {}
+  },
+  "Aurel's rating": {
+    "id": "LaRI",
+    "name": "Aurel's rating",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "V{=m",
+          "name": "🌗",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "MKo>",
+          "name": "🌕",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "`CKK",
+          "name": "🌕🌗",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "XFLl",
+          "name": "🌕🌕",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "N]FW",
+          "name": "🌕🌕🌗",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "IX^E",
+          "name": "🌕🌕🌕",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "Lqc;",
+          "name": "🌕🌕🌕🌗",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "G}cR",
+          "name": "🌕🌕🌕🌕",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "_WHP",
+          "name": "🌕🌕🌕🌕🌗",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "FlfD",
+          "name": "🌕🌕🌕🌕🌕",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "07ae6c1a-1772-4162-a20c-5928b95dbb7c",
+          "name": "Not rated",
+          "color": "pink",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Watched in the cinema": {
+    "id": "L~Sv",
+    "name": "Watched in the cinema",
+    "type": "checkbox",
+    "checkbox": {}
+  },
+  "Years watched": {
+    "id": "Mz%3F%3F",
+    "name": "Years watched",
+    "type": "multi_select",
+    "multi_select": {
+      "options": [
+        {
+          "id": "3cf32163-09b0-4880-b33b-ac52d248711a",
+          "name": "2024",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "lFxu",
+          "name": "2023",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "yq^e",
+          "name": "2022",
+          "color": "pink",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Runtime": {
+    "id": "NZfN",
+    "name": "Runtime",
+    "type": "number",
+    "number": {
+      "format": "number"
+    }
+  },
+  "Top": {
+    "id": "R%5CKq",
+    "name": "Top",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "[xil",
+          "name": "🏅",
+          "color": "yellow",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Eng Name": {
+    "id": "S%60BA",
+    "name": "Eng Name",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Aurel's review": {
+    "id": "Sbr%3F",
+    "name": "Aurel's review",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Homepage": {
+    "id": "Uzfo",
+    "name": "Homepage",
+    "type": "url",
+    "url": {}
+  },
+  "Year": {
+    "id": "Vh%3EV",
+    "name": "Year",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "IMG": {
+    "id": "YkJl",
+    "name": "IMG",
+    "type": "files",
+    "files": {}
+  },
+  "IMDb ID": {
+    "id": "Yq%3Dq",
+    "name": "IMDb ID",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Country of origin": {
+    "id": "%5DzG%60",
+    "name": "Country of origin",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Last Air Date": {
+    "id": "%5EH%3DG",
+    "name": "Last Air Date",
+    "type": "date",
+    "date": {}
+  },
+  "Episodes": {
+    "id": "_TUY",
+    "name": "Episodes",
+    "type": "number",
+    "number": {
+      "format": "number"
+    }
+  },
+  "VOD": {
+    "id": "%60K%5E%7D",
+    "name": "VOD",
+    "type": "multi_select",
+    "multi_select": {
+      "options": [
+        {
+          "id": "3ba22014-b4a0-4f2c-946d-6d6600805635",
+          "name": "Netflix",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "4b395173-c406-4079-8c49-1f74ca834a78",
+          "name": "BBC Two",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "b76ba70c-e72f-4805-90ce-9bfe97a4dbf9",
+          "name": "DC Universe",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "41936eee-b89f-4372-ac78-9e2ed3072e2a",
+          "name": "HBO Max",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "c62682e1-fd8d-4f32-84b0-6d7a10d53e0f",
+          "name": "Disney+",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "0f0f4e59-f7ee-4a2b-b287-8deb8b9adb25",
+          "name": "NA",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "383bf06a-98e5-4457-a178-05a227934108",
+          "name": "BBC One",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "9a471103-57b8-4ed7-ba07-b1b9e31825de",
+          "name": "NBC",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "ae9a7d99-f0f8-4c56-a17e-8ff32bc6a225",
+          "name": "Antena 3",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "0a8490da-4509-4b9e-a09d-d00fbee0249d",
+          "name": "The CW",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "96c74707-0ada-4156-99e4-aec19fc1cbb1",
+          "name": "N/A",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "b0ec8fe8-c39d-4170-a068-d19a6ddd9a75",
+          "name": "FOX",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "60936e28-5247-46ee-a0d0-e75c080e7c24",
+          "name": "MBS",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "5058fe75-8bd6-4cba-918b-d5adab455736",
+          "name": "NHK G\t",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "c6e33db3-d860-4fe0-954b-fdce8d681b94",
+          "name": "Tokyo MX",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "e5135b1d-ac63-44f3-a261-6a2a4c824be9",
+          "name": "MTV",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "2d278128-47a4-45d9-92f8-6017f625ecf7",
+          "name": "The WB",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "ceeadb9b-e441-4dc7-8688-4e1ea52a1565",
+          "name": "AMC",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "20c0ae15-74d2-4dbd-a456-abdfa88d9309",
+          "name": "Apple TV+",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "010e07b3-e7ec-473e-abc3-eb3dc618874c",
+          "name": "tvN",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "0360d9dc-7d33-48c1-86fa-d031cd8c82bb",
+          "name": "atv",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "b1c4900c-7f73-41f8-831f-ab7449925180",
+          "name": "TNT",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "d23519be-46d8-4e8c-975a-fcf0b94451bf",
+          "name": "TBA",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "b296b550-8148-4ebb-b232-fa0bf9fe5927",
+          "name": "YouTube Premium",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "e0b2b299-2152-4816-b088-51efe97047a6",
+          "name": "TV Tokyo",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "8413887c-f584-4a6f-aa1c-e12a53c62b98",
+          "name": "TBS",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "b773c97f-319c-4e7d-a123-c0e6d5918dc3",
+          "name": "CBC",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "d2a4cdad-2a52-4b24-976c-3ca8bf0f5fc8",
+          "name": "SBS TV\t",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "bde4cbbe-c032-47dc-9718-ed0a4600b5be",
+          "name": "Fuji TV",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "9fccbc51-08aa-4284-9325-910e26214588",
+          "name": "Gunma TV",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "e83f4557-dc62-475d-9c6f-028330015046",
+          "name": "BS11",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "43624784-6606-449e-91eb-1507eb936d13",
+          "name": "Abema",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "6c207187-42ef-4736-8a8e-dfbcc83296ec",
+          "name": "Tochigi TV",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "557dd962-deb0-4309-afc5-de8de1a5e145",
+          "name": "Amazon",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "318b1d80-410c-4109-a95e-ca94cc4ade0a",
+          "name": "History",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "1630cb00-ba8b-42d2-8216-81c324dceb9e",
+          "name": "Nickelodeon",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "a11dcbfa-9b51-4456-9ac0-7778556fe97f",
+          "name": "TRT 1",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "836395f9-af0a-4139-8869-af9b84f0d4a3",
+          "name": "USA Network",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "a81ceabc-59a9-4129-8eba-32e9df816530",
+          "name": "Hulu",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "7617dba4-f254-4d42-9197-7174b6f70279",
+          "name": "Freeform",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "ac352466-d91f-4650-8038-69d582a7605d",
+          "name": "HBC",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "99039010-ce66-4a6e-bcfc-ad471e3b847e",
+          "name": "CBS",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "f6ac9829-f9e5-4389-a8f4-38aea0abb961",
+          "name": "NTV",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "ce33ee44-31a3-4e40-9c7e-52edbea958d0",
+          "name": "AT-X",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "4dc22093-61a5-48a3-8d93-45c5f91340b1",
+          "name": "HBO",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "e73b2aaf-7344-4ef3-9af3-d25725739c25",
+          "name": "Peacock",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "4bc17b00-0887-4acb-9ddf-56e976778460",
+          "name": "StarPlus",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "317f69d3-786a-4b05-9f51-d606890c7e78",
+          "name": "PTV One",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "b34ddded-d263-4e8c-8ac6-84a018aa822b",
+          "name": "YTV",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "3ba0f9c1-d6be-48f8-8e31-1087a17b085b",
+          "name": "Fox Kids",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "75d6185e-fe71-4e0a-86cb-7d2283a8d5d9",
+          "name": "MBC",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "92deff83-9354-4d4d-b319-a7cf2091e41b",
+          "name": "Niconico",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "6d1fa28d-574b-40fb-9e00-9e4e07c52bb9",
+          "name": "ABC",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "2d2a0db7-493d-4795-bbb2-c0faa64e2c4f",
+          "name": "Jiangsu Television",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "474e599e-39ef-4c78-9a2a-71407ee0cc51",
+          "name": "Tencent Video",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "53de2acb-2f7a-4477-a93d-57909085790a",
+          "name": "Cartoon Network",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "09e43119-e6a2-48a0-9725-edccacbdbf2c",
+          "name": "Tokai Television Broadcasting",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "406b995d-0c2f-4641-9106-7dde7e637eb3",
+          "name": "Kansai TV",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "9571f04f-c163-407e-bdc4-e446c620100d",
+          "name": "ABEMA",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "db7461d2-9c07-41f1-8d2a-043fa8af6451",
+          "name": "Hokkaido Cultural Broadcasting",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "02736c4a-784c-4b6b-82ad-7821bc7d71d8",
+          "name": "Paramount+",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "1fe956b7-d477-42e2-b94f-912c33eb825f",
+          "name": "Disney Channel",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "d3c8da29-8db4-4a79-9695-d42e1d7122e7",
+          "name": "iQiyi",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "8161679f-10bd-4599-8cd0-23f7f0412f91",
+          "name": "KBS2",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "eb6eebb6-9ffe-4bcd-9443-a595fdb36065",
+          "name": "Disney XD",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "cd0688fc-8b96-455a-a3e4-94f646551b50",
+          "name": "Play4",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "d9de472f-ee48-4944-a9fe-7d8593d842fd",
+          "name": "Lifetime",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "1ecd4122-a6b6-4d26-a2ff-7632bccff234",
+          "name": "Teletama",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "389988b9-a8cb-40de-9df6-5884f0db861d",
+          "name": "Sun TV",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "9754a84e-350f-479e-bb01-04ccaed47869",
+          "name": "NIPPON TV",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "fe338c05-1bbc-4329-92c7-57be44c87c3a",
+          "name": "Starz",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "9f5426d2-6692-498c-97c3-f729abdf98b6",
+          "name": "Nippon TV",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "a71db77e-17f7-4c02-8ce3-724384f234c9",
+          "name": "Comedy Central",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "04326b68-bdec-431a-8a96-fdf9cab30720",
+          "name": "ITV",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "5ee15237-f88e-4e2b-a08d-680588790b4b",
+          "name": "PBS",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "cc7080ed-73ba-4b4e-bd01-e72a7ac88a21",
+          "name": "Caracol TV",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "ae27a0aa-cd6c-4d0e-8fb1-85dd20683252",
+          "name": "Channel 4",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "ec8aab05-6324-4411-bf88-a7e4d2605b79",
+          "name": "Prime Video",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "d0abb985-b530-40f0-b371-c9fd988b2346",
+          "name": "OCS Max",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "40c08f96-2bb6-4615-bb58-3110b420773b",
+          "name": "Binge",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "0c79de61-0cda-4f51-942e-561d53b9b0ed",
+          "name": "Food Network",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "bd7bc903-564a-4e3e-8381-715736bb1ef9",
+          "name": "The Roku Channel",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "1c392181-0fa3-46bc-9e29-363138d16587",
+          "name": "BBC Three",
+          "color": "pink",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Watch Status": {
+    "id": "%60QYX",
+    "name": "Watch Status",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "0aacdcd6-a2f8-4048-9c5f-c8bcfae60b02",
+          "name": "Watched",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "f4ff6809-5ff2-4dd0-89aa-cc436acf73ab",
+          "name": "Unwatched",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "b0eb6156-1412-4496-a781-85a6e6f20bca",
+          "name": "Watching",
+          "color": "yellow",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Cast": {
+    "id": "eLzI",
+    "name": "Cast",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Upcoming Episode": {
+    "id": "h%5DFO",
+    "name": "Upcoming Episode",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Genre": {
+    "id": "ha%3Eq",
+    "name": "Genre",
+    "type": "multi_select",
+    "multi_select": {
+      "options": [
+        {
+          "id": "314a0434-d823-445a-bb4a-51b8cff1cb1a",
+          "name": "Adventure",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "9e5da4b4-7994-41f2-8e80-70517c7af56e",
+          "name": "Comedy",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "d08abd1d-7683-4bad-af52-1c9fcba1e894",
+          "name": "Crime",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "9ad98e5b-862a-4c39-8689-493ff5648efa",
+          "name": "Documentary",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "784c73b4-8b50-4305-912e-1224a4886da6",
+          "name": "Family",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "98f2633e-2288-47b3-9a77-0201aecee769",
+          "name": "Fantasy",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "95037cc5-a4ce-46d2-8934-c2a1590d3bff",
+          "name": "History",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "1e2d90b0-4213-49d7-bad9-7fa8e191d026",
+          "name": "Horror",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "f06dbd60-3781-49dd-a25a-96b6654e532b",
+          "name": "Music",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "ddcc58b3-61bc-45d8-b5a1-26c2c74a791f",
+          "name": "Mystery",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "9f7e395d-d1c0-4631-911a-7fe1a756b858",
+          "name": "TV Movie",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "1e360504-9766-4133-bde4-3d17af3441a7",
+          "name": "Thriller",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "13a2bfb3-5f45-4ec3-8977-f5526d79aec5",
+          "name": "War",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "451c0a4e-94d2-4bb6-8825-39f15ca3cc46",
+          "name": "Western",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "1ab1130a-fe08-4d96-9309-ab6be31ad516",
+          "name": "Action & Adventure",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "11416ab7-ff45-4226-a69b-753d89b75c08",
+          "name": "Kids",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "924d6c18-06f2-4182-a35a-a29d03a196c0",
+          "name": "News",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "5fd51bef-a748-4c75-883d-e6dae5d2ba2c",
+          "name": "Reality",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "d2b5b855-00dc-4137-b0b8-62ef84a9eb9b",
+          "name": "Sci-Fi & Fantasy",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "0b6eeef6-9b37-435c-b966-b1f9a9d367cb",
+          "name": "Soap",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "4f7bea7f-0f5b-4a6e-a50c-49c3a046eac5",
+          "name": "Talk",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "071cccae-80bb-4558-a481-1e956134e5cc",
+          "name": "War & Politics",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "4006ea19-78ab-4dd9-bac0-cdfe3e53a724",
+          "name": "Action",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "ea68c0ab-186e-4324-973b-20904187e13f",
+          "name": "Animation",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "7ffc5e05-d4da-41af-bfc1-e8c699c91aad",
+          "name": "Romance",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "744eba86-b156-44f0-923a-53cef027e2e9",
+          "name": "Science Fiction",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "cc6c629e-821b-428e-8c36-4f0302913902",
+          "name": "Drama",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "e38a1d8c-5d02-473b-9e1d-7c2921ecf533",
+          "name": "Sport",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "61753f33-c817-42fc-ae64-04708685ad41",
+          "name": "WTF",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "88ed7771-40f4-4eae-8853-b55ba8cb2abf",
+          "name": "High-concept",
+          "color": "yellow",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Last Episode": {
+    "id": "iMNn",
+    "name": "Last Episode",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Created time": {
+    "id": "kAwQ",
+    "name": "Created time",
+    "type": "created_time",
+    "created_time": {}
+  },
+  "Next Air Date": {
+    "id": "rjvr",
+    "name": "Next Air Date",
+    "type": "date",
+    "date": {}
+  },
+  "Nadine's insight": {
+    "id": "uJqd",
+    "name": "Nadine's insight",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Status": {
+    "id": "uUOB",
+    "name": "Status",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "a5251e4a-e933-4503-a662-f54b178bbadf",
+          "name": "Planned",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "b39607dd-6a86-4e96-8025-a418e859a883",
+          "name": "In Production",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "bcda4f23-14cc-4c4d-9712-72a57ffec24f",
+          "name": "Ended",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "d1a8c3a8-22bb-40aa-b06e-7150aecedae9",
+          "name": "Canceled",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "c064178d-a9d0-45c5-8fd3-dfecc0d76f2b",
+          "name": "Pilot",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "0a0afa2c-7a7a-4d16-9ec9-e3d660b6ba44",
+          "name": "Post Production",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "da474aa5-3c6f-48ab-978f-4c4ba36fa56c",
+          "name": "Released",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "6dc2fdb9-f630-4553-bbb8-b1c8c3a2cca5",
+          "name": "Rumored",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "0efbbc00-9111-4df4-bd42-29fc7f4134df",
+          "name": "Returning Series",
+          "color": "yellow",
+          "description": null
+        }
+      ]
+    }
+  },
+  "IMDb Page": {
+    "id": "uoCV",
+    "name": "IMDb Page",
+    "type": "url",
+    "url": {}
+  },
+  "ID": {
+    "id": "v%7CnV",
+    "name": "ID",
+    "type": "number",
+    "number": {
+      "format": "number"
+    }
+  },
+  "Language": {
+    "id": "xZxz",
+    "name": "Language",
+    "type": "select",
+    "select": {
+      "options": [
+        {
+          "id": "d251c226-97a5-4e00-8f0b-d85d5bf6df74",
+          "name": "English",
+          "color": "blue",
+          "description": null
+        },
+        {
+          "id": "9396677a-2783-43dd-99b9-34139ea27c2b",
+          "name": "Japanese",
+          "color": "default",
+          "description": null
+        },
+        {
+          "id": "a91d9623-327f-4c7b-bc55-49f5ed8eaa47",
+          "name": "Korean",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "de1be5ee-bef9-427c-99a0-38a40c83bcfb",
+          "name": "Arabic",
+          "color": "orange",
+          "description": null
+        },
+        {
+          "id": "360e3091-8304-43b4-ae76-50bef1d2d757",
+          "name": "French",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "07eaa979-7151-4e2f-99c5-af145646913f",
+          "name": "Russian",
+          "color": "yellow",
+          "description": null
+        },
+        {
+          "id": "67c3b0bb-d036-47c7-9e46-89176ae255ca",
+          "name": "German",
+          "color": "brown",
+          "description": null
+        },
+        {
+          "id": "077452f6-31ce-4f36-a172-9138f36c84e1",
+          "name": "Spanish",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "7830f78c-00ff-4a26-b3fa-f4cafef36327",
+          "name": "Norwegian",
+          "color": "gray",
+          "description": null
+        },
+        {
+          "id": "bfa52631-62b7-4e63-97fa-254bb938bf7b",
+          "name": "Portuguese",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "28197c9c-5209-45fd-8640-54d8d0fbbef7",
+          "name": "Persian",
+          "color": "red",
+          "description": null
+        },
+        {
+          "id": "768aaa33-3d59-491d-bb82-40a5b6a33efe",
+          "name": "Danish",
+          "color": "purple",
+          "description": null
+        },
+        {
+          "id": "a4c6a07b-2b0b-4998-8fd6-d4e462c4147f",
+          "name": "cn",
+          "color": "pink",
+          "description": null
+        },
+        {
+          "id": "a5e06743-2161-47ee-ab75-f19feb4a6526",
+          "name": "Italian",
+          "color": "green",
+          "description": null
+        },
+        {
+          "id": "e4b2cf31-7839-42ca-a916-001ccdcc303b",
+          "name": "Swedish",
+          "color": "purple",
+          "description": null
+        }
+      ]
+    }
+  },
+  "Synopsis": {
+    "id": "%7Bb%5DO",
+    "name": "Synopsis",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Writer": {
+    "id": "%7Bk%5CP",
+    "name": "Writer",
+    "type": "rich_text",
+    "rich_text": {}
+  },
+  "Last Edited": {
+    "id": "%7CbUp",
+    "name": "Last Edited",
+    "type": "last_edited_time",
+    "last_edited_time": {}
+  },
+  "Name": {
+    "id": "title",
+    "name": "Name",
+    "type": "title",
+    "title": {}
+  }
+}
