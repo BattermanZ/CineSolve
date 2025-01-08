@@ -29,28 +29,35 @@ function generateHtml(introduction: string, movies: any[]) {
           ${movie.top || movie.hiddenGem ? `
             <div style="margin-bottom: 16px;">
               ${movie.top ? `
-                <span style="font-size: 12px; background-color: #ffd700; color: #000000; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                <span style="font-size: 12px; background-color: #ffd700; color: #000000; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
                   🏆 TOP PICK
                 </span>
               ` : ''}
               ${movie.hiddenGem ? `
-                <span style="font-size: 12px; background-color: #9c27b0; color: #ffffff; padding: 3px 8px; border-radius: 4px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                <span style="font-size: 12px; background-color: #9c27b0; color: #ffffff; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
                   💎 HIDDEN GEM
                 </span>
               ` : ''}
             </div>
           ` : ''}
 
-          <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0 0 16px 0;">
-            <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
-              ${movie.title}
-            </a>
-            ${movie.engName ? `
-              <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
-                (${movie.engName})
-              </span>
+          <div style="margin-bottom: 16px;">
+            <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
+              <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
+                ${movie.title}
+              </a>
+              ${movie.engName ? `
+                <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
+                  (${movie.engName})
+                </span>
+              ` : ''}
+            </h3>
+            ${movie.year ? `
+              <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
+                ${movie.year}
+              </div>
             ` : ''}
-          </h3>
+          </div>
 
           ${movie.director ? `
             <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
@@ -67,7 +74,7 @@ function generateHtml(introduction: string, movies: any[]) {
           <div style="display: -webkit-box; display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px 12px -4px;">
             ${movie.genre.map((g: string) => `
               <div style="margin: 0 4px 8px 4px;">
-                <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 4px; display: inline-block; white-space: nowrap;">
+                <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 6px; display: inline-block; white-space: nowrap;">
                   ${g}
                 </span>
               </div>
@@ -76,52 +83,52 @@ function generateHtml(introduction: string, movies: any[]) {
         </div>
       </div>
 
-      <div style="margin-top: 24px;">
-        <div style="margin: 24px 0;">
+      ${(movie.aurelRating || movie.nadineRating) ? `
+        <div style="margin-top: 24px; background-color: #EEEEEE; padding: 24px; margin-left: -24px; margin-right: -24px;">
           ${movie.aurelRating ? `
-            <div style="margin-bottom: 16px;">
-              <div style="font-size: 16px; color: #1565c0; margin-bottom: 8px;">
+            <div style="margin-bottom: ${movie.nadineRating ? '24px' : '0'};">
+              <div style="font-size: 16px; color: #000000; margin-bottom: 8px;">
                 <strong>Aurel:</strong> 
-                <span style="background-color: #e3f2fd; padding: 4px 8px; border-radius: 4px; margin-left: 4px; display: inline-flex; align-items: center;">
+                <span style="background-color: #FFFFFF; padding: 4px 8px; border-radius: 6px; margin-left: 4px; display: inline-flex; align-items: center;">
                   ${movie.aurelRating}
                 </span>
               </div>
               ${movie.aurelReview ? `
-                <p style="font-size: 16px; color: #1565c0; margin: 0; font-style: italic; text-align: justify;">
+                <p style="font-size: 16px; color: #000000; margin: 0; font-style: italic; text-align: justify;">
                   "${movie.aurelReview}"
                 </p>
               ` : ''}
             </div>
           ` : ''}
           ${movie.nadineRating ? `
-            <div style="margin-bottom: 16px;">
-              <div style="font-size: 16px; color: #c2185b; margin-bottom: 8px;">
+            <div style="margin-bottom: 0;">
+              <div style="font-size: 16px; color: #000000; margin-bottom: 8px;">
                 <strong>Nadine:</strong>
-                <span style="background-color: #fce4ec; padding: 4px 8px; border-radius: 4px; margin-left: 4px; display: inline-flex; align-items: center;">
+                <span style="background-color: #FFFFFF; padding: 4px 8px; border-radius: 6px; margin-left: 4px; display: inline-flex; align-items: center;">
                   ${movie.nadineRating}
                 </span>
               </div>
               ${movie.nadineInsight ? `
-                <p style="font-size: 16px; color: #c2185b; margin: 0; font-style: italic; text-align: justify;">
+                <p style="font-size: 16px; color: #000000; margin: 0; font-style: italic; text-align: justify;">
                   "${movie.nadineInsight}"
                 </p>
               ` : ''}
             </div>
           ` : ''}
         </div>
+      ` : ''}
 
-        <div style="text-align: center;">
-          ${movie.trailer ? `
-            <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
-              🎬 Watch Trailer
-            </a>
-          ` : ''}
-          ${movie.imdbId ? `
-            <a href="${STREAMING_BASE_URL}/watch/${movie.imdbId}" target="_blank" style="display: inline-flex; align-items: center; background-color: #1976d2; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
-              🍿 Where to Watch
-            </a>
-          ` : ''}
-        </div>
+      <div style="text-align: center; margin-top: 24px;">
+        ${movie.trailer ? `
+          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ff0000; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
+            🎬 Watch Trailer
+          </a>
+        ` : ''}
+        ${movie.imdbId ? `
+          <a href="${STREAMING_BASE_URL}/watch/${movie.imdbId}" target="_blank" style="display: inline-flex; align-items: center; background-color: #1976d2; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
+            🍿 Where to Watch
+          </a>
+        ` : ''}
       </div>
     </div>
   `;
@@ -185,8 +192,8 @@ function generateHtml(introduction: string, movies: any[]) {
 
             ${cinemaMovies.length > 0 ? `
               <div style="margin-bottom: 40px;">
-                <h2 style="font-size: 28px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
-                  🎬 Seen in Cinema
+                <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
+                  Seen in the Cinema 🎬
                 </h2>
                 ${cinemaMovies.map(renderMovie).join('')}
               </div>
@@ -195,8 +202,8 @@ function generateHtml(introduction: string, movies: any[]) {
 
             ${otherMovies.length > 0 ? `
               <div style="margin-bottom: 40px;">
-                <h2 style="font-size: 28px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
-                  Latest Movies
+                <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
+                  Movies
                 </h2>
                 ${otherMovies.map(renderMovie).join('')}
               </div>
@@ -205,8 +212,8 @@ function generateHtml(introduction: string, movies: any[]) {
 
             ${seriesList.length > 0 ? `
               <div style="margin-bottom: 40px;">
-                <h2 style="font-size: 28px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
-                  Latest TV Series
+                <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: 600; color: #2c3e50; margin: 0 0 24px 0;">
+                  TV Series
                 </h2>
                 ${seriesList.map(renderMovie).join('')}
               </div>

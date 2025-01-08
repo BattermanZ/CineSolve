@@ -159,6 +159,7 @@ export async function getDatabaseProperties(fromDate?: string) {
           trailer: props['Trailer']?.type === 'url' ? props['Trailer'].url : null,
           imageUrl: getImageUrl(props['IMG']),
           type: getSelectContent(props['Type']),
+          year: getRichTextContent(props['Year']),
           createdTime: page.created_time,
           lastEdited: page.last_edited_time,
           watchDate: props['Watch date']?.type === 'date' ? props['Watch date'].date?.start : null,
