@@ -10,77 +10,150 @@ function generateHtml(introduction: string, movies: any[]) {
   const otherMovies = movies.filter((m: any) => m.type === 'Movie' && !m.watchedInCinema);
   const seriesList = movies.filter((m: any) => m.type === 'TV Series');
 
-  const renderMovie = (movie: any) => `
+  const renderMovie = (movie: any, index: number) => {
+    const isEven = index % 2 === 0;
+    return `
     <div style="margin-bottom: 32px; border-bottom: 1px solid #e0e0e0; padding-bottom: 32px; width: 100%; display: block;">
       <div style="display: -webkit-box; display: -ms-flexbox; display: flex; align-items: flex-start; width: 100%; max-width: 800px;">
-        ${movie.imageUrl ? `
-          <div style="width: 200px; min-width: 200px; max-width: 200px; margin: 0;">
-            <img 
-              src="${movie.imageUrl}" 
-              alt="${movie.title || 'Movie poster'}" 
-              style="width: 200px; max-width: 200px; height: auto; border-radius: 8px; display: block;"
-            />
-          </div>
-        ` : ''}
-        
-        <div style="width: 24px; min-width: 24px;"></div>
-
-        <div style="flex: 1; -webkit-box-flex: 1; -ms-flex: 1; min-width: 0; font-family: Helvetica, Arial, sans-serif;">
-          ${movie.top || movie.hiddenGem ? `
-            <div style="margin-bottom: 16px;">
-              ${movie.top ? `
-                <span style="font-size: 12px; background-color: #BF9550; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
-                  🏆 TOP PICK
-                </span>
-              ` : ''}
-              ${movie.hiddenGem ? `
-                <span style="font-size: 12px; background-color: #9B8AA6; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
-                  💎 HIDDEN GEM
-                </span>
-              ` : ''}
-            </div>
-          ` : ''}
-
-          <div style="margin-bottom: 16px;">
-            <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
-              <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
-                ${movie.title}
-              </a>
-              ${movie.engName ? `
-                <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
-                  (${movie.engName})
-                </span>
-              ` : ''}
-            </h3>
-            ${movie.year ? `
-              <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
-                ${movie.year}
+        ${!isEven ? `
+          <div style="flex: 1; -webkit-box-flex: 1; -ms-flex: 1; min-width: 0; font-family: Helvetica, Arial, sans-serif;">
+            ${movie.top || movie.hiddenGem ? `
+              <div style="margin-bottom: 16px; text-align: right;">
+                ${movie.top ? `
+                  <span style="font-size: 12px; background-color: #BF9550; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                    🏆 TOP PICK
+                  </span>
+                ` : ''}
+                ${movie.hiddenGem ? `
+                  <span style="font-size: 12px; background-color: #9B8AA6; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                    💎 HIDDEN GEM
+                  </span>
+                ` : ''}
               </div>
             ` : ''}
+
+            <div style="margin-bottom: 16px; text-align: right;">
+              <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
+                <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
+                  ${movie.title}
+                </a>
+                ${movie.engName ? `
+                  <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
+                    (${movie.engName})
+                  </span>
+                ` : ''}
+              </h3>
+              ${movie.year ? `
+                <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
+                  ${movie.year}
+                </div>
+              ` : ''}
+            </div>
+
+            ${movie.director ? `
+              <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0; text-align: right;">
+                <strong>Directed by</strong> ${movie.director}
+              </p>
+            ` : ''}
+
+            ${movie.cast ? `
+              <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0; text-align: right;">
+                <strong>Starring:</strong> ${movie.cast.split(',').slice(0, 4).join(', ')}
+              </p>
+            ` : ''}
+
+            <div style="display: -webkit-box; display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px 12px -4px; justify-content: flex-end;">
+              ${movie.genre.map((g: string) => `
+                <div style="margin: 0 4px 8px 4px;">
+                  <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 6px; display: inline-block; white-space: nowrap;">
+                    ${g}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
           </div>
 
-          ${movie.director ? `
-            <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
-              <strong>Directed by</strong> ${movie.director}
-            </p>
-          ` : ''}
+          <div style="width: 24px; min-width: 24px; display: block;"></div>
 
-          ${movie.cast ? `
-            <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
-              <strong>Starring:</strong> ${movie.cast.split(',').slice(0, 4).join(', ')}
-            </p>
+          ${movie.imageUrl ? `
+            <div style="width: 200px; min-width: 200px; max-width: 200px; margin: 0;">
+              <img 
+                src="${movie.imageUrl}" 
+                alt="${movie.title || 'Movie poster'}" 
+                style="width: 200px; max-width: 200px; height: auto; border-radius: 8px; display: block;"
+              />
+            </div>
           ` : ''}
+        ` : `
+          ${movie.imageUrl ? `
+            <div style="width: 200px; min-width: 200px; max-width: 200px; margin: 0;">
+              <img 
+                src="${movie.imageUrl}" 
+                alt="${movie.title || 'Movie poster'}" 
+                style="width: 200px; max-width: 200px; height: auto; border-radius: 8px; display: block;"
+              />
+            </div>
+          ` : ''}
+          
+          <div style="width: 24px; min-width: 24px; display: block;"></div>
 
-          <div style="display: -webkit-box; display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px 12px -4px;">
-            ${movie.genre.map((g: string) => `
-              <div style="margin: 0 4px 8px 4px;">
-                <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 6px; display: inline-block; white-space: nowrap;">
-                  ${g}
-                </span>
+          <div style="flex: 1; -webkit-box-flex: 1; -ms-flex: 1; min-width: 0; font-family: Helvetica, Arial, sans-serif;">
+            ${movie.top || movie.hiddenGem ? `
+              <div style="margin-bottom: 16px;">
+                ${movie.top ? `
+                  <span style="font-size: 12px; background-color: #BF9550; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                    🏆 TOP PICK
+                  </span>
+                ` : ''}
+                ${movie.hiddenGem ? `
+                  <span style="font-size: 12px; background-color: #9B8AA6; color: #FFFFFF; padding: 3px 8px; border-radius: 6px; font-weight: 600; display: inline-block; margin: 0 4px 4px 0;">
+                    💎 HIDDEN GEM
+                  </span>
+                ` : ''}
               </div>
-            `).join('')}
+            ` : ''}
+
+            <div style="margin-bottom: 16px;">
+              <h3 style="font-size: 24px; line-height: 1.4; font-weight: 600; color: #2c3e50; margin: 0;">
+                <a href="${movie.url || `https://acraz.notion.site/${movie.id}`}" style="color: #2c3e50; text-decoration: none; border-bottom: 2px solid #1976d2;">
+                  ${movie.title}
+                </a>
+                ${movie.engName ? `
+                  <span style="font-size: 20px; font-style: italic; color: #666666; margin-left: 8px;">
+                    (${movie.engName})
+                  </span>
+                ` : ''}
+              </h3>
+              ${movie.year ? `
+                <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
+                  ${movie.year}
+                </div>
+              ` : ''}
+            </div>
+
+            ${movie.director ? `
+              <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
+                <strong>Directed by</strong> ${movie.director}
+              </p>
+            ` : ''}
+
+            ${movie.cast ? `
+              <p style="font-size: 16px; color: #34495e; margin: 0 0 16px 0;">
+                <strong>Starring:</strong> ${movie.cast.split(',').slice(0, 4).join(', ')}
+              </p>
+            ` : ''}
+
+            <div style="display: -webkit-box; display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -4px 12px -4px;">
+              ${movie.genre.map((g: string) => `
+                <div style="margin: 0 4px 8px 4px;">
+                  <span style="font-size: 14px; background-color: rgba(0,0,0,0.04); color: #666666; padding: 4px 12px; border-radius: 6px; display: inline-block; white-space: nowrap;">
+                    ${g}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
           </div>
-        </div>
+        `}
       </div>
 
       ${(movie.aurelRating || movie.nadineRating) ? `
@@ -132,6 +205,7 @@ function generateHtml(introduction: string, movies: any[]) {
       </div>
     </div>
   `;
+  };
 
   const separator = `
     <div style="margin: 40px 0; text-align: center; color: #666666;">
@@ -204,7 +278,7 @@ function generateHtml(introduction: string, movies: any[]) {
                 <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: normal; color: #2c3e50; margin: 0 0 24px 0;">
                   Seen in the Cinema 🎬
                 </h2>
-                ${cinemaMovies.map(renderMovie).join('')}
+                ${cinemaMovies.map((movie, index) => renderMovie(movie, index)).join('')}
               </div>
               ${(otherMovies.length > 0 || seriesList.length > 0) ? separator : ''}
             ` : ''}
@@ -214,7 +288,7 @@ function generateHtml(introduction: string, movies: any[]) {
                 <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: normal; color: #2c3e50; margin: 0 0 24px 0;">
                   Movies
                 </h2>
-                ${otherMovies.map(renderMovie).join('')}
+                ${otherMovies.map((movie, index) => renderMovie(movie, index + cinemaMovies.length)).join('')}
               </div>
               ${seriesList.length > 0 ? separator : ''}
             ` : ''}
@@ -224,7 +298,7 @@ function generateHtml(introduction: string, movies: any[]) {
                 <h2 style="font-family: 'Italiana', Georgia, serif; font-size: 36px; line-height: 1.3; font-weight: normal; color: #2c3e50; margin: 0 0 24px 0;">
                   TV Series
                 </h2>
-                ${seriesList.map(renderMovie).join('')}
+                ${seriesList.map((movie, index) => renderMovie(movie, index + cinemaMovies.length + otherMovies.length)).join('')}
               </div>
             ` : ''}
           </div>
