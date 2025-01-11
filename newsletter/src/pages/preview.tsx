@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CircularProgress, Box, Button, Snackbar, Alert, Paper, Typography } from '@mui/material';
+import { CircularProgress, Box, Button, Snackbar, Alert } from '@mui/material';
 import { NotionMovie } from '@/types/notion';
+import { logger } from '@/lib/logger';
 
 export default function Preview() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [introduction, setIntroduction] = useState('');
-  const [movies, setMovies] = useState<NotionMovie[]>([]);
-  const [htmlPreview, setHtmlPreview] = useState('');
+  const [previewHtml, setPreviewHtml] = useState('');
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -19,92 +18,93 @@ export default function Preview() {
   });
 
   useEffect(() => {
-    try {
-      const storedData = localStorage.getItem('previewData');
-      if (!storedData) {
+    async function loadPreview() {
+      try {
+        const storedData = localStorage.getItem('previewData');
+        if (!storedData) {
+          setSnackbar({
+            open: true,
+            message: 'No preview data found. Please go back and select content.',
+            severity: 'error',
+          });
+          setLoading(false);
+          return;
+        }
+
+        const { introduction, movies } = JSON.parse(storedData);
+        
+        // Generate HTML preview
+        const response = await fetch('/api/send-newsletter', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Preview-Only': 'true',
+          },
+          body: JSON.stringify({
+            introduction,
+            movies,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to generate preview');
+        }
+
+        const data = await response.json();
+        if (!data.html) {
+          throw new Error('No HTML content received');
+        }
+
+        setPreviewHtml(data.html);
+        setLoading(false);
+      } catch (error) {
+        logger.error('Failed to load preview', { error });
         setSnackbar({
           open: true,
-          message: 'No preview data found. Please go back and select content.',
+          message: error instanceof Error ? error.message : 'Failed to load preview',
           severity: 'error',
         });
         setLoading(false);
-        return;
       }
-
-      const { introduction: intro, movies: moviesList } = JSON.parse(storedData);
-      setIntroduction(intro || '');
-      setMovies(moviesList);
-      
-      // Generate HTML preview
-      fetchHtmlPreview(intro || '', moviesList);
-      setLoading(false);
-    } catch (error) {
-      console.error('Failed to load preview data:', error);
-      setSnackbar({
-        open: true,
-        message: 'Failed to load preview data. Please try again.',
-        severity: 'error',
-      });
-      setLoading(false);
     }
+
+    loadPreview();
   }, []);
-
-  const fetchHtmlPreview = async (intro: string, moviesList: NotionMovie[]) => {
-    try {
-      const response = await fetch('/api/send-newsletter', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Preview-Only': 'true', // Add this header to indicate preview mode
-        },
-        body: JSON.stringify({
-          introduction: intro,
-          movies: moviesList,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch preview');
-      }
-
-      const data = await response.json();
-      setHtmlPreview(data.html);
-    } catch (error) {
-      console.error('Failed to fetch preview:', error);
-    }
-  };
 
   const handleSendNewsletter = async () => {
     try {
       setSending(true);
-      
+      const storedData = localStorage.getItem('previewData');
+      if (!storedData) {
+        throw new Error('No newsletter data found');
+      }
+
+      const { introduction, movies } = JSON.parse(storedData);
       const response = await fetch('/api/send-newsletter', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           introduction,
           movies,
         }),
       });
-
+      
+      const data = await response.json();
+      
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to send newsletter');
+        throw new Error(data.error || 'Failed to send newsletter');
       }
-
+      
       setSnackbar({
         open: true,
-        message: 'Newsletter sent successfully!',
-        severity: 'success',
+        message: `Newsletter sent successfully! Campaign ID: ${data.campaignId}`,
+        severity: 'success'
       });
     } catch (error) {
-      console.error('Failed to send newsletter:', error);
       setSnackbar({
         open: true,
-        message: error instanceof Error ? error.message : 'Failed to send newsletter. Please try again.',
-        severity: 'error',
+        message: error instanceof Error ? error.message : 'Failed to send newsletter',
+        severity: 'error'
       });
     } finally {
       setSending(false);
@@ -143,18 +143,8 @@ export default function Preview() {
             borderRadius: '4px',
             overflow: 'hidden'
           }}
-        >
-          <Box
-            sx={{
-              backgroundColor: '#fff',
-              p: 0,
-              '& > *': { maxWidth: '100%' },
-              '& img': { maxWidth: '100%', height: 'auto' },
-              '& a': { color: 'inherit', textDecoration: 'none' }
-            }}
-            dangerouslySetInnerHTML={{ __html: htmlPreview }}
-          />
-        </Box>
+          dangerouslySetInnerHTML={{ __html: previewHtml }}
+        />
       </Box>
 
       <Snackbar

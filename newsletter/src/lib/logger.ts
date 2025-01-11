@@ -1,47 +1,104 @@
 import fs from 'fs';
 import path from 'path';
 
-const LOG_FILE = path.join(process.cwd(), 'logs', 'cinesolve.log');
+// Point to the root logs directory
+const LOG_FILE = path.join('..', 'logs', 'newsletter.log');
 
-// Ensure logs directory exists
-if (typeof window === 'undefined' && !fs.existsSync(path.dirname(LOG_FILE))) {
-  fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+function ensureLogDirectory() {
+  // Only run on server side
+  if (typeof window !== 'undefined') return;
+
+  try {
+    const logDir = path.join(process.cwd(), '..', 'logs');
+    if (!fs.existsSync(logDir)) {
+      fs.mkdirSync(logDir, { recursive: true });
+    }
+  } catch (error) {
+    console.error('Failed to create log directory:', error);
+  }
+}
+
+function formatDate(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
 function formatLogMessage(level: string, message: string, meta?: any): string {
-  const timestamp = new Date().toISOString();
+  const timestamp = formatDate();
   const metaStr = meta ? ` ${JSON.stringify(meta)}` : '';
-  return `[${timestamp}] ${level}: ${message}${metaStr}\n`;
+  return `${timestamp} [${level.toUpperCase()}] ${message}${metaStr}\n`;
 }
 
 function writeToFile(message: string) {
-  if (typeof window === 'undefined') {
+  // Only run on server side
+  if (typeof window !== 'undefined') return;
+
+  try {
+    ensureLogDirectory();
     fs.appendFileSync(LOG_FILE, message);
+  } catch (error) {
+    console.error('Failed to write to log file:', error);
+  }
+}
+
+function writeToConsole(level: string, message: string) {
+  if (typeof window === 'undefined') {
+    const output = level === 'error' ? process.stderr : process.stdout;
+    output.write(message);
+  } else {
+    const logMessage = message.trim();
+    switch (level) {
+      case 'error':
+        console.error(logMessage);
+        break;
+      case 'warn':
+        console.warn(logMessage);
+        break;
+      case 'debug':
+        console.debug(logMessage);
+        break;
+      default:
+        console.log(logMessage);
+    }
   }
 }
 
 export const logger = {
   info: (message: string, meta?: any) => {
     const logMessage = formatLogMessage('info', message, meta);
-    console.log(logMessage);
+    writeToConsole('info', logMessage);
     writeToFile(logMessage);
   },
   
   error: (message: string, meta?: any) => {
     const logMessage = formatLogMessage('error', message, meta);
-    console.error(logMessage);
+    writeToConsole('error', logMessage);
     writeToFile(logMessage);
   },
   
   warn: (message: string, meta?: any) => {
     const logMessage = formatLogMessage('warn', message, meta);
-    console.warn(logMessage);
+    writeToConsole('warn', logMessage);
     writeToFile(logMessage);
   },
   
   debug: (message: string, meta?: any) => {
     const logMessage = formatLogMessage('debug', message, meta);
-    console.debug(logMessage);
+    writeToConsole('debug', logMessage);
     writeToFile(logMessage);
   }
-}; 
+};
+
+// Log startup message if we're on the server side
+if (typeof window === 'undefined') {
+  logger.info('Newsletter application starting up', {
+    nodeEnv: process.env.NODE_ENV,
+    port: process.env.PORT || 2355
+  });
+} 

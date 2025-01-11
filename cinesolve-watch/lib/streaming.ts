@@ -1,6 +1,6 @@
 import path from 'path';
 import dotenv from 'dotenv';
-import logger from './logger';
+import { logger } from './logger';
 
 // Load environment variables from root .env file
 dotenv.config({ path: path.join(process.cwd(), '..', '.env') });

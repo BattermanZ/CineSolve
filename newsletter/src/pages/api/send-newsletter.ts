@@ -325,19 +325,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     logger.info('Generating newsletter content', { moviesCount: movies.length });
     const htmlContent = generateHtml(introduction, movies);
-
-    // If preview mode, return the HTML without sending
+    
+    // If preview mode, return success without the HTML content
     if (req.headers['preview-only'] === 'true') {
-      logger.info('Returning preview HTML');
+      logger.info('Preview generated successfully');
       return res.status(200).json({ html: htmlContent });
     }
 
-    // Otherwise, send the newsletter
+    // Send the newsletter
     logger.info('Sending newsletter to Listmonk');
     const result = await sendNewsletter(htmlContent);
-    logger.info('Newsletter sent successfully', { result });
+    logger.info('Newsletter sent successfully', { campaignId: result.id });
     
-    return res.status(200).json({ success: true, data: result });
+    return res.status(200).json({ success: true, campaignId: result.id });
   } catch (error) {
     logger.error('Failed to process newsletter', { error });
     return res.status(500).json({ error: 'Failed to process newsletter' });
