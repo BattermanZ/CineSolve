@@ -170,6 +170,7 @@ export async function getDatabaseProperties(fromDate?: string) {
           top: getSelectContent(props['Top']),
           hiddenGem: getSelectContent(props['Hidden Gem']),
           genre: getMultiSelectContent(props['Genre']),
+          season: getSelectContent(props['Season']),
         };
         
         return data;

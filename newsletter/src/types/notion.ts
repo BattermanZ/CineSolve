@@ -21,6 +21,7 @@ export interface NotionMovie {
   top: string | null;
   hiddenGem: string | null;
   genre: string[];
+  season: string | null;
 }
 
 export interface NewsletterData {

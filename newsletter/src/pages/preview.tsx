@@ -133,44 +133,28 @@ export default function Preview() {
         </Button>
       </Box>
 
-      <Box p={3}>
-        <Paper sx={{ p: 2, mb: 2 }}>
-          <Typography variant="h6" gutterBottom>
-            HTML Preview
-          </Typography>
-          <Box
-            component="pre"
-            sx={{
-              backgroundColor: '#f5f5f5',
-              p: 2,
-              borderRadius: 1,
-              overflow: 'auto',
-              maxHeight: '500px',
-              '& code': {
-                fontFamily: 'monospace',
-                whiteSpace: 'pre-wrap',
-                wordWrap: 'break-word',
-              },
-            }}
-          >
-            <code>{htmlPreview}</code>
-          </Box>
-        </Paper>
-
-        <Paper sx={{ p: 2 }}>
-          <Typography variant="h6" gutterBottom>
-            Visual Preview
-          </Typography>
+      <Box p={3} sx={{ backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
+        <Box 
+          sx={{ 
+            maxWidth: '800px', 
+            margin: '0 auto',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+            borderRadius: '4px',
+            overflow: 'hidden'
+          }}
+        >
           <Box
             sx={{
               backgroundColor: '#fff',
-              p: 2,
-              borderRadius: 1,
+              p: 0,
               '& > *': { maxWidth: '100%' },
+              '& img': { maxWidth: '100%', height: 'auto' },
+              '& a': { color: 'inherit', textDecoration: 'none' }
             }}
             dangerouslySetInnerHTML={{ __html: htmlPreview }}
           />
-        </Paper>
+        </Box>
       </Box>
 
       <Snackbar

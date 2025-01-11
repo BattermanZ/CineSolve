@@ -43,9 +43,9 @@ function generateHtml(introduction: string, movies: any[]) {
                   </span>
                 ` : ''}
               </h3>
-              ${movie.year ? `
-                <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
-                  ${movie.year}
+              ${movie.year || movie.season ? `
+                <div style="font-size: 16px; color: #34495e; margin-top: 8px;">
+                  ${movie.year ? `${movie.season ? `<strong>${movie.season}</strong> • ${movie.year}` : movie.year}` : `<strong>${movie.season}</strong>`}
                 </div>
               ` : ''}
             </div>
@@ -124,9 +124,9 @@ function generateHtml(introduction: string, movies: any[]) {
                   </span>
                 ` : ''}
               </h3>
-              ${movie.year ? `
-                <div style="font-size: 16px; color: #34495e; margin-top: 8px; font-style: italic;">
-                  ${movie.year}
+              ${movie.year || movie.season ? `
+                <div style="font-size: 16px; color: #34495e; margin-top: 8px;">
+                  ${movie.year ? `${movie.season ? `<strong>${movie.season}</strong> • ${movie.year}` : movie.year}` : `<strong>${movie.season}</strong>`}
                 </div>
               ` : ''}
             </div>
