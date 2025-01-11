@@ -1,6 +1,7 @@
 import path from 'path';
 import dotenv from 'dotenv';
 import { logger } from './logger';
+import { getCachedStreamingInfo, cacheStreamingInfo } from './cache';
 
 // Load environment variables from root .env file
 dotenv.config({ path: path.join(process.cwd(), '..', '.env') });
@@ -115,6 +116,15 @@ const COUNTRY_NAMES: Record<string, string> = {
 
 export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
   try {
+    logger.info(`Checking cache for IMDB ID: ${imdbId}`);
+    
+    // Check cache first
+    const cached = await getCachedStreamingInfo(imdbId);
+    if (cached) {
+      logger.info(`Using cached data for ${cached.title} (${cached.year})`);
+      return cached;
+    }
+
     logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
     
     // Get streaming data
@@ -159,6 +169,10 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
       ),
       fetchedAt: new Date().toISOString(),
     };
+
+    // Cache the streaming info
+    await cacheStreamingInfo(imdbId, streamingInfo);
+    logger.info(`Cached streaming info for ${streamingInfo.title}`);
 
     return streamingInfo;
   } catch (error) {
