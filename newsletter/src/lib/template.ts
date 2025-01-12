@@ -198,7 +198,7 @@ export function generateHtml(introduction: string, movies: any[]) {
           </a>
         ` : ''}
         ${movie.watchedInCinema ? `
-          <a href="https://www.google.com/search?q=${encodeURIComponent(movie.title + ' showtimes')}" target="_blank" style="display: inline-flex; align-items: center; background-color: #4A90E2; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px 16px 8px;">
+          <a href="https://www.google.com/search?q=${encodeURIComponent(movie.title + ' showtimes')}" target="_blank" style="display: inline-flex; align-items: center; background-color: #ADD596; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px 16px 8px;">
             <span style="font-size: 16px; margin-right: 6px;">📽️</span> Cinema Showtimes
           </a>
         ` : ''}

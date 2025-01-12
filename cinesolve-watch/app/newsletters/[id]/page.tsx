@@ -4,8 +4,6 @@ import { prisma } from '@/lib/db';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { logger } from '@/lib/logger';
 
-const ARTICLE_STYLES = "[&>h2]:text-2xl [&>h2]:font-serif [&>h2]:text-gray-900 [&>h2]:mb-6 [&>p]:text-gray-700 [&>p]:leading-relaxed [&>p]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-6 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-6 [&>blockquote]:border-l-4 [&>blockquote]:border-orange-200 [&>blockquote]:pl-4 [&>blockquote]:italic [&>img]:rounded-lg [&>img]:shadow-md [&>img]:my-8 [&>a]:text-orange-600 [&>a]:underline [&>a]:decoration-orange-200 [&>a]:decoration-2 [&>a]:underline-offset-2 [&>a]:hover:text-orange-700 [&>hr]:my-8 [&>hr]:border-orange-100";
-
 export async function generateMetadata({ params }: { params: { id: string } }) {
   try {
     const { id } = await params;
@@ -97,10 +95,14 @@ export default async function NewsletterPage({ params }: { params: { id: string 
             <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
           </header>
 
-          <article className="prose prose-orange prose-lg max-w-[600px] mx-auto bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 md:p-12">
+          <article className="max-w-[600px] mx-auto bg-white rounded-2xl shadow-xl border border-orange-100">
             <div 
               dangerouslySetInnerHTML={{ __html: filteredHtml }}
-              className={ARTICLE_STYLES}
+              style={{
+                WebkitTextSizeAdjust: '100%',
+                msTextSizeAdjust: '100%'
+              }}
+              className="[&_.content]:!p-8 [&_.content]:!md:p-12 [&_.content>div>p]:whitespace-pre-line [&_.content>div>p]:!my-4"
             />
           </article>
 
