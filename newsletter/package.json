@@ -21,6 +21,7 @@
     "@tiptap/extension-paragraph": "^2.11.0",
     "@tiptap/react": "^2.1.13",
     "@tiptap/starter-kit": "^2.1.13",
+    "date-fns": "^4.1.0",
     "dotenv": "^16.4.7",
     "next": "^15.1.4",
     "react": "^18",

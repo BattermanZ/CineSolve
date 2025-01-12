@@ -23,11 +23,15 @@ interface Newsletter {
 }
 
 export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
-  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
+  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
   const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
 
+  if (!CINESOLVE_WATCH_URL) {
+    throw new Error('CINESOLVE_WATCH_URL is not set');
+  }
+
   if (!NEWSLETTER_API_KEY) {
-    throw new Error('Newsletter API key is not set');
+    throw new Error('NEWSLETTER_API_KEY is not set');
   }
 
   const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters?page=${page}`, {
