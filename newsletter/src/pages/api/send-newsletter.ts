@@ -10,6 +10,7 @@ interface NotionData {
     title: string;
     [key: string]: any;
   }>;
+  subject?: string;
 }
 
 export default async function handler(
@@ -21,20 +22,19 @@ export default async function handler(
   }
 
   try {
-    const { introduction, movies } = req.body as NotionData;
+    const { introduction, movies, subject } = req.body as NotionData;
 
     // Validate required fields
     if (!movies || !Array.isArray(movies)) {
       return res.status(400).json({ error: 'Movies array is required' });
     }
 
+    if (!subject) {
+      return res.status(400).json({ error: 'Subject is required' });
+    }
+
     // Generate HTML content
     const htmlContent = generateHtml(introduction || '', movies);
-
-    // Generate subject line based on number of movies
-    const subject = movies.length === 1
-      ? `${movies[0].title} - CineSolve Review`
-      : `${movies.length} New Reviews - CineSolve Newsletter`;
 
     // Check if this is a preview request
     if (req.headers['preview-only'] === 'true') {

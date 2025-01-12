@@ -21,10 +21,11 @@ interface HomeProps {
 }
 
 export default function Home({ movies }: HomeProps) {
-  const [introduction, setIntroduction] = useState('');
   const [fromDate, setFromDate] = useState('');
-  const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
+  const [introduction, setIntroduction] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
+  const [subject, setSubject] = useState('');
 
   const handleFetch = async () => {
     try {
@@ -53,14 +54,13 @@ export default function Home({ movies }: HomeProps) {
   };
 
   const handlePreview = () => {
-    if (!fetchedData || !fromDate) return;
-    const previewData = {
+    if (!fetchedData) return;
+    localStorage.setItem('previewData', JSON.stringify({
       introduction,
-      fromDate,
-      movies: fetchedData.movies
-    };
-    localStorage.setItem('previewData', JSON.stringify(previewData));
-    window.open('http://localhost:2355/preview', '_blank');
+      movies: fetchedData.movies,
+      subject: `CineSolve - ${subject}`
+    }));
+    window.location.href = '/preview';
   };
 
   const handleSend = async () => {
@@ -74,6 +74,7 @@ export default function Home({ movies }: HomeProps) {
         body: JSON.stringify({
           introduction,
           movies: fetchedData.movies,
+          subject: `CineSolve - ${subject}`
         }),
       });
 
@@ -143,15 +144,16 @@ export default function Home({ movies }: HomeProps) {
             CineSolve
           </Typography>
 
-          <Box sx={{ mb: 4, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+          <Box sx={{ mb: 4, display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: 'column' }}>
             <TextField
               type="date"
               label="From Date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
-              sx={{ flexGrow: 1 }}
+              fullWidth
             />
+
             <Button
               variant="contained"
               startIcon={<SearchIcon />}
@@ -172,6 +174,18 @@ export default function Home({ movies }: HomeProps) {
             <Box sx={{ mb: 4 }}>
               <Box sx={{ mb: 4 }}>
                 <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
+                  Newsletter Subject
+                </Typography>
+                <TextField
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Enter newsletter subject"
+                  helperText="'CineSolve - ' will be automatically added before your subject"
+                  fullWidth
+                  sx={{ mb: 4 }}
+                />
+
+                <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
                   Newsletter Introduction
                 </Typography>
                 <RichTextEditor value={introduction} onChange={setIntroduction} />
@@ -182,7 +196,7 @@ export default function Home({ movies }: HomeProps) {
                   variant="contained"
                   startIcon={<PreviewIcon />}
                   onClick={handlePreview}
-                  disabled={!fetchedData}
+                  disabled={!fetchedData || !subject.trim()}
                   sx={{ 
                     bgcolor: '#1976d2',
                     '&:hover': {

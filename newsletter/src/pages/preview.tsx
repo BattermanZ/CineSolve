@@ -31,7 +31,7 @@ export default function Preview() {
           return;
         }
 
-        const { introduction, movies } = JSON.parse(storedData);
+        const { introduction, movies, subject } = JSON.parse(storedData);
         
         // Generate HTML preview
         const response = await fetch('/api/send-newsletter', {
@@ -43,6 +43,7 @@ export default function Preview() {
           body: JSON.stringify({
             introduction,
             movies,
+            subject
           }),
         });
 
@@ -80,13 +81,14 @@ export default function Preview() {
         throw new Error('No newsletter data found');
       }
 
-      const { introduction, movies } = JSON.parse(storedData);
+      const { introduction, movies, subject } = JSON.parse(storedData);
       const response = await fetch('/api/send-newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           introduction,
           movies,
+          subject
         }),
       });
       

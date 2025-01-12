@@ -301,6 +301,16 @@ export function generateHtml(introduction: string, movies: any[]) {
                 ${seriesList.map((movie, index) => renderMovie(movie, index + cinemaMovies.length + otherMovies.length)).join('')}
               </div>
             ` : ''}
+
+            <!-- Share section -->
+            <div style="margin-top: 60px; padding-top: 40px; border-top: 1px solid #EEEEEE; text-align: center;">
+              <p style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; color: #666666; margin-bottom: 16px;">
+                Enjoyed this newsletter? Share it with your friends!
+              </p>
+              <p style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; color: #666666;">
+                They can subscribe at: <a href="${process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL}/subscribe" style="color: #1976d2; text-decoration: underline;">${process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL}/subscribe</a>
+              </p>
+            </div>
           </div>
         </div>
       </body>
