@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@heroicons/react": "^2.1.1",
     "@prisma/client": "^6.2.1",
     "@upstash/redis": "^1.34.3",
     "dotenv": "^16.4.7",

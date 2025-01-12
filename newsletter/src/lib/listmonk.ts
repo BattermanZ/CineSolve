@@ -18,12 +18,10 @@ interface ListmonkCampaign {
 
 function getStableDate() {
   const date = new Date();
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'UTC'
-  });
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${day}/${month}/${year}`;
 }
 
 export async function sendNewsletter(subject: string, html: string) {

@@ -17,33 +17,31 @@ class Logger {
 
   private log(level: string, message: string, data?: any) {
     const logMessage = this.formatMessage(level, message, data);
-    
-    // In development, log to console
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`${logMessage.timestamp} [${level.toUpperCase()}] ${message}`, data || '');
+    // Always log to stdout/stderr for Docker
+    if (level === 'error') {
+      console.error(JSON.stringify(logMessage));
+    } else {
+      console.log(JSON.stringify(logMessage));
     }
-    
-    // In production, you might want to send logs to a service
-    // TODO: Implement production logging
   }
 
   info(message: string, data?: any) {
-    this.log('info', message, data);
+    this.log('INFO', message, data);
   }
 
   warn(message: string, data?: any) {
-    this.log('warn', message, data);
+    this.log('WARN', message, data);
   }
 
   error(message: string, data?: any) {
-    this.log('error', message, data);
+    this.log('ERROR', message, data);
   }
 }
 
 export const logger = new Logger();
 
-// Log startup message if we're on the server side and this is the main module
-if (typeof window === 'undefined' && require.main === module) {
+// Log startup message if we're on the server side
+if (typeof window === 'undefined') {
   logger.info('CineSolve Watch application starting up', {
     nodeEnv: process.env.NODE_ENV,
     port: process.env.PORT || 2356,

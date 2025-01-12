@@ -55,6 +55,7 @@ export default function Preview() {
           throw new Error('No HTML content received');
         }
 
+        // Set the HTML content
         setPreviewHtml(data.html);
         setLoading(false);
       } catch (error) {
@@ -134,17 +135,33 @@ export default function Preview() {
       </Box>
 
       <Box p={3} sx={{ backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
-        <Box 
-          sx={{ 
-            maxWidth: '800px', 
-            margin: '0 auto',
-            backgroundColor: '#ffffff',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            borderRadius: '4px',
-            overflow: 'hidden'
-          }}
-          dangerouslySetInnerHTML={{ __html: previewHtml }}
-        />
+        {previewHtml ? (
+          <Box 
+            sx={{ 
+              maxWidth: '800px', 
+              margin: '0 auto',
+              backgroundColor: '#ffffff',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+              borderRadius: '4px',
+              overflow: 'hidden'
+            }}
+            dangerouslySetInnerHTML={{ __html: previewHtml }}
+          />
+        ) : (
+          <Box 
+            sx={{ 
+              maxWidth: '800px', 
+              margin: '0 auto',
+              backgroundColor: '#ffffff',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+              borderRadius: '4px',
+              p: 4,
+              textAlign: 'center'
+            }}
+          >
+            No preview content available
+          </Box>
+        )}
       </Box>
 
       <Snackbar
