@@ -74,34 +74,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-export async function DELETE(request: NextRequest) {
-  // Validate API key
-  const authError = await validateApiKey(request);
-  if (authError) return authError;
-
-  try {
-    const { id } = await request.json();
-
-    if (!id) {
-      return NextResponse.json(
-        { error: 'Newsletter ID is required' },
-        { status: 400 }
-      );
-    }
-
-    await prisma.newsletter.delete({
-      where: { id }
-    });
-
-    logger.info('Newsletter deleted successfully', { id });
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    logger.error('Failed to delete newsletter:', { error });
-    return NextResponse.json(
-      { error: 'Failed to delete newsletter' },
-      { status: 500 }
-    );
-  }
 } 

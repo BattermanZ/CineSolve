@@ -1,99 +1,46 @@
-import fs from 'fs';
-import path from 'path';
+interface LogMessage {
+  level: string;
+  message: string;
+  timestamp: string;
+  data?: any;
+}
 
-// Point to the root logs directory
-const LOG_FILE = path.join('..', 'logs', 'cinesolve-watch.log');
+class Logger {
+  private formatMessage(level: string, message: string, data?: any): LogMessage {
+    return {
+      level,
+      message,
+      timestamp: new Date().toISOString(),
+      ...(data && { data })
+    };
+  }
 
-function ensureLogDirectory() {
-  // Only run on server side
-  if (typeof window !== 'undefined') return;
-
-  try {
-    const logDir = path.join(process.cwd(), '..', 'logs');
-    if (!fs.existsSync(logDir)) {
-      fs.mkdirSync(logDir, { recursive: true });
+  private log(level: string, message: string, data?: any) {
+    const logMessage = this.formatMessage(level, message, data);
+    
+    // In development, log to console
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`${logMessage.timestamp} [${level.toUpperCase()}] ${message}`, data || '');
     }
-  } catch (error) {
-    console.error('Failed to create log directory:', error);
+    
+    // In production, you might want to send logs to a service
+    // TODO: Implement production logging
+  }
+
+  info(message: string, data?: any) {
+    this.log('info', message, data);
+  }
+
+  warn(message: string, data?: any) {
+    this.log('warn', message, data);
+  }
+
+  error(message: string, data?: any) {
+    this.log('error', message, data);
   }
 }
 
-function formatDate(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const seconds = String(date.getSeconds()).padStart(2, '0');
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-}
-
-function formatLogMessage(level: string, message: string, meta?: any): string {
-  const timestamp = formatDate();
-  const metaStr = meta ? ` ${JSON.stringify(meta)}` : '';
-  return `${timestamp} [${level.toUpperCase()}] ${message}${metaStr}\n`;
-}
-
-function writeToFile(message: string) {
-  // Only run on server side
-  if (typeof window !== 'undefined') return;
-
-  try {
-    ensureLogDirectory();
-    fs.appendFileSync(LOG_FILE, message);
-  } catch (error) {
-    console.error('Failed to write to log file:', error);
-  }
-}
-
-function writeToConsole(level: string, message: string) {
-  if (typeof window === 'undefined') {
-    const output = level === 'error' ? process.stderr : process.stdout;
-    output.write(message);
-  } else {
-    const logMessage = message.trim();
-    switch (level) {
-      case 'error':
-        console.error(logMessage);
-        break;
-      case 'warn':
-        console.warn(logMessage);
-        break;
-      case 'debug':
-        console.debug(logMessage);
-        break;
-      default:
-        console.log(logMessage);
-    }
-  }
-}
-
-export const logger = {
-  info: (message: string, meta?: any) => {
-    const logMessage = formatLogMessage('info', message, meta);
-    writeToConsole('info', logMessage);
-    writeToFile(logMessage);
-  },
-  
-  error: (message: string, meta?: any) => {
-    const logMessage = formatLogMessage('error', message, meta);
-    writeToConsole('error', logMessage);
-    writeToFile(logMessage);
-  },
-  
-  warn: (message: string, meta?: any) => {
-    const logMessage = formatLogMessage('warn', message, meta);
-    writeToConsole('warn', logMessage);
-    writeToFile(logMessage);
-  },
-  
-  debug: (message: string, meta?: any) => {
-    const logMessage = formatLogMessage('debug', message, meta);
-    writeToConsole('debug', logMessage);
-    writeToFile(logMessage);
-  }
-};
+export const logger = new Logger();
 
 // Log startup message if we're on the server side and this is the main module
 if (typeof window === 'undefined' && require.main === module) {

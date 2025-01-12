@@ -1,64 +1,121 @@
 import { logger } from './logger';
 
-const CINESOLVE_WATCH_URL = process.env.CINESOLVE_WATCH_URL || 'http://localhost:2356';
-const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
+// Load environment variables with fallback values
+const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || process.env.CINESOLVE_WATCH_URL;
+const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
 
-export async function archiveNewsletter(html: string, title: string) {
+// Log environment variables on module load (server-side only)
+if (typeof window === 'undefined') {
+  logger.info('Environment variables loaded', {
+    hasWatchUrl: !!CINESOLVE_WATCH_URL,
+    hasApiKey: !!NEWSLETTER_API_KEY,
+    watchUrl: CINESOLVE_WATCH_URL,
+    apiKey: NEWSLETTER_API_KEY
+  });
+}
+
+interface Newsletter {
+  id: string;
+  title: string;
+  html: string;
+  sentAt: string;
+  createdAt: string;
+}
+
+export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
+  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
+  const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
+
   if (!NEWSLETTER_API_KEY) {
-    logger.error('Newsletter API key not configured');
-    throw new Error('Newsletter API key not configured');
+    throw new Error('Newsletter API key is not set');
   }
 
+  const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters?page=${page}`, {
+    headers: {
+      'X-API-Key': NEWSLETTER_API_KEY
+    }
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Failed to fetch newsletters: ${response.status} ${response.statusText}. ${errorText}`);
+  }
+
+  const data = await response.json();
+  if (!data.newsletters || !Array.isArray(data.newsletters)) {
+    throw new Error('Invalid response format: missing newsletters array');
+  }
+
+  return {
+    newsletters: data.newsletters,
+    total: data.pagination?.total || data.newsletters.length
+  };
+}
+
+export async function archiveNewsletter(html: string, title: string) {
   try {
+    logger.info('Archiving newsletter', { title });
+
+    if (!CINESOLVE_WATCH_URL) {
+      throw new Error('CINESOLVE_WATCH_URL is not set');
+    }
+
+    if (!NEWSLETTER_API_KEY) {
+      throw new Error('NEWSLETTER_API_KEY is not set');
+    }
+
     const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': NEWSLETTER_API_KEY
+        'X-API-Key': NEWSLETTER_API_KEY
       },
       body: JSON.stringify({ html, title })
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      logger.error('Failed to archive newsletter:', error);
-      throw new Error('Failed to archive newsletter');
+      const error = await response.text();
+      logger.error('Failed to archive newsletter', {
+        status: response.status,
+        statusText: response.statusText,
+        error
+      });
+      throw new Error(`Failed to archive newsletter: ${error}`);
     }
 
-    const { id } = await response.json();
-    logger.info('Newsletter archived successfully', { id, title });
-    return id;
+    const data = await response.json();
+    logger.info('Newsletter archived successfully', { id: data.id, title });
+    return data.id;
   } catch (error) {
-    logger.error('Error archiving newsletter:', { error });
+    logger.error('Error archiving newsletter', {
+      error: error instanceof Error ? error.message : error,
+      stack: error instanceof Error ? error.stack : undefined
+    });
     throw error;
   }
 }
 
-export async function deleteNewsletter(id: string) {
+export async function deleteNewsletter(id: string): Promise<void> {
+  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
+  const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
+
   if (!NEWSLETTER_API_KEY) {
-    logger.error('Newsletter API key not configured');
-    throw new Error('Newsletter API key not configured');
+    throw new Error('Newsletter API key is not set');
   }
 
-  try {
-    const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': NEWSLETTER_API_KEY
-      },
-      body: JSON.stringify({ id })
-    });
+  const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters/${id}`, {
+    method: 'DELETE',
+    headers: {
+      'X-API-Key': NEWSLETTER_API_KEY,
+    },
+  });
 
-    if (!response.ok) {
-      const error = await response.json();
-      logger.error('Failed to delete newsletter:', error);
-      throw new Error('Failed to delete newsletter');
-    }
+  if (!response.ok) {
+    throw new Error('Failed to delete newsletter');
+  }
 
-    logger.info('Newsletter deleted successfully', { id });
-  } catch (error) {
-    logger.error('Error deleting newsletter:', { error });
-    throw error;
+  const data = await response.json();
+  if (!data.success) {
+    throw new Error('Failed to delete newsletter');
   }
 } 

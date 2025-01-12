@@ -44,7 +44,7 @@ export default async function handler(
 
     // Send newsletter
     logger.info('Sending newsletter');
-    await sendNewsletter(subject, htmlContent);
+    const campaignId = await sendNewsletter(subject, htmlContent);
     logger.info('Newsletter sent successfully');
 
     // Archive newsletter
@@ -52,7 +52,10 @@ export default async function handler(
     await archiveNewsletter(htmlContent, subject);
     logger.info('Newsletter archived successfully');
 
-    return res.json({ success: true });
+    return res.status(200).json({ 
+      success: true, 
+      message: `Newsletter sent successfully! Campaign ID: ${campaignId}` 
+    });
   } catch (error) {
     logger.error('Error handling newsletter request:', { error });
     return res.status(500).json({ error: 'Failed to process newsletter' });

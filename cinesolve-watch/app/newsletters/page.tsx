@@ -37,7 +37,8 @@ export default async function NewslettersPage({
 }: {
   searchParams: { page?: string }
 }) {
-  const page = parseInt(searchParams.page || '1');
+  const { page: pageParam } = await searchParams;
+  const page = parseInt(pageParam || '1');
   const { newsletters, pagination } = await getNewsletters(page);
 
   return (

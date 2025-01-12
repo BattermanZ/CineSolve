@@ -84,6 +84,23 @@ function ServiceCard({ service }: { service: StreamingService }) {
   );
 }
 
+// Move formatDate to a separate server component
+function LastUpdated({ date }: { date: string }) {
+  const formattedDate = (() => {
+    const d = new Date(date);
+    const year = d.getUTCFullYear();
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${month}/${day}/${year}`;
+  })();
+
+  return (
+    <div className="mt-8 text-center text-sm text-gray-500">
+      Last updated: {formattedDate}
+    </div>
+  );
+}
+
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
@@ -266,9 +283,7 @@ export default async function WatchPage({ params }: { params: { imdbId: string }
           </div>
         </div>
 
-        <div className="mt-8 text-center text-sm text-gray-500">
-          Last updated: {new Date(info.fetchedAt).toLocaleDateString()}
-        </div>
+        <LastUpdated date={info.fetchedAt} />
       </div>
     </div>
   );

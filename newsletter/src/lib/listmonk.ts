@@ -16,6 +16,16 @@ interface ListmonkCampaign {
   type: 'regular';
 }
 
+function getStableDate() {
+  const date = new Date();
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC'
+  });
+}
+
 export async function sendNewsletter(subject: string, html: string) {
   try {
     const auth = Buffer.from(`${LISTMONK_API_USER}:${LISTMONK_API_KEY}`).toString('base64');
@@ -40,7 +50,7 @@ export async function sendNewsletter(subject: string, html: string) {
     }
 
     const campaign: ListmonkCampaign = {
-      name: `CineSolve Newsletter ${new Date().toISOString().split('T')[0]}`,
+      name: `CineSolve Newsletter ${getStableDate()}`,
       subject,
       lists: [parseInt(LISTMONK_LIST_ID)],
       content_type: 'html',

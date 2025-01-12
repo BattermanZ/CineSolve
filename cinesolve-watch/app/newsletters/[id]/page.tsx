@@ -3,8 +3,9 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 
 export async function generateMetadata({ params }: { params: { id: string } }) {
+  const { id } = await params;
   const newsletter = await prisma.newsletter.findUnique({
-    where: { id: params.id },
+    where: { id },
     select: { title: true }
   });
 
@@ -21,14 +22,25 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
   };
 }
 
+function formatDate(dateString: string) {
+  const date = new Date(dateString);
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${month}/${day}/${year}`;
+}
+
 export default async function NewsletterPage({ params }: { params: { id: string } }) {
+  const { id } = await params;
   const newsletter = await prisma.newsletter.findUnique({
-    where: { id: params.id }
+    where: { id }
   });
 
   if (!newsletter) {
     notFound();
   }
+
+  const formattedDate = formatDate(newsletter.sentAt);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -41,7 +53,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
             ← Back to Archive
           </Link>
           <span className="text-sm text-gray-500">
-            Sent on {new Date(newsletter.sentAt).toLocaleDateString()}
+            Sent on {formattedDate}
           </span>
         </div>
 
