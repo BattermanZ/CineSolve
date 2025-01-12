@@ -1,34 +1,58 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { logger } from '@/lib/logger';
 
-let startupComplete = false;
+export function middleware(request: NextRequest) {
+  const response = NextResponse.next();
 
-export async function middleware(request: NextRequest) {
-  // Only run startup once
-  if (!startupComplete && !request.nextUrl.pathname.startsWith('/_next')) {
-    try {
-      const response = await fetch(`${request.nextUrl.origin}/api/setup`);
-      if (!response.ok) {
-        const error = await response.text();
-        logger.error('Failed to setup API key', { error });
-      } else {
-        const result = await response.json();
-        logger.info('API key setup completed', result);
-      }
-    } catch (error) {
-      logger.error('Failed to complete startup tasks', {
-        error: error instanceof Error ? error.message : error
-      });
-    } finally {
-      startupComplete = true;
-    }
-  }
+  // Add security headers
+  const headers = response.headers;
 
-  return NextResponse.next();
+  // Prevent XSS attacks
+  headers.set('X-XSS-Protection', '1; mode=block');
+  
+  // Prevent clickjacking
+  headers.set('X-Frame-Options', 'DENY');
+  
+  // Prevent MIME type sniffing
+  headers.set('X-Content-Type-Options', 'nosniff');
+  
+  // Enable strict CSP
+  headers.set(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https://* http://*",
+      "connect-src 'self' https://* http://*",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'"
+    ].join('; ')
+  );
+  
+  // Enable HSTS
+  headers.set(
+    'Strict-Transport-Security',
+    'max-age=31536000; includeSubDomains; preload'
+  );
+  
+  // Prevent browser features
+  headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+  );
+  
+  // Referrer policy
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  return response;
 }
 
-// Only run middleware on API routes
+// Only run middleware on specific paths
 export const config = {
-  matcher: '/api/:path*',
-} 
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+  ],
+}; 

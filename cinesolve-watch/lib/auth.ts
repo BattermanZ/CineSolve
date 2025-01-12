@@ -1,64 +1,57 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from './db';
+import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from './logger';
+import crypto from 'crypto';
 
-export async function validateApiKey(request: NextRequest) {
-  const apiKey = request.headers.get('x-api-key');
+// API key validation with timing-safe comparison
+function safeCompare(a: string, b: string) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
-  if (!apiKey) {
-    logger.warn('API request rejected: No API key provided');
-    return NextResponse.json(
-      { error: 'API key is required' },
-      { status: 401 }
-    );
-  }
-
+export function validateApiKey(req: NextApiRequest): boolean {
   try {
-    const key = await prisma.apiKey.findUnique({
-      where: { key: apiKey }
-    });
+    const apiKey = req.headers['x-api-key'];
+    const storedKey = process.env.NEWSLETTER_API_KEY;
 
-    if (!key || !key.isActive) {
-      logger.warn('API request rejected: Invalid or inactive API key', { apiKey });
-      return NextResponse.json(
-        { error: 'Invalid API key' },
-        { status: 401 }
-      );
+    if (!apiKey || !storedKey) {
+      return false;
     }
 
-    // Update last used timestamp
-    await prisma.apiKey.update({
-      where: { id: key.id },
-      data: { lastUsedAt: new Date() }
-    });
-
-    return null; // No error response means validation passed
+    // Use timing-safe comparison to prevent timing attacks
+    return typeof apiKey === 'string' && 
+           typeof storedKey === 'string' && 
+           apiKey.length === storedKey.length && 
+           safeCompare(apiKey, storedKey);
   } catch (error) {
     logger.error('API key validation error:', { error });
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 500 }
-    );
+    return false;
   }
 }
 
-export async function generateApiKey(name: string): Promise<string> {
-  try {
-    // Generate a secure random key
-    const key = `cinesolve_${name}_${Date.now()}_${Math.random().toString(36).substring(2)}`;
-    
-    await prisma.apiKey.create({
-      data: {
-        key,
-        name,
-        isActive: true
-      }
-    });
+export function withAuth(handler: Function) {
+  return async (req: NextApiRequest, res: NextApiResponse) => {
+    // Only allow specific HTTP methods
+    if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) {
+      res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
 
-    logger.info('Generated new API key', { name });
-    return key;
-  } catch (error) {
-    logger.error('Failed to generate API key:', { error, name });
-    throw error;
-  }
+    // Validate API key
+    if (!validateApiKey(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Add security headers
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+
+    try {
+      return await handler(req, res);
+    } catch (error) {
+      logger.error('API handler error:', { error });
+      return res.status(500).json({ error: 'Internal server error' });
+    }
+  };
 } 
