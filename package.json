@@ -1,0 +1,13 @@
+{
+  "name": "cinesolve",
+  "version": "1.0.0",
+  "description": "CineSolve - Newsletter and Streaming Info System",
+  "scripts": {
+    "dev": "concurrently \"cd newsletter && npm run dev\" \"cd cinesolve-watch && npm run dev\"",
+    "install-deps": "concurrently \"cd newsletter && npm install\" \"cd cinesolve-watch && npm install\"",
+    "install-all": "npm install && npm run install-deps"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+} 
