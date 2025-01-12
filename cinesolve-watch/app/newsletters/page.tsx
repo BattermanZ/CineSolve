@@ -165,7 +165,7 @@ export default async function NewslettersPage({
                     </div>
                     
                     <h2 className="text-2xl font-bold text-gray-900 mb-3 font-serif group-hover:text-orange-600 transition-colors">
-                      {newsletter.title}
+                      {newsletter.title.replace('CineSolve - ', '')}
                     </h2>
                     
                     <div className="flex items-center text-orange-600 font-medium group-hover:text-orange-700">

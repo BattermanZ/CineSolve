@@ -83,7 +83,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
               </time>
               <div className="w-16 h-1 bg-gradient-to-r from-rose-400 to-orange-400 rounded-full mt-2 mx-auto"></div>
             </div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title}</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
           </header>
 
           <article className="prose prose-orange prose-lg max-w-[600px] mx-auto bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 md:p-12">

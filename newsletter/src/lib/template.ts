@@ -303,7 +303,7 @@ export function generateHtml(introduction: string, movies: any[]) {
             ` : ''}
 
             <!-- Share section -->
-            <div style="margin-top: 60px; padding-top: 40px; border-top: 1px solid #EEEEEE; text-align: center;">
+            <div style="margin-top: 60px; text-align: center;">
               <p style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; color: #666666; margin-bottom: 16px;">
                 Enjoyed this newsletter? Share it with your friends!
               </p>
