@@ -47,6 +47,11 @@ function formatDate(dateString: string) {
   return `${day}/${month}/${year}`;
 }
 
+function removeShareSection(html: string): string {
+  // Remove the share section div and its contents
+  return html.replace(/<div style="margin-top: 60px; text-align: center;">.*?<\/div>\s*<\/div>\s*<\/body>/s, '</div></body>');
+}
+
 export default async function NewsletterPage({ params }: { params: { id: string } }) {
   try {
     const { id } = params;
@@ -61,6 +66,9 @@ export default async function NewsletterPage({ params }: { params: { id: string 
     if (!newsletter) {
       notFound();
     }
+
+    // Filter out the share section from the HTML
+    const filteredHtml = newsletter.html ? removeShareSection(newsletter.html) : '';
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 py-12">
@@ -88,7 +96,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
 
           <article className="prose prose-orange prose-lg max-w-[600px] mx-auto bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 md:p-12">
             <div 
-              dangerouslySetInnerHTML={newsletter.html ? { __html: newsletter.html } : { __html: '' }}
+              dangerouslySetInnerHTML={{ __html: filteredHtml }}
               className="[&>h2]:text-2xl [&>h2]:font-serif [&>h2]:text-gray-900 [&>h2]:mb-6 
                          [&>p]:text-gray-700 [&>p]:leading-relaxed [&>p]:mb-6
                          [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-6
