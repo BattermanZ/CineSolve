@@ -4,9 +4,11 @@ import { prisma } from '@/lib/db';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { logger } from '@/lib/logger';
 
+const ARTICLE_STYLES = "[&>h2]:text-2xl [&>h2]:font-serif [&>h2]:text-gray-900 [&>h2]:mb-6 [&>p]:text-gray-700 [&>p]:leading-relaxed [&>p]:mb-6 [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-6 [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-6 [&>blockquote]:border-l-4 [&>blockquote]:border-orange-200 [&>blockquote]:pl-4 [&>blockquote]:italic [&>img]:rounded-lg [&>img]:shadow-md [&>img]:my-8 [&>a]:text-orange-600 [&>a]:underline [&>a]:decoration-orange-200 [&>a]:decoration-2 [&>a]:underline-offset-2 [&>a]:hover:text-orange-700 [&>hr]:my-8 [&>hr]:border-orange-100";
+
 export async function generateMetadata({ params }: { params: { id: string } }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       return {
         title: 'Newsletter Not Found - CineSolve',
@@ -48,13 +50,14 @@ function formatDate(dateString: string) {
 }
 
 function removeShareSection(html: string): string {
-  // Remove the share section div and its contents
-  return html.replace(/<div style="margin-top: 60px; text-align: center;">.*?<\/div>\s*<\/div>\s*<\/body>/s, '</div></body>');
+  const sharePattern = '<div style="margin-top: 60px; text-align: center;">';
+  const endIndex = html.lastIndexOf(sharePattern);
+  return endIndex === -1 ? html : html.substring(0, endIndex) + '</div></body>';
 }
 
 export default async function NewsletterPage({ params }: { params: { id: string } }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       notFound();
     }
@@ -97,14 +100,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
           <article className="prose prose-orange prose-lg max-w-[600px] mx-auto bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 md:p-12">
             <div 
               dangerouslySetInnerHTML={{ __html: filteredHtml }}
-              className="[&>h2]:text-2xl [&>h2]:font-serif [&>h2]:text-gray-900 [&>h2]:mb-6 
-                         [&>p]:text-gray-700 [&>p]:leading-relaxed [&>p]:mb-6
-                         [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-6
-                         [&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-6
-                         [&>blockquote]:border-l-4 [&>blockquote]:border-orange-200 [&>blockquote]:pl-4 [&>blockquote]:italic
-                         [&>img]:rounded-lg [&>img]:shadow-md [&>img]:my-8
-                         [&>a]:text-orange-600 [&>a]:underline [&>a]:decoration-orange-200 [&>a]:decoration-2 [&>a]:underline-offset-2 [&>a]:hover:text-orange-700
-                         [&>hr]:my-8 [&>hr]:border-orange-100"
+              className={ARTICLE_STYLES}
             />
           </article>
 

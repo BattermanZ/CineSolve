@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { CalendarIcon, EnvelopeIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 
@@ -105,16 +105,16 @@ function formatDate(dateString: string) {
 }
 
 export default async function NewslettersPage({
-  searchParams
+  searchParams,
 }: {
   searchParams: { page?: string }
 }) {
   try {
-    const { page: pageParam } = searchParams;
+    const { page: pageParam } = await searchParams;
     const page = parseInt(pageParam || '1');
     
     if (isNaN(page)) {
-      notFound();
+      redirect('/newsletters');
     }
 
     const { newsletters, pagination } = await getNewsletters(page);
