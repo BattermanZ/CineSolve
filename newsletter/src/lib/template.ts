@@ -188,13 +188,18 @@ export function generateHtml(introduction: string, movies: any[]) {
 
       <div style="text-align: center; margin-top: 24px;">
         ${movie.trailer ? `
-          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #E25439; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
-            🎬 Watch Trailer
+          <a href="${movie.trailer}" target="_blank" style="display: inline-flex; align-items: center; background-color: #E25439; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px 16px 8px;">
+            <span style="font-size: 16px; margin-right: 6px;">🎬</span> Watch Trailer
           </a>
         ` : ''}
         ${movie.imdbId ? `
-          <a href="${STREAMING_BASE_URL}/watch/${movie.imdbId}" target="_blank" style="display: inline-flex; align-items: center; background-color: #96ADD6; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px;">
-            🎬 Where to Watch
+          <a href="${STREAMING_BASE_URL}/watch/${movie.imdbId}" target="_blank" style="display: inline-flex; align-items: center; background-color: #96ADD6; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px 16px 8px;">
+            <span style="font-size: 16px; margin-right: 6px;">🍿</span> Where to Watch
+          </a>
+        ` : ''}
+        ${movie.watchedInCinema ? `
+          <a href="https://www.google.com/search?q=${encodeURIComponent(movie.title + ' showtimes')}" target="_blank" style="display: inline-flex; align-items: center; background-color: #4A90E2; color: #ffffff; padding: 8px 16px; border-radius: 4px; text-decoration: none; font-size: 14px; margin: 0 8px 16px 8px;">
+            <span style="font-size: 16px; margin-right: 6px;">📽️</span> Cinema Showtimes
           </a>
         ` : ''}
       </div>
