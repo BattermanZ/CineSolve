@@ -201,4 +201,11 @@ export async function getDatabaseProperties(fromDate?: string) {
     logger.error('Failed to fetch database properties', { error });
     throw error;
   }
+}
+
+export async function generateNewsletterData() {
+  const data = await getDatabaseProperties();
+  return {
+    movies: data.movies
+  };
 } 

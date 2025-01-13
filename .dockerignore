@@ -1,0 +1,39 @@
+# Dependencies
+**/node_modules
+**/.pnpm-store
+
+# Next.js build output
+**/.next
+**/out
+
+# Production build output
+**/dist
+**/build
+
+# Version control
+.git
+.gitignore
+
+# Environment files
+**/.env*
+!**/.env.example
+
+# Development files
+**/.vscode
+**/.idea
+**/README.md
+**/LICENSE
+**/*.log
+
+# Cache
+**/.cache
+**/.npm
+**/.pnpm-debug.log
+
+# Testing
+**/coverage
+**/.nyc_output
+
+# Misc
+.DS_Store
+*.pem 

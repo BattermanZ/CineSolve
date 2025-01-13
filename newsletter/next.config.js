@@ -4,6 +4,12 @@ require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const nextConfig = {
   reactStrictMode: true,
+  typescript: {
+    ignoreBuildErrors: process.env.NEXT_SKIP_TYPE_CHECK === '1',
+  },
+  eslint: {
+    ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
+  },
   env: {
     NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
     NEXT_PUBLIC_NEWSLETTER_API_KEY: process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY,

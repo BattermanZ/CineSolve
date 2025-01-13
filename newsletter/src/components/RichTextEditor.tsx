@@ -87,11 +87,11 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
     </Tooltip>
   );
 
-  const handleHeadingChange = (level: string | null) => {
-    if (!level) {
+  const toggleHeading = (level: string) => {
+    if (level === 'p') {
       editor.chain().focus().setParagraph().run();
     } else {
-      editor.chain().focus().toggleHeading({ level: parseInt(level) }).run();
+      editor.chain().focus().toggleHeading({ level: parseInt(level) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
     }
   };
 
@@ -118,7 +118,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
           value={editor.isActive('paragraph') ? 'p' : 
                  editor.isActive('heading', { level: 1 }) ? '1' :
                  editor.isActive('heading', { level: 2 }) ? '2' : null}
-          onChange={(_, newValue) => handleHeadingChange(newValue)}
+          onChange={(_, newValue) => toggleHeading(newValue)}
           size="small"
           sx={{ mr: 1 }}
         >
