@@ -37,19 +37,16 @@ RUN corepack enable
 # Install PM2 globally
 RUN npm install -g pm2
 
-# Copy necessary files from builders
-COPY --from=newsletter-builder /app/newsletter/.next ./newsletter/.next
-COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
-COPY --from=watch-builder /app/cinesolve-watch/.next ./cinesolve-watch/.next
-COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public
-COPY --from=watch-builder /app/cinesolve-watch/package.json ./cinesolve-watch/
-COPY --from=watch-builder /app/cinesolve-watch/prisma ./cinesolve-watch/prisma
+# Copy standalone builds and required files for newsletter
+COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./newsletter/
+COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
+COPY --from=newsletter-builder /app/newsletter/public ./newsletter/public
 
-# Install production dependencies only
-WORKDIR /app/newsletter
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod
-WORKDIR /app/cinesolve-watch
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod
+# Copy standalone builds and required files for cinesolve-watch
+COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/ ./cinesolve-watch/
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static
+COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public
+COPY --from=watch-builder /app/cinesolve-watch/prisma ./cinesolve-watch/prisma
 
 # Copy PM2 configuration
 COPY ecosystem.config.js /app/

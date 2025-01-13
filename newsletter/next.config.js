@@ -10,6 +10,7 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
   },
+  output: 'standalone',
   env: {
     NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
     NEXT_PUBLIC_NEWSLETTER_API_KEY: process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY,
