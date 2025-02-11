@@ -40,13 +40,15 @@ RUN npm install -g pm2
 # Copy standalone builds and required files for newsletter
 COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./
 COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
-COPY --from=newsletter-builder /app/newsletter/public ./newsletter/public
 
 # Copy standalone builds and required files for cinesolve-watch
 COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/ ./
 COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static
 COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public
-COPY --from=watch-builder /app/cinesolve-watch/prisma ./cinesolve-watch/prisma
+
+# Copy Prisma files
+COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
+COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations ./cinesolve-watch/prisma/migrations
 
 # Copy PM2 configuration
 COPY ecosystem.config.js /app/
