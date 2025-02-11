@@ -1,15 +1,18 @@
 # Build stage for shared dependencies
 FROM node:20-alpine AS base
 WORKDIR /app
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+
+# Install wget and pnpm
+RUN apk add --no-cache wget
+RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
+RUN pnpm config set store-dir /pnpm/store
+
 COPY . .
 
 # Build stage for the newsletter app
 FROM base AS newsletter-builder
 WORKDIR /app/newsletter
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
 ENV NEXT_SKIP_LINT=1
@@ -18,7 +21,7 @@ RUN pnpm build
 # Build stage for the cinesolve-watch app
 FROM base AS watch-builder
 WORKDIR /app/cinesolve-watch
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
@@ -29,10 +32,10 @@ RUN pnpm build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Setup pnpm
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Install wget and pnpm
+RUN apk add --no-cache wget
+RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
+RUN pnpm config set store-dir /pnpm/store
 
 # Install PM2 globally
 RUN npm install -g pm2

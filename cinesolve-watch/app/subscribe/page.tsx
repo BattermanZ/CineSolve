@@ -27,7 +27,7 @@ export default function SubscribePage() {
           >
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mb-2 text-gray-900">Join CineSolve</h1>
-              <p className="text-gray-600">Get twice a month, movie reviews and recommendations directly in your inbox.</p>
+              <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your inbox.</p>
             </div>
 
             <form 
@@ -105,7 +105,7 @@ export default function SubscribePage() {
             </form>
 
             <p className="mt-6 text-center text-sm text-gray-600">
-              By subscribing, you agree to receive weekly movie reviews and recommendations.
+              By subscribing, you agree to receive movie/TV reviews and recommendations.
               <br />
               You can unsubscribe at any time.
             </p>
