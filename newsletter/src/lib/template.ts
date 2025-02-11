@@ -1,4 +1,4 @@
-const STREAMING_BASE_URL = process.env.CINESOLVE_WATCH_URL || 'http://localhost:2356';
+const STREAMING_BASE_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
 import { convertRatingToMoons } from './utils';
 
 export function generateHtml(introduction: string, movies: any[]) {

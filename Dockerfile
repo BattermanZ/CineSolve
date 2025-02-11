@@ -61,8 +61,8 @@ RUN pnpm build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Install wget and pnpm
-RUN apk add --no-cache wget
+# Install wget, pnpm and sqlite3
+RUN apk add --no-cache wget sqlite3
 RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
 RUN pnpm config set store-dir /pnpm/store
 
@@ -94,14 +94,17 @@ COPY --from=watch-builder /app/cinesolve-watch/public/ ./cinesolve-watch/public/
 # Copy Prisma files
 COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
 COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/ ./cinesolve-watch/prisma/migrations/
+COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client ./cinesolve-watch/node_modules/@prisma/client
+COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines ./cinesolve-watch/node_modules/@prisma/engines
 
 # Copy package files for potential runtime dependencies
 COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
 COPY --from=watch-builder /app/cinesolve-watch/package.json ./cinesolve-watch/
 
-# Copy PM2 configuration
+# Copy PM2 configuration and startup script
 COPY ecosystem.config.js ./
+COPY --chmod=755 startup.sh ./
 
 EXPOSE 2355 2356
 
-CMD ["pm2-runtime", "start", "ecosystem.config.js"] 
+CMD ["./startup.sh"] 
