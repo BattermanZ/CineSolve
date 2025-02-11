@@ -1,5 +1,15 @@
 #!/bin/sh
 
+# Source .env file if it exists
+if [ -f "/app/.env" ]; then
+    echo "Loading environment from /app/.env"
+    set -a
+    . /app/.env
+    set +a
+else
+    echo "No .env file found. Using environment variables from container runtime."
+fi
+
 # Set default environment variables if not provided
 export NEXT_PUBLIC_CINESOLVE_WATCH_URL=${NEXT_PUBLIC_CINESOLVE_WATCH_URL:-"http://localhost:2356"}
 # Set CINESOLVE_WATCH_URL to match NEXT_PUBLIC_CINESOLVE_WATCH_URL
@@ -26,7 +36,7 @@ export NEWSLETTER_API_KEY=${NEWSLETTER_API_KEY:?"NEWSLETTER_API_KEY is required"
 export SETUP_TOKEN=${SETUP_TOKEN:?"SETUP_TOKEN is required"}
 
 # Create SQLite database directory if it doesn't exist
-mkdir -p /app/cinesolve-watch/prisma
+mkdir -p /app/cinesolve-watch/prisma/database
 
 cd /app/cinesolve-watch
 
