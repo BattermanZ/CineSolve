@@ -28,6 +28,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockf
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 # Create Prisma directories and generate client
 RUN mkdir -p prisma/migrations
+RUN touch prisma/migrations/.gitkeep
 RUN pnpm prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
@@ -55,16 +56,16 @@ RUN mkdir -p \
 
 # Copy standalone builds and required files for newsletter
 COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./
-COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
+COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static/
 
 # Copy standalone builds and required files for cinesolve-watch
 COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/ ./
-COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static
-COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static/
+COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public/
 
 # Copy Prisma files
 COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
-COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations ./cinesolve-watch/prisma/migrations || true
+COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/ ./cinesolve-watch/prisma/migrations/
 
 # Copy PM2 configuration
 COPY ecosystem.config.js /app/
