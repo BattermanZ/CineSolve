@@ -43,6 +43,7 @@ RUN mkdir -p \
     public \
     app \
     prisma/migrations \
+    prisma/database \
     src/components \
     src/lib \
     src/types
@@ -79,7 +80,8 @@ RUN mkdir -p \
     cinesolve-watch/.next/server \
     cinesolve-watch/public \
     cinesolve-watch/cache \
-    cinesolve-watch/prisma/migrations
+    cinesolve-watch/prisma/migrations \
+    cinesolve-watch/prisma/database
 
 # Copy standalone builds and required files for newsletter
 COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./newsletter/

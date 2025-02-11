@@ -37,7 +37,6 @@ yarn-error.log*
 *.db-journal
 **/database/*.db
 **/database/*.db-journal
-**/prisma/migrations/
 
 # Prisma
 .prisma/
