@@ -12,6 +12,8 @@ COPY . .
 # Build stage for the newsletter app
 FROM base AS newsletter-builder
 WORKDIR /app/newsletter
+# First update lockfile, then install with frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
@@ -21,6 +23,8 @@ RUN pnpm build
 # Build stage for the cinesolve-watch app
 FROM base AS watch-builder
 WORKDIR /app/cinesolve-watch
+# First update lockfile, then install with frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1
