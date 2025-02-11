@@ -49,26 +49,26 @@ RUN npm install -g pm2
 
 # Create necessary directories
 RUN mkdir -p \
-    newsletter/.next/static \
-    cinesolve-watch/.next/static \
-    cinesolve-watch/public \
-    cinesolve-watch/prisma/migrations
+    .next/static \
+    public \
+    prisma/migrations
 
 # Copy standalone builds and required files for newsletter
 COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./
-COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static/
+COPY --from=newsletter-builder /app/newsletter/.next/static ./.next/static/
+COPY --from=newsletter-builder /app/newsletter/public ./public/
 
 # Copy standalone builds and required files for cinesolve-watch
 COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/ ./
-COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static/
-COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public/
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./.next/static/
+COPY --from=watch-builder /app/cinesolve-watch/public ./public/
 
 # Copy Prisma files
-COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
-COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/ ./cinesolve-watch/prisma/migrations/
+COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./prisma/
+COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/ ./prisma/migrations/
 
 # Copy PM2 configuration
-COPY ecosystem.config.js /app/
+COPY ecosystem.config.js ./
 
 EXPOSE 2355 2356
 
