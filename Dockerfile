@@ -62,8 +62,8 @@ RUN pnpm build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Install wget, pnpm and sqlite3
-RUN apk add --no-cache wget sqlite3
+# Install wget, pnpm and sqlite
+RUN apk add --no-cache wget sqlite
 RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
 RUN pnpm config set store-dir /pnpm/store
 
