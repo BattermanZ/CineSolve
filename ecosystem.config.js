@@ -2,7 +2,8 @@ module.exports = {
   apps: [
     {
       name: 'newsletter',
-      script: '/app/server.js',
+      cwd: '/app/newsletter',
+      script: 'server.js',
       env: {
         NODE_ENV: 'production',
         PORT: 2355,
@@ -11,7 +12,8 @@ module.exports = {
     },
     {
       name: 'cinesolve-watch',
-      script: '/app/server.js',
+      cwd: '/app/cinesolve-watch',
+      script: 'server.js',
       env: {
         NODE_ENV: 'production',
         PORT: 2356,
