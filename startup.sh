@@ -42,11 +42,11 @@ cd /app/cinesolve-watch
 
 # Run Prisma migrations
 echo "Running database migrations..."
-pnpm prisma migrate deploy
+prisma migrate deploy
 
 # Generate Prisma client
 echo "Generating Prisma client..."
-pnpm prisma generate
+prisma generate
 
 cd /app
 

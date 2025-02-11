@@ -62,13 +62,15 @@ RUN pnpm build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Install wget, pnpm and sqlite
-RUN apk add --no-cache wget sqlite
+# Install wget, pnpm, sqlite and other dependencies
+RUN apk add --no-cache wget sqlite openssl
+
+# Install pnpm and configure it
 RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
 RUN pnpm config set store-dir /pnpm/store
 
-# Install PM2 globally
-RUN npm install -g pm2
+# Install PM2 and Prisma CLI globally
+RUN npm install -g pm2 prisma
 
 # Create all necessary directories for both apps
 RUN mkdir -p \
