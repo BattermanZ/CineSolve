@@ -1,4 +1,5 @@
 const STREAMING_BASE_URL = process.env.CINESOLVE_WATCH_URL || 'http://localhost:2356';
+import { convertRatingToMoons } from './utils';
 
 export function generateHtml(introduction: string, movies: any[]) {
   const cinemaMovies = movies.filter((m: any) => m.type === 'Movie' && m.watchedInCinema);
@@ -158,7 +159,7 @@ export function generateHtml(introduction: string, movies: any[]) {
               <div style="font-size: 16px; color: #000000; margin-bottom: 8px;">
                 <strong>Aurel:</strong> 
                 <span style="background-color: #C7C2D0; padding: 4px 8px; border-radius: 6px; margin-left: 4px; display: inline-flex; align-items: center;">
-                  ${movie.aurelRating}
+                  ${convertRatingToMoons(movie.aurelRating)}
                 </span>
               </div>
               ${movie.aurelReview ? `
@@ -173,7 +174,7 @@ export function generateHtml(introduction: string, movies: any[]) {
               <div style="font-size: 16px; color: #000000; margin-bottom: 8px;">
                 <strong>Nadine:</strong>
                 <span style="background-color: #DAA38F; padding: 4px 8px; border-radius: 6px; margin-left: 4px; display: inline-flex; align-items: center;">
-                  ${movie.nadineRating}
+                  ${convertRatingToMoons(movie.nadineRating)}
                 </span>
               </div>
               ${movie.nadineInsight ? `
