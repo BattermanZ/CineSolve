@@ -10,6 +10,25 @@ const nextConfig = {
     ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
   },
   output: 'standalone',
+  reactStrictMode: true,
+  // Ensure we're not using HTTPS for localhost
+  assetPrefix: process.env.NODE_ENV === 'production' 
+    ? undefined 
+    : 'http://localhost:2356',
+  // Allow loading resources from localhost without HTTPS
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+        ],
+      },
+    ];
+  },
   env: {
     MOVIE_OF_NIGHT_API_HOST: process.env.MOVIE_OF_NIGHT_API_HOST,
     MOVIE_OF_NIGHT_API_KEY: process.env.MOVIE_OF_NIGHT_API_KEY,

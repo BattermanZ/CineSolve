@@ -1,18 +1,38 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { Turnstile } from '@marsidev/react-turnstile';
 
 export default function SubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [token, setToken] = useState<string | null>(null);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
-  const handleSubmit = () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      setTurnstileError('Please complete the CAPTCHA');
+      return;
+    }
     setIsSubmitting(true);
-    // Let the form submit naturally to Listmonk
+    // Submit the form
+    const form = e.target as HTMLFormElement;
+    form.submit();
   };
+
+  const handleTurnstileSuccess = useCallback((token: string) => {
+    setToken(token);
+    setTurnstileError(null);
+  }, []);
+
+  const handleTurnstileError = useCallback(() => {
+    setTurnstileError('Failed to load CAPTCHA. Please try refreshing the page.');
+    setToken(null);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 text-gray-900 py-16 px-4 sm:px-6 lg:px-8">
@@ -83,11 +103,30 @@ export default function SubscribePage() {
                 </label>
               </div>
 
+              <div className="flex flex-col items-center space-y-2">
+                <Turnstile
+                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+                  onSuccess={handleTurnstileSuccess}
+                  onError={handleTurnstileError}
+                  options={{
+                    theme: 'light',
+                    size: 'normal',
+                    appearance: 'interaction-only',
+                    language: 'en',
+                    refreshExpired: 'auto',
+                    retry: 'auto',
+                  }}
+                />
+                {turnstileError && (
+                  <p className="text-sm text-red-600">{turnstileError}</p>
+                )}
+              </div>
+
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !token}
                 className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all ${
-                  isSubmitting ? 'opacity-75 cursor-not-allowed' : ''
+                  (isSubmitting || !token) ? 'opacity-75 cursor-not-allowed' : ''
                 }`}
               >
                 {isSubmitting ? (

@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateApiKey } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { z } from 'zod';
+
+const newsletterSchema = z.object({
+  title: z.string().min(1),
+  html: z.string().min(1),
+  sentAt: z.string().datetime(),
+});
 
 export async function POST(request: NextRequest) {
   // Validate API key
@@ -9,29 +16,28 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
 
   try {
-    const { html, title } = await request.json();
-
-    if (!html || !title) {
+    const data = await request.json();
+    
+    // Validate request body
+    const validationResult = newsletterSchema.safeParse(data);
+    if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'HTML content and title are required' },
+        { error: 'Invalid request body', details: validationResult.error },
         { status: 400 }
       );
     }
 
+    // Create newsletter
     const newsletter = await prisma.newsletter.create({
-      data: {
-        html,
-        title,
-        sentAt: new Date()
-      }
+      data: validationResult.data,
     });
 
-    logger.info('Newsletter saved successfully', { title });
-    return NextResponse.json({ id: newsletter.id });
+    logger.info('Newsletter created successfully', { id: newsletter.id });
+    return NextResponse.json(newsletter);
   } catch (error) {
-    logger.error('Failed to save newsletter:', { error });
+    logger.error('Failed to create newsletter:', { error });
     return NextResponse.json(
-      { error: 'Failed to save newsletter' },
+      { error: 'Failed to create newsletter' },
       { status: 500 }
     );
   }
