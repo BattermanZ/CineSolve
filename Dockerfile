@@ -24,7 +24,8 @@ RUN mkdir -p \
     src/emails \
     src/types
 
-# Install dependencies and build
+# First update lockfile, then install with frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
