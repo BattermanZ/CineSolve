@@ -53,6 +53,53 @@ function removeShareSection(html: string): string {
   return endIndex === -1 ? html : html.substring(0, endIndex) + '</div></body>';
 }
 
+function transformMovieLayout(html: string): string {
+  // Replace the flex container with a grid layout
+  const flexContainerRegex = /<div style="display: -webkit-box; display: -ms-flexbox; display: flex; align-items: flex-start; width: 100%; max-width: 800px;">/g;
+  
+  // Find all flex container matches and process each one
+  let lastIndex = 0;
+  let result = '';
+  let match;
+  let index = 0;
+  const regex = new RegExp(flexContainerRegex);
+  
+  while ((match = regex.exec(html)) !== null) {
+    // Add everything up to this match
+    result += html.slice(lastIndex, match.index);
+    
+    // Determine if this is an even or odd index (left or right image)
+    const isEven = index % 2 === 0;
+    
+    // Add the appropriate grid container based on index with responsive columns
+    if (isEven) {
+      result += '<div class="grid grid-cols-[120px_1fr] md:grid-cols-[200px_1fr] gap-6 items-start w-full">';
+    } else {
+      result += '<div class="grid grid-cols-[1fr_120px] md:grid-cols-[1fr_200px] gap-6 items-start w-full">';
+    }
+    
+    lastIndex = match.index + match[0].length;
+    index++;
+  }
+  
+  // Add the rest of the HTML
+  result += html.slice(lastIndex);
+  
+  // Remove spacer divs
+  const spacerDivRegex = /<div style="width: 24px; min-width: 24px; display: block;"><\/div>/g;
+  result = result.replace(spacerDivRegex, '');
+  
+  // Update image container styles with responsive widths
+  const imageContainerRegex = /<div style="width: 200px; min-width: 200px; max-width: 200px; margin: 0;">/g;
+  result = result.replace(imageContainerRegex, '<div class="w-[120px] min-w-[120px] max-w-[120px] md:w-[200px] md:min-w-[200px] md:max-w-[200px] m-0">');
+  
+  // Update image styles with responsive widths
+  const imageRegex = /style="width: 200px; max-width: 200px;/g;
+  result = result.replace(imageRegex, 'style="width: 120px; max-width: 120px;" class="md:!w-[200px] md:!max-w-[200px]');
+  
+  return result;
+}
+
 export default async function NewsletterPage({ params }: { params: { id: string } }) {
   try {
     const { id } = await params;
@@ -68,12 +115,13 @@ export default async function NewsletterPage({ params }: { params: { id: string 
       notFound();
     }
 
-    // Filter out the share section from the HTML
-    const filteredHtml = newsletter.html ? removeShareSection(newsletter.html) : '';
+    // Transform the HTML layout before removing share section
+    let transformedHtml = newsletter.html ? transformMovieLayout(newsletter.html) : '';
+    transformedHtml = removeShareSection(transformedHtml);
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 py-12">
-        <div className="max-w-4xl mx-auto px-4">
+        <div className="max-w-6xl mx-auto px-4">
           <nav className="mb-12">
             <Link 
               href="/newsletters" 
@@ -95,14 +143,14 @@ export default async function NewsletterPage({ params }: { params: { id: string 
             <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
           </header>
 
-          <article className="max-w-[600px] mx-auto bg-white rounded-2xl shadow-xl border border-orange-100">
+          <article className="max-w-[900px] mx-auto bg-white rounded-2xl shadow-xl border border-orange-100">
             <div 
-              dangerouslySetInnerHTML={{ __html: filteredHtml }}
+              dangerouslySetInnerHTML={{ __html: transformedHtml }}
               style={{
                 WebkitTextSizeAdjust: '100%',
                 msTextSizeAdjust: '100%'
               }}
-              className="[&_.content]:!p-8 [&_.content]:!md:p-12 [&_.content>div>p]:whitespace-pre-line [&_.content>div>p]:!my-4"
+              className="[&_.content]:!p-8 [&_.content]:!md:p-12 [&_.content>div>p]:whitespace-pre-line [&_.content>div>p]:!my-4 [&_h3]:!text-xl [&_h3+div]:!text-sm [&_p]:!text-sm [&_div>span]:!text-xs"
             />
           </article>
 
