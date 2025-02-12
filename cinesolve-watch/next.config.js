@@ -30,11 +30,11 @@ const nextConfig = {
     ];
   },
   env: {
-    MOVIE_OF_NIGHT_API_HOST: process.env.MOVIE_OF_NIGHT_API_HOST,
-    MOVIE_OF_NIGHT_API_KEY: process.env.MOVIE_OF_NIGHT_API_KEY,
-    NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY,
-    PORT: process.env.PORT,
-    SETUP_TOKEN: process.env.SETUP_TOKEN
+    MOVIE_OF_NIGHT_API_HOST: process.env.MOVIE_OF_NIGHT_API_HOST || 'streaming-availability.p.rapidapi.com',
+    MOVIE_OF_NIGHT_API_KEY: process.env.MOVIE_OF_NIGHT_API_KEY || 'dummy-key-for-build',
+    NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY || 'dummy-key-for-build',
+    PORT: process.env.PORT || '2356',
+    SETUP_TOKEN: process.env.SETUP_TOKEN || 'dummy-token-for-build'
   }
 };
 

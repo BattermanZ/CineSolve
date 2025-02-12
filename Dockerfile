@@ -24,8 +24,7 @@ RUN mkdir -p \
     src/emails \
     src/types
 
-# First update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
+# Install dependencies and build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_SKIP_TYPE_CHECK=1
@@ -48,8 +47,7 @@ RUN mkdir -p \
     src/lib \
     src/types
 
-# First update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
+# Install dependencies and build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN touch prisma/migrations/.gitkeep
 RUN pnpm prisma generate
