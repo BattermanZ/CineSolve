@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Turnstile } from '@marsidev/react-turnstile';
@@ -37,6 +37,18 @@ export default function SubscribePage() {
   const handleTurnstileError = useCallback(() => {
     setTurnstileError('Failed to load CAPTCHA. Please try refreshing the page.');
     setToken(null);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !window.turnstileLoaded) {
+      window.turnstileLoaded = true;
+      turnstile.render('#turnstile-widget', {
+        sitekey: siteKey,
+        callback: function(token) {
+          setTurnstileToken(token);
+        },
+      });
+    }
   }, []);
 
   if (!siteKey) {

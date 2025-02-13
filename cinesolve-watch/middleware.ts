@@ -95,7 +95,7 @@ export async function middleware(request: NextRequest) {
         "frame-src 'self' https://challenges.cloudflare.com",
         "frame-ancestors 'none'",
         "base-uri 'self'",
-        "form-action 'self'",
+        "form-action 'self' https://listmonk.battercloud.cc",
         "media-src 'self' https://* http://*",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
