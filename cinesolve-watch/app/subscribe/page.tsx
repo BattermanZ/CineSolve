@@ -4,7 +4,6 @@ import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Turnstile } from '@marsidev/react-turnstile';
-import getConfig from 'next/config';
 
 export default function SubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -13,8 +12,7 @@ export default function SubscribePage() {
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
-  const { publicRuntimeConfig } = getConfig() || {};
-  const siteKey = publicRuntimeConfig?.turnstileSiteKey || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   console.log('Debug - Turnstile site key:', siteKey); // Debug log
 
