@@ -116,6 +116,8 @@ const COUNTRY_NAMES: Record<string, string> = {
   'vn': 'Vietnam'
 };
 
+const API_TIMEOUT = 10000; // 10 seconds timeout
+
 export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
   try {
     // Validate IMDB ID
@@ -135,55 +137,68 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
 
     logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
     
-    // Get streaming data using secure config
-    const response = await fetch(`https://${publicRuntimeConfig.movieApiHost}/shows/${imdbId}`, {
-      headers: {
-        'X-RapidAPI-Key': serverRuntimeConfig.movieApiKey,
-        'X-RapidAPI-Host': publicRuntimeConfig.movieApiHost,
-      },
-    });
+    // Create AbortController for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
 
-    if (!response.ok) {
-      const error = `API responded with status ${response.status}`;
-      logger.error(error);
-      throw new Error(error);
+    try {
+      // Get streaming data using secure config
+      const response = await fetch(`https://${publicRuntimeConfig.movieApiHost}/shows/${imdbId}`, {
+        headers: {
+          'X-RapidAPI-Key': serverRuntimeConfig.movieApiKey,
+          'X-RapidAPI-Host': publicRuntimeConfig.movieApiHost,
+        },
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const error = `API responded with status ${response.status}`;
+        logger.error(error);
+        throw new Error(error);
+      }
+
+      const data = await response.json();
+      logger.info(`Successfully fetched streaming info for ${data.title} (${data.releaseYear})`);
+      
+      const streamingInfo: StreamingInfo = {
+        imdbId,
+        title: data.title,
+        year: data.releaseYear,
+        overview: data.overview,
+        streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
+          Object.entries(services).map(([_, details]: [string, any]) => ({
+            name: details.service.name,
+            streamingType: details.type,
+            link: details.link,
+            availableCountries: [country.toLowerCase()],
+            quality: details.quality,
+            price: details.price,
+            addon: details.addon?.name,
+            serviceId: details.service.id,
+            serviceName: details.service.name,
+            serviceHomePage: details.service.homePage,
+            serviceThemeColor: details.service.themeColorCode,
+            videoLink: details.videoLink,
+            expiresSoon: details.expiresSoon,
+            imageSet: details.service.imageSet
+          }))
+        ),
+        fetchedAt: new Date().toISOString(),
+      };
+
+      // Cache the streaming info
+      await cacheStreamingInfo(imdbId, streamingInfo);
+      logger.info(`Cached streaming info for ${streamingInfo.title}`);
+
+      return streamingInfo;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const data = await response.json();
-    logger.info(`Successfully fetched streaming info for ${data.title} (${data.releaseYear})`);
-    
-    const streamingInfo: StreamingInfo = {
-      imdbId,
-      title: data.title,
-      year: data.releaseYear,
-      overview: data.overview,
-      streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
-        Object.entries(services).map(([_, details]: [string, any]) => ({
-          name: details.service.name,
-          streamingType: details.type,
-          link: details.link,
-          availableCountries: [country.toLowerCase()],
-          quality: details.quality,
-          price: details.price,
-          addon: details.addon?.name,
-          serviceId: details.service.id,
-          serviceName: details.service.name,
-          serviceHomePage: details.service.homePage,
-          serviceThemeColor: details.service.themeColorCode,
-          videoLink: details.videoLink,
-          expiresSoon: details.expiresSoon,
-          imageSet: details.service.imageSet
-        }))
-      ),
-      fetchedAt: new Date().toISOString(),
-    };
-
-    // Cache the streaming info
-    await cacheStreamingInfo(imdbId, streamingInfo);
-    logger.info(`Cached streaming info for ${streamingInfo.title}`);
-
-    return streamingInfo;
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      logger.error('API request timed out:', { imdbId });
+      return null;
+    }
     logger.error('Failed to fetch streaming info:', { error: error instanceof Error ? error.message : String(error) });
     return null;
   }

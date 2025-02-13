@@ -1,29 +1,60 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { rateLimiter } from './lib/ratelimit';
-import { logger } from './lib/logger';
+import { limit } from './lib/ratelimit';
+
+const MAX_BODY_SIZE = 1024 * 1024; // 1MB limit
+
+// Simple Edge-compatible logging
+function logEvent(severity: 'info' | 'warn' | 'error', message: string, data?: any) {
+  const logData = {
+    timestamp: new Date().toISOString(),
+    severity,
+    message,
+    ...data
+  };
+  console.log(JSON.stringify(logData));
+}
 
 export async function middleware(request: NextRequest) {
+  // Check request size for POST/PUT/PATCH requests
+  if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
+    const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
+    if (contentLength > MAX_BODY_SIZE) {
+      logEvent('warn', 'Request entity too large', {
+        path: request.nextUrl.pathname,
+        ip: request.ip,
+        contentLength,
+        maxSize: MAX_BODY_SIZE
+      });
+      return new NextResponse('Request entity too large', { status: 413 });
+    }
+  }
+
   // Apply rate limiting to API routes
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
       const ip = request.ip ?? request.headers.get('x-forwarded-for') ?? 'unknown';
-      const { success, limit, reset, remaining } = await rateLimiter.limit(`${ip}:${request.nextUrl.pathname}`);
+      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${request.nextUrl.pathname}`);
       
       if (!success) {
-        logger.warn('Rate limit exceeded', { ip, path: request.nextUrl.pathname });
+        logEvent('warn', 'Rate limit exceeded', {
+          ip,
+          path: request.nextUrl.pathname,
+          limit: rateLimit,
+          reset
+        });
         return new NextResponse('Too Many Requests', {
           status: 429,
           headers: {
             'Retry-After': reset.toString(),
-            'X-RateLimit-Limit': limit.toString(),
+            'X-RateLimit-Limit': rateLimit.toString(),
             'X-RateLimit-Remaining': remaining.toString(),
             'X-RateLimit-Reset': reset.toString(),
           },
         });
       }
     } catch (error) {
-      logger.error('Rate limiting error:', { error });
+      logEvent('error', 'Rate limiting error', { error: error instanceof Error ? error.message : String(error) });
       // Continue without rate limiting if there's an error
     }
   }
@@ -81,6 +112,24 @@ export async function middleware(request: NextRequest) {
       'Permissions-Policy',
       'camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=(), bluetooth=(), serial=()'
     );
+
+    // Log suspicious requests that might indicate security probing
+    const suspiciousPatterns = [
+      /\.(php|asp|aspx|jsp|cgi)$/i,
+      /wp-admin|wp-login|wp-content/i,
+      /\.env$/i,
+      /\.git/i,
+      /etc\/passwd/i
+    ];
+
+    const path = request.nextUrl.pathname;
+    if (suspiciousPatterns.some(pattern => pattern.test(path))) {
+      logEvent('warn', 'Suspicious request detected', {
+        path,
+        ip: request.ip,
+        userAgent: request.headers.get('user-agent')
+      });
+    }
   } else {
     // Development-only CSP that allows everything
     headers.set(
@@ -97,6 +146,11 @@ export async function middleware(request: NextRequest) {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     headers.set('Pragma', 'no-cache');
     headers.set('Expires', '0');
+  }
+
+  // Add cache headers for static assets
+  if (request.nextUrl.pathname.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg)$/)) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
 
   return response;
