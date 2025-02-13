@@ -20,13 +20,7 @@ export DATABASE_URL="file:/app/cinesolve-watch/prisma/database/dev.db"
 export NODE_ENV=production
 
 # Turnstile configuration
-export NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?"NEXT_PUBLIC_TURNSTILE_SITE_KEY is required"}
 export TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:?"TURNSTILE_SECRET_KEY is required"}
-
-# Debug: Print Turnstile configuration
-echo "Debug: Turnstile configuration"
-echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY is set to: $NEXT_PUBLIC_TURNSTILE_SITE_KEY"
-echo "TURNSTILE_SECRET_KEY is set: $([ ! -z "$TURNSTILE_SECRET_KEY" ] && echo 'yes' || echo 'no')"
 
 # Newsletter app configuration
 export NOTION_DATABASE_ID=${NOTION_DATABASE_ID:?"NOTION_DATABASE_ID is required"}

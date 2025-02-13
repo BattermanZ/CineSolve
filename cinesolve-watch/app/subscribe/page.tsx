@@ -12,7 +12,8 @@ export default function SubscribePage() {
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  // Hardcoded site key
+  const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
 
   console.log('Debug - Turnstile site key:', siteKey); // Debug log
 
