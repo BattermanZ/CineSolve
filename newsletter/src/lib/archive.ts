@@ -1,7 +1,7 @@
 import { logger } from './logger';
 
 // Load environment variables with fallback values
-const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || process.env.CINESOLVE_WATCH_URL;
+const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
 const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 
 // Log environment variables on module load (server-side only)
@@ -23,9 +23,6 @@ interface Newsletter {
 }
 
 export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
-  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
-  const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
-
   if (!CINESOLVE_WATCH_URL) {
     throw new Error('CINESOLVE_WATCH_URL is not set');
   }
@@ -104,26 +101,56 @@ export async function archiveNewsletter(html: string, title: string) {
 }
 
 export async function deleteNewsletter(id: string): Promise<void> {
-  const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
-  const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
+  try {
+    if (!CINESOLVE_WATCH_URL) {
+      throw new Error('CINESOLVE_WATCH_URL is not set');
+    }
 
-  if (!NEWSLETTER_API_KEY) {
-    throw new Error('Newsletter API key is not set');
-  }
+    if (!NEWSLETTER_API_KEY) {
+      throw new Error('Newsletter API key is not set');
+    }
 
-  const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters/${id}`, {
-    method: 'DELETE',
-    headers: {
-      'x-api-key': NEWSLETTER_API_KEY,
-    },
-  });
+    logger.info('Attempting to delete newsletter', { 
+      id,
+      url: `${CINESOLVE_WATCH_URL}/api/newsletters/${id}`,
+      hasApiKey: !!NEWSLETTER_API_KEY
+    });
 
-  if (!response.ok) {
-    throw new Error('Failed to delete newsletter');
-  }
+    const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters/${id}`, {
+      method: 'DELETE',
+      headers: {
+        'x-api-key': NEWSLETTER_API_KEY,
+      },
+    });
 
-  const data = await response.json();
-  if (!data.success) {
-    throw new Error('Failed to delete newsletter');
+    const responseText = await response.text();
+    let responseData;
+    try {
+      responseData = JSON.parse(responseText);
+    } catch (e) {
+      responseData = { error: responseText };
+    }
+
+    if (!response.ok) {
+      logger.error('Failed to delete newsletter', {
+        status: response.status,
+        statusText: response.statusText,
+        response: responseData
+      });
+      throw new Error(responseData.error || 'Failed to delete newsletter');
+    }
+
+    if (!responseData.success) {
+      throw new Error('Failed to delete newsletter: Operation did not complete successfully');
+    }
+
+    logger.info('Newsletter deleted successfully', { id });
+  } catch (error) {
+    logger.error('Error in deleteNewsletter:', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      id
+    });
+    throw error;
   }
 } 

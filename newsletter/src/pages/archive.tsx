@@ -67,12 +67,16 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
     setDeleteDialog({ open: false, id: null });
 
     try {
-      logger.info('Starting delete operation', { 
-        id: deleteDialog.id,
-        apiUrl: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL
+      logger.info('Starting delete operation', { id: deleteDialog.id });
+
+      const response = await fetch(`/api/newsletters/${deleteDialog.id}`, {
+        method: 'DELETE'
       });
 
-      await deleteNewsletter(deleteDialog.id);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to delete newsletter');
+      }
       
       logger.info('Delete operation successful', { id: deleteDialog.id });
       setNewsletters(newsletters.filter(n => n.id !== deleteDialog.id));

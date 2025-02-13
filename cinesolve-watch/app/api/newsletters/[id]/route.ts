@@ -7,13 +7,17 @@ import { validateApiKey } from '@/lib/auth';
 function corsResponse(response: NextResponse) {
   response.headers.set('Access-Control-Allow-Origin', '*');
   response.headers.set('Access-Control-Allow-Methods', 'GET, DELETE, OPTIONS');
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, X-API-Key');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, x-api-key');
   return response;
 }
 
 // Handle OPTIONS request for CORS preflight
 export async function OPTIONS() {
-  return corsResponse(new NextResponse(null, { status: 204 }));
+  const response = new NextResponse(null, { status: 204 });
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, x-api-key');
+  return response;
 }
 
 export async function GET(
@@ -46,9 +50,18 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  // Log incoming request details
+  logger.info('Delete newsletter request received', { 
+    id: params.id,
+    headers: Object.fromEntries(request.headers),
+  });
+
   // Validate API key
   const authError = await validateApiKey(request);
-  if (authError) return corsResponse(authError);
+  if (authError) {
+    logger.error('API key validation failed', { id: params.id });
+    return corsResponse(authError);
+  }
 
   try {
     const { id } = params;
@@ -60,6 +73,19 @@ export async function DELETE(
       ));
     }
 
+    // Check if newsletter exists before trying to delete
+    const newsletter = await prisma.newsletter.findUnique({
+      where: { id }
+    });
+
+    if (!newsletter) {
+      logger.warn('Attempted to delete non-existent newsletter', { id });
+      return corsResponse(NextResponse.json(
+        { error: 'Newsletter not found' },
+        { status: 404 }
+      ));
+    }
+
     await prisma.newsletter.delete({
       where: { id }
     });
@@ -67,9 +93,14 @@ export async function DELETE(
     logger.info('Newsletter deleted successfully', { id });
     return corsResponse(NextResponse.json({ success: true }));
   } catch (error) {
-    logger.error('Failed to delete newsletter:', { error, id: params.id });
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    logger.error('Failed to delete newsletter:', { 
+      error: errorMessage,
+      id: params.id,
+      stack: error instanceof Error ? error.stack : undefined
+    });
     return corsResponse(NextResponse.json(
-      { error: 'Failed to delete newsletter' },
+      { error: `Failed to delete newsletter: ${errorMessage}` },
       { status: 500 }
     ));
   }

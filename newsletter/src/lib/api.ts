@@ -21,7 +21,7 @@ export async function createNewsletter(data: NewsletterData) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${NEWSLETTER_API_KEY}`,
+      'x-api-key': NEWSLETTER_API_KEY,
     },
     body: JSON.stringify(data),
   });
@@ -39,7 +39,7 @@ export async function getNewsletters(page = 1): Promise<PaginatedResponse<Newsle
     `${CINESOLVE_WATCH_URL}/api/newsletters?page=${page}`,
     {
       headers: {
-        'Authorization': `Bearer ${NEWSLETTER_API_KEY}`,
+        'x-api-key': NEWSLETTER_API_KEY,
       },
     }
   );
@@ -57,7 +57,7 @@ export async function getNewsletter(id: string): Promise<NewsletterData> {
     `${CINESOLVE_WATCH_URL}/api/newsletters/${id}`,
     {
       headers: {
-        'Authorization': `Bearer ${NEWSLETTER_API_KEY}`,
+        'x-api-key': NEWSLETTER_API_KEY,
       },
     }
   );

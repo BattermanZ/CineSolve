@@ -14,12 +14,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    logger.info('Deleting newsletter from archive', { id });
+    logger.info('Handling delete request', { id });
     await deleteNewsletter(id);
-    logger.info('Newsletter deleted successfully', { id });
     return res.status(200).json({ success: true });
   } catch (error) {
     logger.error('Failed to delete newsletter:', { error, id });
-    return res.status(500).json({ error: 'Failed to delete newsletter' });
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : 'Failed to delete newsletter' 
+    });
   }
 } 
