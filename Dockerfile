@@ -20,9 +20,10 @@ RUN mkdir -p \
     public \
     src/{pages,components,lib,emails,types}
 
-# Two-step installation: first update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile && \
-    --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+# Install dependencies with caching
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile && \
+    pnpm install
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_SKIP_TYPE_CHECK=1 \
@@ -43,9 +44,10 @@ RUN mkdir -p \
     src/{components,lib,types} && \
     touch prisma/migrations/.gitkeep
 
-# Two-step installation: first update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile && \
-    --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+# Install dependencies with caching
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --no-frozen-lockfile && \
+    pnpm install
 
 RUN pnpm prisma generate
 
