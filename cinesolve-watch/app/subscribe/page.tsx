@@ -54,9 +54,35 @@ export default function SubscribePage() {
   if (success) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-100 text-center">
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-100 text-center max-w-md mx-auto">
+          <div className="w-16 h-1 bg-gradient-to-r from-orange-400 to-rose-400 rounded-full mb-6 mx-auto"></div>
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Thank you for subscribing!</h1>
-          <p className="text-gray-600">You will receive our newsletter with movie reviews and recommendations.</p>
+          <p className="text-gray-600 mb-6">
+            Please check your inbox - we've sent you an email to confirm your subscription. 
+            You'll start receiving our newsletter with movie/TV reviews and recommendations once confirmed.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link
+              href="/newsletters"
+              className="inline-flex items-center px-6 py-3 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors duration-200 group"
+            >
+              <span className="mr-2">View Previous Newsletters</span>
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                className="h-5 w-5 group-hover:translate-x-1 transition-transform" 
+                fill="none" 
+                viewBox="0 0 24 24" 
+                stroke="currentColor"
+              >
+                <path 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                  strokeWidth={2} 
+                  d="M9 5l7 7-7 7" 
+                />
+              </svg>
+            </Link>
+          </div>
         </div>
       </div>
     );
