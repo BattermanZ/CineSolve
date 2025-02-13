@@ -18,8 +18,6 @@ export default function SubscribePage() {
   // Hardcoded site key
   const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
 
-  console.log('Debug - Turnstile site key:', siteKey); // Debug log
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
@@ -27,7 +25,7 @@ export default function SubscribePage() {
 
     try {
       const formData = new FormData(e.currentTarget);
-      logger.info('Submitting form with Turnstile token:', {
+      console.log('Submitting form with Turnstile token:', {
         hasToken: formData.has('cf-turnstile-response'),
         tokenLength: formData.get('cf-turnstile-response')?.toString().length
       });
@@ -44,7 +42,7 @@ export default function SubscribePage() {
 
       setSuccess(true);
     } catch (error) {
-      logger.error('Subscription failed:', { error });
+      console.error('Subscription failed:', error);
       setError('Failed to subscribe. Please try again.');
     } finally {
       setIsLoading(false);
@@ -172,19 +170,18 @@ export default function SubscribePage() {
                     tabIndex: 0,
                   }}
                   onSuccess={(token) => {
-                    logger.info('Turnstile validation successful', { tokenLength: token.length });
+                    console.log('Turnstile validation successful', { tokenLength: token.length });
+                    setToken(token);
+                    setTurnstileError(null);
                   }}
                   onError={(error) => {
-                    logger.error('Turnstile error:', { error });
+                    console.error('Turnstile error:', error);
+                    setTurnstileError('Failed to verify you are human. Please try again.');
+                    setToken(null);
                   }}
                   onExpire={() => {
-                    logger.info('Turnstile token expired, requesting new one');
-                  }}
-                  onBeforeInteractive={() => {
-                    logger.info('Turnstile widget about to become interactive');
-                  }}
-                  onAfterInteractive={() => {
-                    logger.info('Turnstile widget is now interactive');
+                    console.log('Turnstile token expired, requesting new one');
+                    setToken(null);
                   }}
                 />
                 {turnstileError && (
