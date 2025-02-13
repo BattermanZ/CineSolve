@@ -107,10 +107,9 @@ export default function SubscribePage() {
             </div>
 
             <form 
-              method="post" 
-              action="https://listmonk.battercloud.cc/subscription/form"
-              className="space-y-6"
+              method="POST"
               onSubmit={handleSubmit}
+              className="space-y-6"
             >
               <input type="hidden" name="nonce" />
               
@@ -188,6 +187,12 @@ export default function SubscribePage() {
                   <p className="text-sm text-red-600">{turnstileError}</p>
                 )}
               </div>
+
+              {error && (
+                <div className="text-sm text-red-600 text-center">
+                  {error}
+                </div>
+              )}
 
               <button
                 type="submit"

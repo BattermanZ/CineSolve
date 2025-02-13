@@ -4,7 +4,7 @@ import getConfig from 'next/config';
 
 const { serverRuntimeConfig } = getConfig();
 
-async function validateTurnstileToken(token: string): Promise<boolean> {
+async function validateTurnstileToken(token: string): Promise<{ success: boolean; errors?: string[] }> {
   try {
     const response = await fetch(
       'https://challenges.cloudflare.com/turnstile/v0/siteverify',
@@ -21,15 +21,26 @@ async function validateTurnstileToken(token: string): Promise<boolean> {
     );
 
     const data = await response.json();
+    logger.info('Turnstile validation response:', { 
+      success: data.success,
+      errors: data['error-codes'],
+      hasSecret: !!serverRuntimeConfig.turnstileSecretKey
+    });
+
     if (!data.success) {
-      logger.error('Turnstile validation failed:', { errors: data['error-codes'] });
-      return false;
+      return { 
+        success: false, 
+        errors: data['error-codes']
+      };
     }
 
-    return true;
+    return { success: true };
   } catch (error) {
     logger.error('Error validating Turnstile token:', { error });
-    return false;
+    return { 
+      success: false, 
+      errors: ['validation-failed']
+    };
   }
 }
 
@@ -41,6 +52,12 @@ export async function POST(request: NextRequest) {
     const name = formData.get('name');
     const turnstileResponse = formData.get('cf-turnstile-response');
 
+    logger.info('Processing subscription request:', {
+      hasEmail: !!email,
+      hasName: !!name,
+      hasTurnstileResponse: !!turnstileResponse
+    });
+
     // Validate required fields
     if (!email || !turnstileResponse) {
       return NextResponse.json(
@@ -50,10 +67,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate Turnstile token
-    const isValid = await validateTurnstileToken(turnstileResponse.toString());
-    if (!isValid) {
+    const validation = await validateTurnstileToken(turnstileResponse.toString());
+    if (!validation.success) {
       return NextResponse.json(
-        { error: 'Invalid CAPTCHA' },
+        { 
+          error: 'Invalid CAPTCHA',
+          details: validation.errors 
+        },
         { status: 400 }
       );
     }
@@ -72,9 +92,15 @@ export async function POST(request: NextRequest) {
     });
 
     if (!listmonkResponse.ok) {
+      const errorText = await listmonkResponse.text();
+      logger.error('Listmonk subscription failed:', { 
+        status: listmonkResponse.status,
+        error: errorText
+      });
       throw new Error('Failed to subscribe to newsletter');
     }
 
+    logger.info('Newsletter subscription successful:', { email });
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error('Newsletter subscription failed:', { error });
