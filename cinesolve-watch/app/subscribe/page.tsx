@@ -5,86 +5,81 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Turnstile } from '@marsidev/react-turnstile';
 
+const isDevelopment = process.env.NODE_ENV === 'development';
+
 export default function SubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [token, setToken] = useState<string | null>(null);
-  const [turnstileError, setTurnstileError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
   // Hardcoded site key
   const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError(null);
 
     try {
-      const formData = new FormData(e.currentTarget);
-      console.log('Submitting form with Turnstile token:', {
-        hasToken: formData.has('cf-turnstile-response'),
-        tokenLength: formData.get('cf-turnstile-response')?.toString().length
-      });
-
-      const response = await fetch('/api/subscribe', {
+      const form = e.currentTarget;
+      const formData = new FormData(form);
+      
+      // Use the current origin for the API endpoint
+      const apiUrl = `${window.location.origin}/api/subscribe`;
+      console.log('Submitting to:', apiUrl);
+      
+      const response = await fetch(apiUrl, {
         method: 'POST',
-        body: formData,
+        body: formData
       });
 
       const data = await response.json();
+      
       if (!response.ok) {
+        console.error('Subscription error:', data);
         throw new Error(data.error || 'Failed to subscribe');
       }
 
       setSuccess(true);
+      form.reset();
     } catch (error) {
       console.error('Subscription failed:', error);
-      setError('Failed to subscribe. Please try again.');
+      setError(error instanceof Error ? error.message : 'Failed to subscribe. Please try again.');
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
-  const handleTurnstileSuccess = useCallback((token: string) => {
-    console.log('Turnstile validation successful:', { tokenLength: token.length });
-    setToken(token);
-    setTurnstileError(null);
-  }, []);
+  // Only show Turnstile in production
+  const TurnstileWidget = () => {
+    if (isDevelopment) {
+      return (
+        <div className="text-sm text-gray-500 text-center italic">
+          Turnstile disabled in development mode
+        </div>
+      );
+    }
 
-  const handleTurnstileError = useCallback(() => {
-    console.error('Turnstile error occurred');
-    setTurnstileError('Failed to load CAPTCHA. Please try refreshing the page.');
-    setToken(null);
-  }, []);
+    return (
+      <Turnstile
+        siteKey={siteKey}
+        options={{
+          appearance: 'always',
+          theme: 'light',
+          size: 'normal'
+        }}
+      />
+    );
+  };
 
-  const handleTurnstileLoad = useCallback(() => {
-    console.log('Turnstile widget loaded and ready');
-  }, []);
-
-  const handleTurnstileExpire = useCallback(() => {
-    console.log('Turnstile token expired - requesting new token');
-    setToken(null);
-  }, []);
-
-  const handleBeforeInteractive = useCallback(() => {
-    console.log('Turnstile entering interactive mode');
-  }, []);
-
-  const handleAfterInteractive = useCallback(() => {
-    console.log('Turnstile completed interactive mode');
-  }, []);
-
-  if (!siteKey) {
-    console.error('Turnstile site key is not configured');
+  if (success) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
-        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-100">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Configuration Error</h1>
-          <p className="text-gray-600">The subscription form is temporarily unavailable. Please try again later.</p>
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-100 text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Thank you for subscribing!</h1>
+          <p className="text-gray-600">You will receive our newsletter with movie reviews and recommendations.</p>
         </div>
       </div>
     );
@@ -106,13 +101,7 @@ export default function SubscribePage() {
               <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your inbox.</p>
             </div>
 
-            <form 
-              method="POST"
-              onSubmit={handleSubmit}
-              className="space-y-6"
-            >
-              <input type="hidden" name="nonce" />
-              
+            <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                   Email address
@@ -144,48 +133,14 @@ export default function SubscribePage() {
                 />
               </div>
 
-              <div className="flex items-center">
-                <input
-                  id="2bcff"
-                  type="checkbox"
-                  name="l"
-                  defaultChecked
-                  value="2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad"
-                  className="h-4 w-4 rounded border-orange-300 text-orange-500 focus:ring-orange-500"
-                />
-                <label htmlFor="2bcff" className="ml-2 block text-sm text-gray-700">
-                  CineSolve Newsletter
-                </label>
-              </div>
+              <input
+                type="hidden"
+                name="l"
+                value="2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad"
+              />
 
               <div className="flex flex-col items-center space-y-2">
-                <Turnstile
-                  siteKey={siteKey}
-                  options={{
-                    appearance: 'always',
-                    retryInterval: 8000,
-                    responseField: true,
-                    responseFieldName: 'cf-turnstile-response',
-                    tabIndex: 0,
-                  }}
-                  onSuccess={(token) => {
-                    console.log('Turnstile validation successful', { tokenLength: token.length });
-                    setToken(token);
-                    setTurnstileError(null);
-                  }}
-                  onError={(error) => {
-                    console.error('Turnstile error:', error);
-                    setTurnstileError('Failed to verify you are human. Please try again.');
-                    setToken(null);
-                  }}
-                  onExpire={() => {
-                    console.log('Turnstile token expired, requesting new one');
-                    setToken(null);
-                  }}
-                />
-                {turnstileError && (
-                  <p className="text-sm text-red-600">{turnstileError}</p>
-                )}
+                <TurnstileWidget />
               </div>
 
               {error && (
@@ -196,9 +151,9 @@ export default function SubscribePage() {
 
               <button
                 type="submit"
-                disabled={isSubmitting || !token}
+                disabled={isSubmitting}
                 className={`w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all ${
-                  (isSubmitting || !token) ? 'opacity-75 cursor-not-allowed' : ''
+                  isSubmitting ? 'opacity-75 cursor-not-allowed' : ''
                 }`}
               >
                 {isSubmitting ? (
