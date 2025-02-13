@@ -37,12 +37,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Italiana&display=swap"
           rel="stylesheet"
         />
-        {/* Add Cloudflare Turnstile */}
-        <script
-          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-          async
-          defer
-        />
       </head>
       <body 
         className="bg-white font-sans m-0 p-0"

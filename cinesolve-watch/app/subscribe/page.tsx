@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Turnstile } from '@marsidev/react-turnstile';
@@ -11,44 +11,73 @@ export default function SubscribePage() {
   const [name, setName] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Hardcoded site key
   const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
 
   console.log('Debug - Turnstile site key:', siteKey); // Debug log
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!token) {
-      setTurnstileError('Please complete the CAPTCHA');
-      return;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const formData = new FormData(e.currentTarget);
+      logger.info('Submitting form with Turnstile token:', {
+        hasToken: formData.has('cf-turnstile-response'),
+        tokenLength: formData.get('cf-turnstile-response')?.toString().length
+      });
+
+      const response = await fetch('/api/subscribe', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to subscribe');
+      }
+
+      setSuccess(true);
+    } catch (error) {
+      logger.error('Subscription failed:', { error });
+      setError('Failed to subscribe. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
-    setIsSubmitting(true);
-    // Submit the form
-    const form = e.target as HTMLFormElement;
-    form.submit();
   };
 
   const handleTurnstileSuccess = useCallback((token: string) => {
+    console.log('Turnstile validation successful:', { tokenLength: token.length });
     setToken(token);
     setTurnstileError(null);
   }, []);
 
   const handleTurnstileError = useCallback(() => {
+    console.error('Turnstile error occurred');
     setTurnstileError('Failed to load CAPTCHA. Please try refreshing the page.');
     setToken(null);
   }, []);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && !window.turnstileLoaded) {
-      window.turnstileLoaded = true;
-      turnstile.render('#turnstile-widget', {
-        sitekey: siteKey,
-        callback: function(token) {
-          setTurnstileToken(token);
-        },
-      });
-    }
+  const handleTurnstileLoad = useCallback(() => {
+    console.log('Turnstile widget loaded and ready');
+  }, []);
+
+  const handleTurnstileExpire = useCallback(() => {
+    console.log('Turnstile token expired - requesting new token');
+    setToken(null);
+  }, []);
+
+  const handleBeforeInteractive = useCallback(() => {
+    console.log('Turnstile entering interactive mode');
+  }, []);
+
+  const handleAfterInteractive = useCallback(() => {
+    console.log('Turnstile completed interactive mode');
   }, []);
 
   if (!siteKey) {
@@ -135,15 +164,27 @@ export default function SubscribePage() {
               <div className="flex flex-col items-center space-y-2">
                 <Turnstile
                   siteKey={siteKey}
-                  onSuccess={handleTurnstileSuccess}
-                  onError={handleTurnstileError}
                   options={{
-                    theme: 'light',
-                    size: 'normal',
-                    appearance: 'interaction-only',
-                    language: 'en',
-                    refreshExpired: 'auto',
-                    retry: 'auto',
+                    appearance: 'always',
+                    retryInterval: 8000,
+                    responseField: true,
+                    responseFieldName: 'cf-turnstile-response',
+                    tabIndex: 0,
+                  }}
+                  onSuccess={(token) => {
+                    logger.info('Turnstile validation successful', { tokenLength: token.length });
+                  }}
+                  onError={(error) => {
+                    logger.error('Turnstile error:', { error });
+                  }}
+                  onExpire={() => {
+                    logger.info('Turnstile token expired, requesting new one');
+                  }}
+                  onBeforeInteractive={() => {
+                    logger.info('Turnstile widget about to become interactive');
+                  }}
+                  onAfterInteractive={() => {
+                    logger.info('Turnstile widget is now interactive');
                   }}
                 />
                 {turnstileError && (
