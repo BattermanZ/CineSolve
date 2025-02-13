@@ -11,10 +11,8 @@ const nextConfig = {
   },
   output: 'standalone',
   reactStrictMode: true,
-  // Configure asset prefix based on environment
-  assetPrefix: process.env.NODE_ENV === 'production' 
-    ? process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL 
-    : undefined,
+  // Remove assetPrefix in development
+  assetPrefix: undefined,
   // Allow loading resources from configured domains
   async headers() {
     return [
@@ -29,10 +27,6 @@ const nextConfig = {
       },
     ];
   },
-  // Add base path configuration
-  basePath: '',
-  // Configure trailing slash
-  trailingSlash: false,
   // Configure images
   images: {
     domains: ['*'],

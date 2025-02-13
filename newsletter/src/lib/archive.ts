@@ -2,7 +2,7 @@ import { logger } from './logger';
 
 // Load environment variables with fallback values
 const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || process.env.CINESOLVE_WATCH_URL;
-const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
+const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 
 // Log environment variables on module load (server-side only)
 if (typeof window === 'undefined') {
@@ -24,7 +24,7 @@ interface Newsletter {
 
 export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
   const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
-  const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
+  const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 
   if (!CINESOLVE_WATCH_URL) {
     throw new Error('CINESOLVE_WATCH_URL is not set');
@@ -36,7 +36,7 @@ export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newslet
 
   const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters?page=${page}`, {
     headers: {
-      'X-API-Key': NEWSLETTER_API_KEY
+      'x-api-key': NEWSLETTER_API_KEY
     }
   });
 
@@ -72,7 +72,7 @@ export async function archiveNewsletter(html: string, title: string) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-API-Key': NEWSLETTER_API_KEY
+        'x-api-key': NEWSLETTER_API_KEY
       },
       body: JSON.stringify({ html, title })
     });
@@ -101,7 +101,7 @@ export async function archiveNewsletter(html: string, title: string) {
 
 export async function deleteNewsletter(id: string): Promise<void> {
   const CINESOLVE_WATCH_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
-  const NEWSLETTER_API_KEY = process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY;
+  const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 
   if (!NEWSLETTER_API_KEY) {
     throw new Error('Newsletter API key is not set');
@@ -110,7 +110,7 @@ export async function deleteNewsletter(id: string): Promise<void> {
   const response = await fetch(`${CINESOLVE_WATCH_URL}/api/newsletters/${id}`, {
     method: 'DELETE',
     headers: {
-      'X-API-Key': NEWSLETTER_API_KEY,
+      'x-api-key': NEWSLETTER_API_KEY,
     },
   });
 

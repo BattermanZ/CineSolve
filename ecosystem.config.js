@@ -7,7 +7,10 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 2355,
-        HOSTNAME: '0.0.0.0'
+        HOSTNAME: '0.0.0.0',
+        NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
+        CINESOLVE_WATCH_URL: process.env.CINESOLVE_WATCH_URL,
+        NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY
       }
     },
     {
@@ -17,7 +20,9 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 2356,
-        HOSTNAME: '0.0.0.0'
+        HOSTNAME: '0.0.0.0',
+        NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
+        NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY
       }
     }
   ]

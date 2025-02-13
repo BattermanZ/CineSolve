@@ -1,4 +1,4 @@
-import { NextApiRequest, NextApiResponse } from 'next';
+import { NextRequest, NextResponse } from 'next/server';
 import { logger } from './logger';
 import crypto from 'crypto';
 
@@ -9,28 +9,33 @@ function safeCompare(a: string, b: string) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export function validateApiKey(req: NextApiRequest): boolean {
+export function validateApiKey(req: NextRequest): NextResponse | null {
   try {
-    const apiKey = req.headers['x-api-key'];
+    const apiKey = req.headers.get('x-api-key');
     const storedKey = process.env.NEWSLETTER_API_KEY;
 
     if (!apiKey || !storedKey) {
-      return false;
+      logger.error('API key missing', { hasApiKey: !!apiKey, hasStoredKey: !!storedKey });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Use timing-safe comparison to prevent timing attacks
-    return typeof apiKey === 'string' && 
-           typeof storedKey === 'string' && 
-           apiKey.length === storedKey.length && 
-           safeCompare(apiKey, storedKey);
+    const isValid = apiKey.length === storedKey.length && safeCompare(apiKey, storedKey);
+    
+    if (!isValid) {
+      logger.error('Invalid API key');
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    return null;
   } catch (error) {
     logger.error('API key validation error:', { error });
-    return false;
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 export function withAuth(handler: Function) {
-  return async (req: NextApiRequest, res: NextApiResponse) => {
+  return async (req: NextRequest, res: NextResponse) => {
     // Only allow specific HTTP methods
     if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) {
       res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
@@ -38,8 +43,9 @@ export function withAuth(handler: Function) {
     }
 
     // Validate API key
-    if (!validateApiKey(req)) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    const validationResult = validateApiKey(req);
+    if (validationResult) {
+      return validationResult;
     }
 
     // Add security headers

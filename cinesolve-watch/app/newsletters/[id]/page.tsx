@@ -150,7 +150,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
                 WebkitTextSizeAdjust: '100%',
                 msTextSizeAdjust: '100%'
               }}
-              className="[&_.content]:!p-8 [&_.content]:!md:p-12 [&_.content>div>p]:whitespace-pre-line [&_.content>div>p]:!my-4 [&_h3]:!text-xl [&_h3+div]:!text-sm [&_p]:!text-sm [&_div>span]:!text-xs"
+              className="prose prose-lg max-w-none p-8 md:p-12 [&_.content]:!p-8 [&_.content]:!md:p-12 [&_.content>div>p]:whitespace-pre-line [&_.content>div>p]:!my-4 [&_h3]:!text-xl [&_h3+div]:!text-sm [&_p]:!text-sm [&_div>span]:!text-xs [&_img]:!rounded-lg [&_img]:!shadow-md [&_a]:!text-orange-600 [&_a]:!no-underline [&_a]:hover:!text-orange-700 [&_a]:!transition-colors [&_a]:!duration-200"
             />
           </article>
 

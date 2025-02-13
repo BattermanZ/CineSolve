@@ -26,6 +26,7 @@ export TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:?"TURNSTILE_SECRET_KEY is req
 # Newsletter app configuration
 export NOTION_DATABASE_ID=${NOTION_DATABASE_ID:?"NOTION_DATABASE_ID is required"}
 export NOTION_API_KEY=${NOTION_API_KEY:?"NOTION_API_KEY is required"}
+export NEWSLETTER_API_KEY=${NEWSLETTER_API_KEY:?"NEWSLETTER_API_KEY is required"}
 
 # Listmonk configuration
 export LISTMONK_API_URL=${LISTMONK_API_URL:-"http://localhost:9100/api"}
@@ -38,7 +39,6 @@ export LISTMONK_FROM_EMAIL=${LISTMONK_FROM_EMAIL:?"LISTMONK_FROM_EMAIL is requir
 export MOVIE_OF_NIGHT_API_HOST=${MOVIE_OF_NIGHT_API_HOST:-"streaming-availability.p.rapidapi.com"}
 export MOVIE_OF_NIGHT_API_KEY=${MOVIE_OF_NIGHT_API_KEY:?"MOVIE_OF_NIGHT_API_KEY is required"}
 export PORT=${PORT:-"2356"}
-export NEWSLETTER_API_KEY=${NEWSLETTER_API_KEY:?"NEWSLETTER_API_KEY is required"}
 export SETUP_TOKEN=${SETUP_TOKEN:?"SETUP_TOKEN is required"}
 
 # Create SQLite database directory if it doesn't exist
@@ -55,6 +55,12 @@ echo "Generating Prisma client..."
 prisma generate
 
 cd /app
+
+# Debug: Print environment variables
+echo "Debug: Environment variables"
+echo "NEXT_PUBLIC_CINESOLVE_WATCH_URL: $NEXT_PUBLIC_CINESOLVE_WATCH_URL"
+echo "CINESOLVE_WATCH_URL: $CINESOLVE_WATCH_URL"
+echo "NEWSLETTER_API_KEY is set: $([ ! -z "$NEWSLETTER_API_KEY" ] && echo 'yes' || echo 'no')"
 
 # Start the applications with PM2
 echo "Starting applications..."
