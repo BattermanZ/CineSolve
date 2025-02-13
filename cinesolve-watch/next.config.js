@@ -42,6 +42,19 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+          },
+          {
+            key: 'Server',
+            value: ''
+          }
+        ]
+      },
+      {
+        source: '/.well-known/security.txt',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'text/plain'
           }
         ]
       }

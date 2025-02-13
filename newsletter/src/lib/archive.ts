@@ -74,7 +74,11 @@ export async function archiveNewsletter(html: string, title: string) {
         'Content-Type': 'application/json',
         'x-api-key': NEWSLETTER_API_KEY
       },
-      body: JSON.stringify({ html, title })
+      body: JSON.stringify({ 
+        html, 
+        title,
+        sentAt: new Date().toISOString() 
+      })
     });
 
     if (!response.ok) {

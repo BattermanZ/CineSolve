@@ -1,6 +1,6 @@
 # Security Considerations
 
-This document outlines security considerations for the CineSolve project, with a focus on the internet-facing `cinesolve-watch` application.
+This document outlines remaining security considerations for the CineSolve project.
 
 ## Architecture Overview
 
@@ -10,81 +10,66 @@ The project consists of two Next.js applications:
 
 Only `cinesolve-watch` is exposed to the internet, which helps with security through separation of concerns.
 
-## Security Issues by Severity
+## Remaining Security Issues
 
-### Critical
-
-1. **Missing Input Validation**
-   - Current Status: No sanitization of newsletter content
-   - Risk: XSS vulnerabilities
-   - Impact: Content injection
-
-### Moderate
-
-1. **No Request Size Limits**
-   - Missing file size limits on API requests
-   - Risk of resource exhaustion
-
-2. **API Timeout Settings**
-   - No explicit timeouts for external calls
-   - Risk of hanging connections
-
-3. **Error Boundary Coverage**
-   - Missing proper React error boundaries
-   - Risk of application crashes
-
-4. **Newsletter HTML Validation**
-   - No structure validation before rendering
-   - Potential XSS risk
-
-5. **Security Event Logging**
-   - Insufficient logging of security events
-   - Difficult incident investigation
-
-6. **Static Asset Headers**
-   - Missing max-age headers
-   - Caching optimization needed
-
-### Low
+### Low Priority
 
 1. **Cookie Settings**
    - Missing SameSite attributes
    - Currently not critical (no cookies used)
+   - Implementation: Add when cookies are introduced
 
-2. **Cache Control**
-   - No explicit cache-control for static assets
-   - Performance impact
-
-3. **Security.txt**
+2. **Security.txt**
    - Missing security.txt file
    - Responsible disclosure process unclear
+   - Implementation: Create security.txt with contact information and process
 
-4. **Subresource Integrity**
+3. **Subresource Integrity**
    - No SRI for external resources
    - Content tampering risk
+   - Implementation: Add integrity hashes for external scripts/styles
 
-5. **Version Information**
+4. **Version Information**
    - No version information removal
    - Information disclosure
+   - Implementation: Strip version info from responses
 
-## Positive Security Aspects
+## Implemented Security Measures
 
-1. Separation of concerns between applications
-2. Use of Cloudflare Turnstile for bot protection
-3. Comprehensive security headers implemented
-4. Environment-specific configurations
-5. Rate limiting implemented
-6. CSRF protection implemented
-7. Input validation for critical paths
-8. Secure environment variable handling
+1. ✓ Separation of concerns between applications
+2. ✓ Cloudflare Turnstile for bot protection
+3. ✓ Comprehensive security headers
+4. ✓ Environment-specific configurations
+5. ✓ Rate limiting with Edge Runtime support
+6. ✓ CSRF protection
+7. ✓ Input validation for critical paths
+8. ✓ Secure environment variable handling
+9. ✓ Request size limits (1MB)
+10. ✓ API timeouts (10s)
+11. ✓ React Error Boundaries
+12. ✓ Newsletter content validation
+13. ✓ Security event logging
+14. ✓ Static asset caching
 
 ## Next Steps
 
-1. Implement request size limits
-2. Add API timeouts
-3. Implement React error boundaries
-4. Add newsletter content validation
-5. Enhance security logging
-6. Configure static asset caching
-7. Consider low-priority enhancements
-8. Set up security monitoring 
+1. Add security.txt file with:
+   - Security contact information
+   - Encryption key for secure communication
+   - Response time expectations
+   - Security policy link
+
+2. Implement SRI for external resources:
+   - Add integrity hashes for Cloudflare scripts
+   - Add integrity hashes for Google Fonts
+   - Monitor and update hashes when resources change
+
+3. Strip version information:
+   - Remove server version headers
+   - Remove framework version information
+   - Sanitize error messages
+
+4. Prepare for cookie implementation:
+   - Define cookie security policy
+   - Plan SameSite attribute strategy
+   - Document secure cookie handling practices 

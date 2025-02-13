@@ -106,27 +106,39 @@ function LastUpdated({ date }: { date: string }) {
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
-  const { imdbId } = params;
+  const resolvedParams = await Promise.resolve(params);
+  const imdbId = resolvedParams.imdbId;
+  
   if (!imdbId || !validateImdbId(imdbId)) {
     return {
       title: 'Invalid IMDB ID',
-      description: 'The provided IMDB ID is invalid',
+      description: 'The provided IMDB ID is invalid.'
     };
   }
-  const info = await getStreamingInfoCached(imdbId);
+
+  const info = await getStreamingInfo(imdbId);
+  if (!info) {
+    return {
+      title: 'Movie Not Found',
+      description: 'The requested movie could not be found.'
+    };
+  }
+
   return {
-    title: info ? `Watch ${info.title} (${info.year})` : 'Streaming Availability',
-    description: info ? `Find where to watch ${info.title} online` : undefined,
+    title: `${info.title} (${info.year}) - Where to Watch - CineSolve`,
+    description: info.overview || `Find where to watch ${info.title} (${info.year}) online.`
   };
 }
 
 export default async function Page({ params }: { params: { imdbId: string } }) {
-  const { imdbId } = params;
+  const resolvedParams = await Promise.resolve(params);
+  const imdbId = resolvedParams.imdbId;
+  
   if (!imdbId || !validateImdbId(imdbId)) {
     notFound();
   }
 
-  const info = await getStreamingInfoCached(imdbId);
+  const info = await getStreamingInfo(imdbId);
   
   if (!info) {
     return (
