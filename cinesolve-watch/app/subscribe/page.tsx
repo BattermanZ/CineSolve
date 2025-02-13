@@ -12,6 +12,8 @@ export default function SubscribePage() {
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) {
@@ -33,6 +35,18 @@ export default function SubscribePage() {
     setTurnstileError('Failed to load CAPTCHA. Please try refreshing the page.');
     setToken(null);
   }, []);
+
+  if (!siteKey) {
+    console.error('Turnstile site key is not configured');
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-100">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Configuration Error</h1>
+          <p className="text-gray-600">The subscription form is temporarily unavailable. Please try again later.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 text-gray-900 py-16 px-4 sm:px-6 lg:px-8">
@@ -105,7 +119,7 @@ export default function SubscribePage() {
 
               <div className="flex flex-col items-center space-y-2">
                 <Turnstile
-                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+                  siteKey={siteKey}
                   onSuccess={handleTurnstileSuccess}
                   onError={handleTurnstileError}
                   options={{

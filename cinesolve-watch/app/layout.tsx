@@ -22,30 +22,26 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Add Google Fonts with SRI */}
+        {/* Add Google Fonts */}
         <link
           rel="preconnect"
           href="https://fonts.googleapis.com"
-          crossOrigin="anonymous"
+          crossOrigin=""
         />
         <link
           rel="preconnect"
           href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
+          crossOrigin=""
         />
         <link
           href="https://fonts.googleapis.com/css2?family=Italiana&display=swap"
           rel="stylesheet"
-          crossOrigin="anonymous"
-          integrity="sha384-6h0rQdqCEWgQ8m4u0w7zHoYn9ydxZlM6+UV/CRQW2NJh8GGCD3KR8UPPzQLcjvXg"
         />
-        {/* Add Cloudflare Turnstile with SRI */}
+        {/* Add Cloudflare Turnstile */}
         <script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js"
           async
           defer
-          integrity="sha384-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-          crossOrigin="anonymous"
         />
       </head>
       <body 
