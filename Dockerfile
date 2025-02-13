@@ -29,7 +29,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_SKIP_TYPE_CHECK=1 \
     NEXT_SKIP_LINT=1
 
-RUN pnpm build
+RUN pnpm build && \
+    ls -la .next/standalone && \
+    ls -la .next/static
 
 # Build stage for the cinesolve-watch app
 FROM base AS watch-builder
@@ -55,7 +57,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_SKIP_TYPE_CHECK=1 \
     NEXT_SKIP_LINT=1
 
-RUN pnpm build
+RUN pnpm build && \
+    ls -la .next/standalone && \
+    ls -la .next/static
 
 # Production stage
 FROM node:20-alpine AS runner
@@ -78,27 +82,23 @@ RUN mkdir -p \
     cinesolve-watch/cache \
     cinesolve-watch/prisma/{migrations,database}
 
-# Copy newsletter files in one layer
-COPY --from=newsletter-builder \
-    /app/newsletter/.next/standalone/ ./newsletter/ \
-    /app/newsletter/.next/static/ ./newsletter/.next/static/ \
-    /app/newsletter/public/ ./newsletter/public/ \
-    /app/newsletter/package.json ./newsletter/
+# Copy newsletter files
+COPY --from=newsletter-builder /app/newsletter/.next/standalone/. ./newsletter/
+COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
+COPY --from=newsletter-builder /app/newsletter/public/. ./newsletter/public/
+COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
 
-# Copy cinesolve-watch files in one layer
-COPY --from=watch-builder \
-    /app/cinesolve-watch/.next/standalone/ ./cinesolve-watch/ \
-    /app/cinesolve-watch/.next/static/ ./cinesolve-watch/.next/static/ \
-    /app/cinesolve-watch/public/ ./cinesolve-watch/public/ \
-    /app/cinesolve-watch/package.json ./cinesolve-watch/
+# Copy cinesolve-watch files
+COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/. ./cinesolve-watch/
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static
+COPY --from=watch-builder /app/cinesolve-watch/public/. ./cinesolve-watch/public/
+COPY --from=watch-builder /app/cinesolve-watch/package.json ./cinesolve-watch/
 
-# Copy Prisma files in one layer
-COPY --from=watch-builder \
-    /app/cinesolve-watch/prisma/schema.prisma \
-    /app/cinesolve-watch/prisma/migrations/ \
-    /app/cinesolve-watch/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client \
-    /app/cinesolve-watch/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines \
-    ./cinesolve-watch/
+# Copy Prisma files
+COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
+COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/. ./cinesolve-watch/prisma/migrations/
+COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/. ./cinesolve-watch/node_modules/@prisma/client/
+COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines/. ./cinesolve-watch/node_modules/@prisma/engines/
 
 # Copy configuration files
 COPY ecosystem.config.js ./
