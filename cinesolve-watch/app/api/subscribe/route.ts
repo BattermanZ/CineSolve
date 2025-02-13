@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
-import getConfig from 'next/config';
 
-const { serverRuntimeConfig } = getConfig();
 const isDevelopment = process.env.NODE_ENV === 'development';
+const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY;
+
+// Log environment setup
+logger.info('Subscribe API environment:', {
+  isDevelopment,
+  hasTurnstileKey: !!TURNSTILE_SECRET_KEY,
+  keyLength: TURNSTILE_SECRET_KEY?.length
+});
 
 async function validateTurnstileToken(token: string, ip: string): Promise<{ success: boolean; errors?: string[] }> {
   // Skip validation in development
@@ -13,8 +19,23 @@ async function validateTurnstileToken(token: string, ip: string): Promise<{ succ
   }
 
   try {
+    if (!TURNSTILE_SECRET_KEY) {
+      logger.error('Turnstile secret key is not configured');
+      return { 
+        success: false, 
+        errors: ['configuration-error']
+      };
+    }
+
+    logger.info('Validating Turnstile token', { 
+      hasToken: !!token,
+      tokenLength: token?.length,
+      ip,
+      hasSecretKey: !!TURNSTILE_SECRET_KEY
+    });
+
     const formData = new URLSearchParams();
-    formData.append('secret', serverRuntimeConfig.turnstileSecretKey);
+    formData.append('secret', TURNSTILE_SECRET_KEY);
     formData.append('response', token);
     formData.append('remoteip', ip);
 
@@ -32,11 +53,13 @@ async function validateTurnstileToken(token: string, ip: string): Promise<{ succ
     const data = await response.json();
     logger.info('Turnstile validation response:', { 
       success: data.success,
-      errors: data['error-codes'],
-      hasSecret: !!serverRuntimeConfig.turnstileSecretKey
+      errors: data['error-codes']
     });
 
     if (!data.success) {
+      logger.error('Turnstile validation failed:', {
+        errors: data['error-codes']
+      });
       return { 
         success: false, 
         errors: data['error-codes']
@@ -45,7 +68,9 @@ async function validateTurnstileToken(token: string, ip: string): Promise<{ succ
 
     return { success: true };
   } catch (error) {
-    logger.error('Error validating Turnstile token:', { error });
+    logger.error('Error validating Turnstile token:', { 
+      error: error instanceof Error ? error.message : String(error)
+    });
     return { 
       success: false, 
       errors: ['validation-failed']
@@ -65,8 +90,8 @@ export async function POST(request: NextRequest) {
       hasEmail: !!email,
       hasName: !!name,
       hasTurnstileToken: !!token,
-      ip,
-      environment: process.env.NODE_ENV
+      tokenLength: token ? token.toString().length : 0,
+      ip
     });
 
     // In development, only check for email
@@ -80,6 +105,10 @@ export async function POST(request: NextRequest) {
     } else {
       // In production, check both email and token
       if (!email || !token) {
+        logger.error('Missing required fields:', {
+          hasEmail: !!email,
+          hasToken: !!token
+        });
         return NextResponse.json(
           { error: 'Missing required fields' },
           { status: 400 }
@@ -88,7 +117,9 @@ export async function POST(request: NextRequest) {
 
       const validation = await validateTurnstileToken(token.toString(), ip);
       if (!validation.success) {
-        logger.error('Turnstile validation failed:', validation.errors);
+        logger.error('Turnstile validation failed:', {
+          errors: validation.errors
+        });
         return NextResponse.json(
           { 
             error: 'Invalid CAPTCHA',
@@ -123,7 +154,10 @@ export async function POST(request: NextRequest) {
     logger.info('Newsletter subscription successful:', { email });
     return NextResponse.json({ success: true });
   } catch (error) {
-    logger.error('Newsletter subscription failed:', { error });
+    logger.error('Newsletter subscription failed:', { 
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    });
     return NextResponse.json(
       { error: 'Failed to process subscription' },
       { status: 500 }

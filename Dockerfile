@@ -3,109 +3,102 @@ FROM node:20-alpine AS base
 WORKDIR /app
 
 # Install wget and pnpm
-RUN apk add --no-cache wget
-RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
-RUN pnpm config set store-dir /pnpm/store
+RUN apk add --no-cache wget && \
+    wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && \
+    chmod +x /bin/pnpm && \
+    pnpm config set store-dir /pnpm/store
 
 COPY . .
 
 # Build stage for the newsletter app
 FROM base AS newsletter-builder
 WORKDIR /app/newsletter
-# Create all necessary directories
+
+# Create necessary directories in one layer
 RUN mkdir -p \
-    .next/cache \
-    .next/static \
-    .next/standalone \
+    .next/{cache,static,standalone} \
     public \
-    src/pages \
-    src/components \
-    src/lib \
-    src/emails \
-    src/types
+    src/{pages,components,lib,emails,types}
 
 # Two-step installation: first update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NEXT_SKIP_TYPE_CHECK=1
-ENV NEXT_SKIP_LINT=1
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile && \
+    --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_SKIP_TYPE_CHECK=1 \
+    NEXT_SKIP_LINT=1
+
 RUN pnpm build
 
 # Build stage for the cinesolve-watch app
 FROM base AS watch-builder
 WORKDIR /app/cinesolve-watch
-# Create all necessary directories
+
+# Create necessary directories in one layer
 RUN mkdir -p \
-    .next/cache \
-    .next/static \
-    .next/standalone \
+    .next/{cache,static,standalone} \
     public \
     app \
-    prisma/migrations \
-    prisma/database \
-    src/components \
-    src/lib \
-    src/types
+    prisma/{migrations,database} \
+    src/{components,lib,types} && \
+    touch prisma/migrations/.gitkeep
 
 # Two-step installation: first update lockfile, then install with frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
-RUN touch prisma/migrations/.gitkeep
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --no-frozen-lockfile && \
+    --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
+
 RUN pnpm prisma generate
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NEXT_SKIP_TYPE_CHECK=1
-ENV NEXT_SKIP_LINT=1
+
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_SKIP_TYPE_CHECK=1 \
+    NEXT_SKIP_LINT=1
+
 RUN pnpm build
 
 # Production stage
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Install wget, pnpm, sqlite and other dependencies
-RUN apk add --no-cache wget sqlite openssl
+# Install system dependencies in one layer
+RUN apk add --no-cache wget sqlite openssl && \
+    wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && \
+    chmod +x /bin/pnpm && \
+    pnpm config set store-dir /pnpm/store && \
+    npm install -g pm2 prisma
 
-# Install pnpm and configure it
-RUN wget -qO /bin/pnpm "https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64" && chmod +x /bin/pnpm
-RUN pnpm config set store-dir /pnpm/store
-
-# Install PM2 and Prisma CLI globally
-RUN npm install -g pm2 prisma
-
-# Create all necessary directories for both apps
+# Create all necessary directories in one layer
 RUN mkdir -p \
-    newsletter/.next/static \
-    newsletter/.next/server \
+    newsletter/.next/{static,server} \
     newsletter/public \
     newsletter/cache \
-    cinesolve-watch/.next/static \
-    cinesolve-watch/.next/server \
+    cinesolve-watch/.next/{static,server} \
     cinesolve-watch/public \
     cinesolve-watch/cache \
-    cinesolve-watch/prisma/migrations \
-    cinesolve-watch/prisma/database
+    cinesolve-watch/prisma/{migrations,database}
 
-# Copy standalone builds and required files for newsletter
-COPY --from=newsletter-builder /app/newsletter/.next/standalone/ ./newsletter/
-COPY --from=newsletter-builder /app/newsletter/.next/static/ ./newsletter/.next/static/
-COPY --from=newsletter-builder /app/newsletter/public/ ./newsletter/public/
+# Copy newsletter files in one layer
+COPY --from=newsletter-builder \
+    /app/newsletter/.next/standalone/ ./newsletter/ \
+    /app/newsletter/.next/static/ ./newsletter/.next/static/ \
+    /app/newsletter/public/ ./newsletter/public/ \
+    /app/newsletter/package.json ./newsletter/
 
-# Copy standalone builds and required files for cinesolve-watch
-COPY --from=watch-builder /app/cinesolve-watch/.next/standalone/ ./cinesolve-watch/
-COPY --from=watch-builder /app/cinesolve-watch/.next/static/ ./cinesolve-watch/.next/static/
-COPY --from=watch-builder /app/cinesolve-watch/public/ ./cinesolve-watch/public/
+# Copy cinesolve-watch files in one layer
+COPY --from=watch-builder \
+    /app/cinesolve-watch/.next/standalone/ ./cinesolve-watch/ \
+    /app/cinesolve-watch/.next/static/ ./cinesolve-watch/.next/static/ \
+    /app/cinesolve-watch/public/ ./cinesolve-watch/public/ \
+    /app/cinesolve-watch/package.json ./cinesolve-watch/
 
-# Copy Prisma files
-COPY --from=watch-builder /app/cinesolve-watch/prisma/schema.prisma ./cinesolve-watch/prisma/
-COPY --from=watch-builder /app/cinesolve-watch/prisma/migrations/ ./cinesolve-watch/prisma/migrations/
-COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client ./cinesolve-watch/node_modules/@prisma/client
-COPY --from=watch-builder /app/cinesolve-watch/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines ./cinesolve-watch/node_modules/@prisma/engines
+# Copy Prisma files in one layer
+COPY --from=watch-builder \
+    /app/cinesolve-watch/prisma/schema.prisma \
+    /app/cinesolve-watch/prisma/migrations/ \
+    /app/cinesolve-watch/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client \
+    /app/cinesolve-watch/node_modules/.pnpm/@prisma+engines@*/node_modules/@prisma/engines \
+    ./cinesolve-watch/
 
-# Copy package files for potential runtime dependencies
-COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
-COPY --from=watch-builder /app/cinesolve-watch/package.json ./cinesolve-watch/
-
-# Copy PM2 configuration and startup script
+# Copy configuration files
 COPY ecosystem.config.js ./
 COPY --chmod=755 startup.sh ./
 

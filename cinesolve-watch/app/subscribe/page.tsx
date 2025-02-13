@@ -13,6 +13,7 @@ export default function SubscribePage() {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
 
   // Hardcoded site key
   const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
@@ -26,16 +27,36 @@ export default function SubscribePage() {
       const form = e.currentTarget;
       const formData = new FormData(form);
       
-      // Use the current origin for the API endpoint
+      // Add token to form data if not already present
+      if (!formData.get('cf-turnstile-response') && token) {
+        formData.append('cf-turnstile-response', token);
+      }
+      
+      // Debug logging
+      console.log('Form submission:', {
+        email: formData.get('email'),
+        name: formData.get('name'),
+        'cf-turnstile-response': formData.get('cf-turnstile-response'),
+        token: token
+      });
+
+      if (!isDevelopment && !formData.get('cf-turnstile-response')) {
+        throw new Error('Please complete the CAPTCHA');
+      }
+      
       const apiUrl = `${window.location.origin}/api/subscribe`;
       console.log('Submitting to:', apiUrl);
       
       const response = await fetch(apiUrl, {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+          'Accept': 'application/json'
+        }
       });
 
       const data = await response.json();
+      console.log('Server response:', data);
       
       if (!response.ok) {
         console.error('Subscription error:', data);
@@ -44,6 +65,7 @@ export default function SubscribePage() {
 
       setSuccess(true);
       form.reset();
+      setToken(null);
     } catch (error) {
       console.error('Subscription failed:', error);
       setError(error instanceof Error ? error.message : 'Failed to subscribe. Please try again.');
@@ -68,7 +90,22 @@ export default function SubscribePage() {
         options={{
           appearance: 'always',
           theme: 'light',
-          size: 'normal'
+          size: 'normal',
+          responseField: true,
+          responseFieldName: 'cf-turnstile-response'
+        }}
+        onSuccess={(token) => {
+          console.log('Turnstile token received:', token.slice(0, 10) + '...');
+          setToken(token);
+        }}
+        onError={(error) => {
+          console.error('Turnstile validation failed:', error);
+          setError('CAPTCHA validation failed. Please try again.');
+        }}
+        onExpire={() => {
+          console.warn('Turnstile token expired');
+          setToken(null);
+          setError('CAPTCHA expired. Please verify again.');
         }}
       />
     );
