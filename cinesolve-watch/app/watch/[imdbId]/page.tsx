@@ -1,4 +1,5 @@
 import { getStreamingInfo, organizeStreamingServices, COUNTRY_NAMES } from '@/lib/streaming';
+import { validateImdbId } from '@/lib/validation';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { cache } from 'react';
@@ -105,11 +106,11 @@ function LastUpdated({ date }: { date: string }) {
 export async function generateMetadata(
   { params }: { params: { imdbId: string } }
 ): Promise<Metadata> {
-  const { imdbId } = await params;
-  if (!imdbId) {
+  const { imdbId } = params;
+  if (!imdbId || !validateImdbId(imdbId)) {
     return {
-      title: 'Streaming Availability',
-      description: 'Find where to watch movies and TV shows online',
+      title: 'Invalid IMDB ID',
+      description: 'The provided IMDB ID is invalid',
     };
   }
   const info = await getStreamingInfoCached(imdbId);
@@ -120,11 +121,12 @@ export async function generateMetadata(
 }
 
 export default async function Page({ params }: { params: { imdbId: string } }) {
-  if (!params.imdbId) {
+  const { imdbId } = params;
+  if (!imdbId || !validateImdbId(imdbId)) {
     notFound();
   }
 
-  const info = await getStreamingInfoCached(params.imdbId);
+  const info = await getStreamingInfoCached(imdbId);
   
   if (!info) {
     return (

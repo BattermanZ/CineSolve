@@ -2,6 +2,10 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { logger } from './logger';
 import { getCachedStreamingInfo, cacheStreamingInfo } from './cache';
+import { validateImdbId } from './validation';
+import getConfig from 'next/config';
+
+const { serverRuntimeConfig, publicRuntimeConfig } = getConfig();
 
 // Load environment variables from root .env file
 dotenv.config({ path: path.join(process.cwd(), '..', '.env') });
@@ -114,6 +118,12 @@ const COUNTRY_NAMES: Record<string, string> = {
 
 export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
   try {
+    // Validate IMDB ID
+    if (!validateImdbId(imdbId)) {
+      logger.warn('Invalid IMDB ID format:', { imdbId });
+      return null;
+    }
+
     logger.info(`Checking cache for IMDB ID: ${imdbId}`);
     
     // Check cache first
@@ -125,11 +135,11 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | 
 
     logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
     
-    // Get streaming data
-    const response = await fetch(`https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}`, {
+    // Get streaming data using secure config
+    const response = await fetch(`https://${publicRuntimeConfig.movieApiHost}/shows/${imdbId}`, {
       headers: {
-        'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
-        'X-RapidAPI-Host': process.env.MOVIE_OF_NIGHT_API_HOST || '',
+        'X-RapidAPI-Key': serverRuntimeConfig.movieApiKey,
+        'X-RapidAPI-Host': publicRuntimeConfig.movieApiHost,
       },
     });
 

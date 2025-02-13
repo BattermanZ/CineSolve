@@ -1,24 +1,31 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { rateLimiter } from './lib/ratelimit';
+import { logger } from './lib/logger';
 
 export async function middleware(request: NextRequest) {
   // Apply rate limiting to API routes
   if (request.nextUrl.pathname.startsWith('/api')) {
-    // TODO: Re-enable rate limiting once Redis is configured
-    // const ip = request.ip ?? request.headers.get('x-forwarded-for') ?? 'unknown';
-    // const { success, limit, reset, remaining } = await ratelimit.limit(`${ip}:${request.nextUrl.pathname}`);
-    // 
-    // if (!success) {
-    //   return new NextResponse('Too Many Requests', {
-    //     status: 429,
-    //     headers: {
-    //       'Retry-After': reset.toString(),
-    //       'X-RateLimit-Limit': limit.toString(),
-    //       'X-RateLimit-Remaining': remaining.toString(),
-    //       'X-RateLimit-Reset': reset.toString(),
-    //     },
-    //   });
-    // }
+    try {
+      const ip = request.ip ?? request.headers.get('x-forwarded-for') ?? 'unknown';
+      const { success, limit, reset, remaining } = await rateLimiter.limit(`${ip}:${request.nextUrl.pathname}`);
+      
+      if (!success) {
+        logger.warn('Rate limit exceeded', { ip, path: request.nextUrl.pathname });
+        return new NextResponse('Too Many Requests', {
+          status: 429,
+          headers: {
+            'Retry-After': reset.toString(),
+            'X-RateLimit-Limit': limit.toString(),
+            'X-RateLimit-Remaining': remaining.toString(),
+            'X-RateLimit-Reset': reset.toString(),
+          },
+        });
+      }
+    } catch (error) {
+      logger.error('Rate limiting error:', { error });
+      // Continue without rate limiting if there's an error
+    }
   }
 
   const response = NextResponse.next();

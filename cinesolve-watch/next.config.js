@@ -11,32 +11,63 @@ const nextConfig = {
   },
   output: 'standalone',
   reactStrictMode: true,
-  // Remove assetPrefix in development
-  assetPrefix: undefined,
-  // Allow loading resources from configured domains
+  poweredByHeader: false,
+  
+  // Security headers
   async headers() {
     return [
       {
         source: '/:path*',
         headers: [
           {
-            key: 'Access-Control-Allow-Origin',
-            value: '*',
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on'
           },
-        ],
-      },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block'
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY'
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff'
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin'
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+          }
+        ]
+      }
     ];
   },
+  
   // Configure images
   images: {
-    domains: ['*'],
+    domains: [
+      'streaming-availability.p.rapidapi.com',
+      'images.listmonk.io',
+      'notion.so'
+    ],
+    minimumCacheTTL: 3600,
   },
-  env: {
-    MOVIE_OF_NIGHT_API_HOST: process.env.MOVIE_OF_NIGHT_API_HOST || 'streaming-availability.p.rapidapi.com',
-    MOVIE_OF_NIGHT_API_KEY: process.env.MOVIE_OF_NIGHT_API_KEY || 'dummy-key-for-build',
-    NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY || 'dummy-key-for-build',
-    PORT: process.env.PORT || '2356',
-    SETUP_TOKEN: process.env.SETUP_TOKEN || 'dummy-token-for-build'
+  
+  // Public runtime config (safe to expose)
+  publicRuntimeConfig: {
+    movieApiHost: process.env.MOVIE_OF_NIGHT_API_HOST,
+  },
+  
+  // Server-only runtime config (not exposed to browser)
+  serverRuntimeConfig: {
+    movieApiKey: process.env.MOVIE_OF_NIGHT_API_KEY,
+    newsletterApiKey: process.env.NEWSLETTER_API_KEY,
+    setupToken: process.env.SETUP_TOKEN,
   }
 };
 
