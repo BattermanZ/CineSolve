@@ -74,6 +74,7 @@ const nextConfig = {
   // Public runtime config (safe to expose)
   publicRuntimeConfig: {
     movieApiHost: process.env.MOVIE_OF_NIGHT_API_HOST,
+    turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   },
   
   // Server-only runtime config (not exposed to browser)
@@ -81,6 +82,7 @@ const nextConfig = {
     movieApiKey: process.env.MOVIE_OF_NIGHT_API_KEY,
     newsletterApiKey: process.env.NEWSLETTER_API_KEY,
     setupToken: process.env.SETUP_TOKEN,
+    turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY,
   }
 };
 
