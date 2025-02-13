@@ -16,6 +16,9 @@ export NEXT_PUBLIC_CINESOLVE_WATCH_URL=${NEXT_PUBLIC_CINESOLVE_WATCH_URL:-"http:
 export CINESOLVE_WATCH_URL=${NEXT_PUBLIC_CINESOLVE_WATCH_URL}
 export DATABASE_URL="file:/app/cinesolve-watch/prisma/database/dev.db"
 
+# Ensure NODE_ENV is set to production
+export NODE_ENV=production
+
 # Turnstile configuration
 export NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?"NEXT_PUBLIC_TURNSTILE_SITE_KEY is required"}
 export TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:?"TURNSTILE_SECRET_KEY is required"}

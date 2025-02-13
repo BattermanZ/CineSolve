@@ -11,11 +11,11 @@ const nextConfig = {
   },
   output: 'standalone',
   reactStrictMode: true,
-  // Ensure we're not using HTTPS for localhost
+  // Configure asset prefix based on environment
   assetPrefix: process.env.NODE_ENV === 'production' 
-    ? undefined 
-    : 'http://localhost:2356',
-  // Allow loading resources from localhost without HTTPS
+    ? process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL 
+    : undefined,
+  // Allow loading resources from configured domains
   async headers() {
     return [
       {
@@ -28,6 +28,14 @@ const nextConfig = {
         ],
       },
     ];
+  },
+  // Add base path configuration
+  basePath: '',
+  // Configure trailing slash
+  trailingSlash: false,
+  // Configure images
+  images: {
+    domains: ['*'],
   },
   env: {
     MOVIE_OF_NIGHT_API_HOST: process.env.MOVIE_OF_NIGHT_API_HOST || 'streaming-availability.p.rapidapi.com',
