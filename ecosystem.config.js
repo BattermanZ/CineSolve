@@ -22,8 +22,7 @@ module.exports = {
         PORT: 2356,
         HOSTNAME: '0.0.0.0',
         NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
-        NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY,
-        TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY
+        NEWSLETTER_API_KEY: process.env.NEWSLETTER_API_KEY
       }
     }
   ]

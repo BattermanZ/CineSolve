@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Turnstile } from '@marsidev/react-turnstile';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
@@ -13,10 +12,6 @@ export default function SubscribePage() {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-
-  // Hardcoded site key
-  const siteKey = '0x4AAAAAAA8fnHcxUCrQ1mgR';
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,23 +21,6 @@ export default function SubscribePage() {
     try {
       const form = e.currentTarget;
       const formData = new FormData(form);
-      
-      // Add token to form data if not already present
-      if (!formData.get('cf-turnstile-response') && token) {
-        formData.append('cf-turnstile-response', token);
-      }
-      
-      // Debug logging
-      console.log('Form submission:', {
-        email: formData.get('email'),
-        name: formData.get('name'),
-        'cf-turnstile-response': formData.get('cf-turnstile-response'),
-        token: token
-      });
-
-      if (!isDevelopment && !formData.get('cf-turnstile-response')) {
-        throw new Error('Please complete the CAPTCHA');
-      }
       
       const apiUrl = `${window.location.origin}/api/subscribe`;
       console.log('Submitting to:', apiUrl);
@@ -65,50 +43,12 @@ export default function SubscribePage() {
 
       setSuccess(true);
       form.reset();
-      setToken(null);
     } catch (error) {
       console.error('Subscription failed:', error);
       setError(error instanceof Error ? error.message : 'Failed to subscribe. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  // Only show Turnstile in production
-  const TurnstileWidget = () => {
-    if (isDevelopment) {
-      return (
-        <div className="text-sm text-gray-500 text-center italic">
-          Turnstile disabled in development mode
-        </div>
-      );
-    }
-
-    return (
-      <Turnstile
-        siteKey={siteKey}
-        options={{
-          appearance: 'always',
-          theme: 'light',
-          size: 'normal',
-          responseField: true,
-          responseFieldName: 'cf-turnstile-response'
-        }}
-        onSuccess={(token) => {
-          console.log('Turnstile token received:', token.slice(0, 10) + '...');
-          setToken(token);
-        }}
-        onError={(error) => {
-          console.error('Turnstile validation failed:', error);
-          setError('CAPTCHA validation failed. Please try again.');
-        }}
-        onExpire={() => {
-          console.warn('Turnstile token expired');
-          setToken(null);
-          setError('CAPTCHA expired. Please verify again.');
-        }}
-      />
-    );
   };
 
   if (success) {
@@ -175,10 +115,6 @@ export default function SubscribePage() {
                 name="l"
                 value="2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad"
               />
-
-              <div className="flex flex-col items-center space-y-2">
-                <TurnstileWidget />
-              </div>
 
               {error && (
                 <div className="text-sm text-red-600 text-center">

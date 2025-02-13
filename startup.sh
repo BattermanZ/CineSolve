@@ -19,9 +19,6 @@ export DATABASE_URL="file:/app/cinesolve-watch/prisma/database/dev.db"
 # Ensure NODE_ENV is set to production
 export NODE_ENV=production
 
-# Turnstile configuration
-export TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:?"TURNSTILE_SECRET_KEY is required"}
-
 # Newsletter app configuration
 export NOTION_DATABASE_ID=${NOTION_DATABASE_ID:?"NOTION_DATABASE_ID is required"}
 export NOTION_API_KEY=${NOTION_API_KEY:?"NOTION_API_KEY is required"}

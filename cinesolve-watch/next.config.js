@@ -80,8 +80,7 @@ const nextConfig = {
   serverRuntimeConfig: {
     movieApiKey: process.env.MOVIE_OF_NIGHT_API_KEY,
     newsletterApiKey: process.env.NEWSLETTER_API_KEY,
-    setupToken: process.env.SETUP_TOKEN,
-    turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY,
+    setupToken: process.env.SETUP_TOKEN
   }
 };
 
