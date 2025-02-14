@@ -164,7 +164,9 @@ export default async function NewsletterPage({ params }: { params: { id: string 
                 [&_div>span]:!text-xs 
                 [&_div>span]:md:!text-sm 
                 [&_img]:!rounded-md 
-                [&_img]:!shadow-md"
+                [&_img]:!shadow-md
+                [&_h1+h2]:!text-lg
+                [&_h1+h2]:!font-light"
             />
           </article>
 
