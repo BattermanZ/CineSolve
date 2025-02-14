@@ -1,44 +1,51 @@
-interface LogMessage {
-  level: string;
-  message: string;
-  timestamp: string;
-  data?: any;
+import winston from 'winston';
+import path from 'path';
+
+const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
+
+const logger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.json()
+  ),
+  defaultMeta: { service: 'cinesolve-watch' },
+  transports: [
+    // Always write to console for Docker logs
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.simple()
+      )
+    })
+  ]
+});
+
+// Add file transport only in non-test environments
+if (process.env.NODE_ENV !== 'test') {
+  logger.add(
+    new winston.transports.File({
+      filename: path.join(logDir, 'cinesolve-watch.log'),
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
+  
+  logger.add(
+    new winston.transports.File({
+      filename: path.join(logDir, 'error.log'),
+      level: 'error',
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
 }
 
-class Logger {
-  private formatMessage(level: string, message: string, data?: any): LogMessage {
-    return {
-      level,
-      message,
-      timestamp: new Date().toISOString(),
-      ...(data && { data })
-    };
-  }
-
-  private log(level: string, message: string, data?: any) {
-    const logMessage = this.formatMessage(level, message, data);
-    // Always log to stdout/stderr for Docker
-    if (level === 'error') {
-      console.error(JSON.stringify(logMessage));
-    } else {
-      console.log(JSON.stringify(logMessage));
-    }
-  }
-
-  info(message: string, data?: any) {
-    this.log('INFO', message, data);
-  }
-
-  warn(message: string, data?: any) {
-    this.log('WARN', message, data);
-  }
-
-  error(message: string, data?: any) {
-    this.log('ERROR', message, data);
-  }
-}
-
-export const logger = new Logger();
+export { logger };
 
 // Log startup message if we're on the server side
 if (typeof window === 'undefined') {
