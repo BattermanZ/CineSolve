@@ -1,61 +1,60 @@
+// Mark this file as server-side
+'use server';
+
+import winston from 'winston';
 import path from 'path';
 
-let logger: any;
+const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
 
-// Only import winston on the server side
-if (typeof window === 'undefined') {
-  const winston = require('winston');
-  const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
+// Create console-only logger for client-side
+const clientLogger = {
+  info: (...args: any[]) => console.log(...args),
+  error: (...args: any[]) => console.error(...args),
+  warn: (...args: any[]) => console.warn(...args),
+  debug: (...args: any[]) => console.debug(...args),
+};
 
-  logger = winston.createLogger({
-    level: 'info',
-    format: winston.format.combine(
-      winston.format.timestamp(),
-      winston.format.json()
-    ),
-    defaultMeta: { service: 'newsletter' },
-    transports: [
-      // Always write to console for Docker logs
-      new winston.transports.Console({
-        format: winston.format.combine(
-          winston.format.colorize(),
-          winston.format.simple()
-        )
-      })
-    ]
-  });
+// Create full logger for server-side
+const serverLogger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.json()
+  ),
+  defaultMeta: { service: 'newsletter' },
+  transports: [
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.simple()
+      )
+    })
+  ]
+});
 
-  // Add file transport only in non-test environments
-  if (process.env.NODE_ENV !== 'test') {
-    logger.add(
-      new winston.transports.File({
-        filename: path.join(logDir, 'newsletter.log'),
-        format: winston.format.combine(
-          winston.format.timestamp(),
-          winston.format.json()
-        )
-      })
-    );
-    
-    logger.add(
-      new winston.transports.File({
-        filename: path.join(logDir, 'error.log'),
-        level: 'error',
-        format: winston.format.combine(
-          winston.format.timestamp(),
-          winston.format.json()
-        )
-      })
-    );
-  }
-} else {
-  // Client-side logger mock
-  logger = {
-    info: (...args: any[]) => console.log(...args),
-    error: (...args: any[]) => console.error(...args),
-    warn: (...args: any[]) => console.warn(...args),
-    debug: (...args: any[]) => console.debug(...args),
-  };
+// Add file transports in non-test environments
+if (process.env.NODE_ENV !== 'test') {
+  serverLogger.add(
+    new winston.transports.File({
+      filename: path.join(logDir, 'newsletter.log'),
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
+  
+  serverLogger.add(
+    new winston.transports.File({
+      filename: path.join(logDir, 'error.log'),
+      level: 'error',
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  );
 }
 
-export { logger };
+// Export the appropriate logger based on environment
+export const logger = typeof window === 'undefined' ? serverLogger : clientLogger;

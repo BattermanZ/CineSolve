@@ -1,9 +1,21 @@
+// Mark this file as server-side
+'use server';
+
 import winston from 'winston';
 import path from 'path';
 
 const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
 
-const logger = winston.createLogger({
+// Create console-only logger for client-side
+const clientLogger = {
+  info: (...args: any[]) => console.log(...args),
+  error: (...args: any[]) => console.error(...args),
+  warn: (...args: any[]) => console.warn(...args),
+  debug: (...args: any[]) => console.debug(...args),
+};
+
+// Create full logger for server-side
+const serverLogger = winston.createLogger({
   level: 'info',
   format: winston.format.combine(
     winston.format.timestamp(),
@@ -11,7 +23,6 @@ const logger = winston.createLogger({
   ),
   defaultMeta: { service: 'cinesolve-watch' },
   transports: [
-    // Always write to console for Docker logs
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize(),
@@ -21,9 +32,9 @@ const logger = winston.createLogger({
   ]
 });
 
-// Add file transport only in non-test environments
+// Add file transports in non-test environments
 if (process.env.NODE_ENV !== 'test') {
-  logger.add(
+  serverLogger.add(
     new winston.transports.File({
       filename: path.join(logDir, 'cinesolve-watch.log'),
       format: winston.format.combine(
@@ -33,7 +44,7 @@ if (process.env.NODE_ENV !== 'test') {
     })
   );
   
-  logger.add(
+  serverLogger.add(
     new winston.transports.File({
       filename: path.join(logDir, 'error.log'),
       level: 'error',
@@ -45,7 +56,8 @@ if (process.env.NODE_ENV !== 'test') {
   );
 }
 
-export { logger };
+// Export the appropriate logger based on environment
+export const logger = typeof window === 'undefined' ? serverLogger : clientLogger;
 
 // Log startup message if we're on the server side
 if (typeof window === 'undefined') {
