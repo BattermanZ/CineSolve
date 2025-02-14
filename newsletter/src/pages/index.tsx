@@ -22,12 +22,29 @@ interface HomeProps {
 
 export default function Home({ movies }: HomeProps) {
   const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [dateError, setDateError] = useState('');
   const [introduction, setIntroduction] = useState('');
   const [loading, setLoading] = useState(false);
   const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
   const [subject, setSubject] = useState('');
 
+  const validateDates = () => {
+    if (!fromDate) {
+      setDateError('From date is required');
+      return false;
+    }
+    if (toDate && new Date(toDate) < new Date(fromDate)) {
+      setDateError('To date must be after from date');
+      return false;
+    }
+    setDateError('');
+    return true;
+  };
+
   const handleFetch = async () => {
+    if (!validateDates()) return;
+
     try {
       setLoading(true);
       const response = await fetch('/api/fetch-content', {
@@ -37,7 +54,7 @@ export default function Home({ movies }: HomeProps) {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
           'Pragma': 'no-cache',
         },
-        body: JSON.stringify({ fromDate }),
+        body: JSON.stringify({ fromDate, toDate }),
       });
 
       if (!response.ok) {
@@ -145,20 +162,45 @@ export default function Home({ movies }: HomeProps) {
           </Typography>
 
           <Box sx={{ mb: 4, display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: 'column' }}>
-            <TextField
-              type="date"
-              label="From Date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-            />
+            <Box sx={{ display: 'flex', gap: 2, width: '100%', flexDirection: 'column' }}>
+              <Box sx={{ display: 'flex', gap: 2, width: '100%' }}>
+                <TextField
+                  type="date"
+                  label="From Date"
+                  value={fromDate}
+                  onChange={(e) => {
+                    setFromDate(e.target.value);
+                    setDateError('');
+                  }}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                  error={!!dateError && !fromDate}
+                />
+                <TextField
+                  type="date"
+                  label="To Date (optional)"
+                  value={toDate}
+                  onChange={(e) => {
+                    setToDate(e.target.value);
+                    setDateError('');
+                  }}
+                  InputLabelProps={{ shrink: true }}
+                  fullWidth
+                  error={!!dateError && toDate && new Date(toDate) < new Date(fromDate)}
+                />
+              </Box>
+              {dateError && (
+                <Typography color="error" variant="caption" sx={{ pl: 1 }}>
+                  {dateError}
+                </Typography>
+              )}
+            </Box>
 
             <Button
               variant="contained"
               startIcon={<SearchIcon />}
               onClick={handleFetch}
-              disabled={loading || !fromDate}
+              disabled={loading || !fromDate || !!dateError}
               sx={{ 
                 bgcolor: '#1976d2',
                 '&:hover': {

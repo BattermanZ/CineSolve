@@ -24,9 +24,12 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  // Properly await the params object
+  const { id } = await params;
+
   try {
     const newsletter = await prisma.newsletter.findUnique({
-      where: { id: params.id }
+      where: { id }
     });
 
     if (!newsletter) {
@@ -38,7 +41,7 @@ export async function GET(
 
     return corsResponse(NextResponse.json(newsletter));
   } catch (error) {
-    logger.error('Failed to fetch newsletter:', { error, id: params.id });
+    logger.error('Failed to fetch newsletter:', { error, id });
     return corsResponse(NextResponse.json(
       { error: 'Failed to fetch newsletter' },
       { status: 500 }
@@ -50,22 +53,23 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  // Properly await the params object
+  const { id } = await params;
+
   // Log incoming request details
   logger.info('Delete newsletter request received', { 
-    id: params.id,
+    id,
     headers: Object.fromEntries(request.headers),
   });
 
   // Validate API key
   const authError = await validateApiKey(request);
   if (authError) {
-    logger.error('API key validation failed', { id: params.id });
+    logger.error('API key validation failed', { id });
     return corsResponse(authError);
   }
 
   try {
-    const { id } = params;
-
     if (!id) {
       return corsResponse(NextResponse.json(
         { error: 'Newsletter ID is required' },
@@ -96,7 +100,7 @@ export async function DELETE(
     const errorMessage = error instanceof Error ? error.message : String(error);
     logger.error('Failed to delete newsletter:', { 
       error: errorMessage,
-      id: params.id,
+      id,
       stack: error instanceof Error ? error.stack : undefined
     });
     return corsResponse(NextResponse.json(

@@ -79,14 +79,38 @@ function getImageUrl(property: NotionProperty): string | null {
   return file.type === 'external' ? file.external.url : file.file.url;
 }
 
-export async function getDatabaseProperties(fromDate?: string) {
+export async function getDatabaseProperties(fromDate?: string, toDate?: string) {
   try {
     const notion = getNotionClient();
-    logger.info('Starting to fetch database entries...', { fromDate });
+    logger.info('Starting to fetch database entries...', { fromDate, toDate });
 
     let allResults: any[] = [];
     let hasMore = true;
     let startCursor: string | undefined = undefined;
+
+    // Build date filter conditions
+    const dateFilter = {
+      and: [
+        {
+          property: 'Watch date',
+          date: {
+            is_not_empty: true
+          }
+        },
+        ...(fromDate ? [{
+          property: 'Watch date',
+          date: {
+            on_or_after: fromDate
+          }
+        }] : []),
+        ...(toDate ? [{
+          property: 'Watch date',
+          date: {
+            on_or_before: toDate
+          }
+        }] : [])
+      ]
+    };
 
     while (hasMore) {
       const response = await notion.databases.query({
@@ -99,22 +123,7 @@ export async function getDatabaseProperties(fromDate?: string) {
             direction: 'descending'
           }
         ],
-        filter: {
-          and: [
-            {
-              property: 'Watch date',
-              date: {
-                is_not_empty: true
-              }
-            },
-            ...(fromDate ? [{
-              property: 'Watch date',
-              date: {
-                on_or_after: fromDate
-              }
-            }] : [])
-          ]
-        }
+        filter: dateFilter
       });
 
       const pageResults = response.results;
