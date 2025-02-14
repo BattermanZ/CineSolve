@@ -80,8 +80,7 @@ RUN mkdir -p \
     cinesolve-watch/.next/{static,server} \
     cinesolve-watch/public \
     cinesolve-watch/cache \
-    cinesolve-watch/prisma/{migrations,database} \
-    logs
+    cinesolve-watch/prisma/{migrations,database}
 
 # Copy newsletter files
 COPY --from=newsletter-builder /app/newsletter/.next/standalone/. ./newsletter/

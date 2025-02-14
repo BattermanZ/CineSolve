@@ -1,63 +1,44 @@
-// Mark this file as server-side
-'use server';
-
-import winston from 'winston';
-import path from 'path';
-
-const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
-
-// Create console-only logger for client-side
-const clientLogger = {
-  info: (...args: any[]) => console.log(...args),
-  error: (...args: any[]) => console.error(...args),
-  warn: (...args: any[]) => console.warn(...args),
-  debug: (...args: any[]) => console.debug(...args),
-};
-
-// Create full logger for server-side
-const serverLogger = winston.createLogger({
-  level: 'info',
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json()
-  ),
-  defaultMeta: { service: 'cinesolve-watch' },
-  transports: [
-    new winston.transports.Console({
-      format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.simple()
-      )
-    })
-  ]
-});
-
-// Add file transports in non-test environments
-if (process.env.NODE_ENV !== 'test') {
-  serverLogger.add(
-    new winston.transports.File({
-      filename: path.join(logDir, 'cinesolve-watch.log'),
-      format: winston.format.combine(
-        winston.format.timestamp(),
-        winston.format.json()
-      )
-    })
-  );
-  
-  serverLogger.add(
-    new winston.transports.File({
-      filename: path.join(logDir, 'error.log'),
-      level: 'error',
-      format: winston.format.combine(
-        winston.format.timestamp(),
-        winston.format.json()
-      )
-    })
-  );
+interface LogMessage {
+  level: string;
+  message: string;
+  timestamp: string;
+  data?: any;
 }
 
-// Export the appropriate logger based on environment
-export const logger = typeof window === 'undefined' ? serverLogger : clientLogger;
+class Logger {
+  private formatMessage(level: string, message: string, data?: any): LogMessage {
+    return {
+      level,
+      message,
+      timestamp: new Date().toISOString(),
+      ...(data && { data })
+    };
+  }
+
+  private log(level: string, message: string, data?: any) {
+    const logMessage = this.formatMessage(level, message, data);
+    // Always log to stdout/stderr for Docker
+    if (level === 'error') {
+      console.error(JSON.stringify(logMessage));
+    } else {
+      console.log(JSON.stringify(logMessage));
+    }
+  }
+
+  info(message: string, data?: any) {
+    this.log('INFO', message, data);
+  }
+
+  warn(message: string, data?: any) {
+    this.log('WARN', message, data);
+  }
+
+  error(message: string, data?: any) {
+    this.log('ERROR', message, data);
+  }
+}
+
+export const logger = new Logger();
 
 // Log startup message if we're on the server side
 if (typeof window === 'undefined') {

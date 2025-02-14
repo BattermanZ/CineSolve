@@ -1,7 +1,4 @@
 import winston from 'winston';
-import path from 'path';
-
-const logDir = process.env.NODE_ENV === 'production' ? '/app/logs' : path.join(process.cwd(), '..', 'logs');
 
 const securityLogger = winston.createLogger({
   level: 'info',
@@ -11,7 +8,7 @@ const securityLogger = winston.createLogger({
   ),
   defaultMeta: { service: 'security' },
   transports: [
-    // Always write to console for Docker logs
+    // Write to console in all environments for Edge compatibility
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize(),
@@ -20,19 +17,6 @@ const securityLogger = winston.createLogger({
     })
   ]
 });
-
-// Add file transport only in non-test environments
-if (process.env.NODE_ENV !== 'test') {
-  securityLogger.add(
-    new winston.transports.File({
-      filename: path.join(logDir, 'security.log'),
-      format: winston.format.combine(
-        winston.format.timestamp(),
-        winston.format.json()
-      )
-    })
-  );
-}
 
 export function logSecurityEvent(
   eventType: string,
