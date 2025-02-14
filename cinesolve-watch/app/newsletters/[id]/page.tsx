@@ -133,13 +133,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
           </nav>
 
           <header className="mb-8 text-center">
-            <div className="inline-block mb-6">
-              <div className="w-16 h-1 bg-gradient-to-r from-orange-400 to-rose-400 rounded-full mb-2 mx-auto"></div>
-              <time dateTime={newsletter.sentAt} className="text-sm font-medium text-gray-600">
-                {formatDate(newsletter.sentAt)}
-              </time>
-              <div className="w-16 h-1 bg-gradient-to-r from-rose-400 to-orange-400 rounded-full mt-2 mx-auto"></div>
-            </div>
+
             <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
           </header>
 
@@ -150,48 +144,27 @@ export default async function NewsletterPage({ params }: { params: { id: string 
                 WebkitTextSizeAdjust: '100%',
                 msTextSizeAdjust: '100%'
               }}
-              className="prose prose-lg max-w-none p-8 md:p-12 
-                [&_.content]:!p-8 
+              className="[&_.content]:!p-8 
                 [&_.content]:!md:p-12 
                 [&_.content>div>p]:whitespace-pre-line 
                 [&_.content>div>p]:!my-4 
-                [&_h3]:!text-xl
-                [&_h3]:md:!text-2xl
-                [&_h3]:lg:!text-3xl
-                [&_h3]:!text-gray-900 
-                [&_h3]:!font-bold
-                [&_h3_a]:!text-gray-900
-                [&_h3_a]:!font-bold
-                [&_h3_a]:!text-xl
-                [&_h3_a]:md:!text-2xl
-                [&_h3_a]:lg:!text-3xl
-                [&_h3_span]:!text-base
-                [&_h3_span]:md:!text-lg
-                [&_h3_span]:lg:!text-xl
-                [&_h3_span]:!font-normal
-                [&_h3_span]:!text-gray-600
-                [&_h3_span]:!italic
+                [&_h2]:!text-3xl
+                [&_h2]:md:!text-4xl
+                [&_h2]:!font-normal
+                [&_h3]:!text-xl 
+                [&_h3]:md:!text-2xl 
+                [&_h3]:!font-bold 
+                [&_h3_span]:!text-base 
+                [&_h3_span]:md:!text-lg 
+                [&_h3_span]:!text-gray-600 
                 [&_h3+div]:!text-sm 
                 [&_h3+div]:md:!text-base 
                 [&_p]:!text-sm 
                 [&_p]:md:!text-base 
-                [&_p]:lg:!text-lg 
                 [&_div>span]:!text-xs 
                 [&_div>span]:md:!text-sm 
-                [&_img]:!rounded-lg 
-                [&_img]:!shadow-md 
-                [&_a]:!no-underline 
-                [&_a]:!transition-colors 
-                [&_a]:!duration-200 
-                [&_a]:!text-sm 
-                [&_a]:md:!text-base 
-                [&_a.bg-\[\#E25439\]]:!text-white 
-                [&_a.bg-\[\#96ADD6\]]:!text-white 
-                [&_a.bg-\[\#ADD596\]]:!text-white 
-                [&_a:not(.bg-\[\#E25439\], .bg-\[\#96ADD6\], .bg-\[\#ADD596\])]:!text-gray-900 
-                [&_a:not(.bg-\[\#E25439\], .bg-\[\#96ADD6\], .bg-\[\#ADD596\])]:hover:!text-orange-600 
-                [&_span.bg-\[\#C7C2D0\]]:!bg-orange-100 
-                [&_span.bg-\[\#DAA38F\]]:!bg-orange-100"
+                [&_img]:!rounded-md 
+                [&_img]:!shadow-md"
             />
           </article>
 
