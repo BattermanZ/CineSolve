@@ -14,6 +14,8 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import Link from 'next/link';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import StarIcon from '@mui/icons-material/Star';
+import DiamondIcon from '@mui/icons-material/Diamond';
 
 interface HomeProps {
   movies: NotionMovie[];
@@ -155,15 +157,40 @@ export default function Home({ movies }: HomeProps) {
       {movies.map((movie) => (
         <ListItem key={movie.id}>
           <ListItemText
-            primary={movie.title}
-            secondary={movie.watchDate}
+            primary={
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <span>{movie.title}</span>
+                {movie.top && (
+                  <StarIcon sx={{ color: '#2196f3', width: 18, height: 18 }} />
+                )}
+                {movie.hiddenGem && (
+                  <DiamondIcon sx={{ color: '#9c27b0', width: 18, height: 18 }} />
+                )}
+              </Box>
+            }
+            secondary={
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="caption" sx={{ color: '#666' }}>
+                    {movie.watchDate ? new Date(movie.watchDate).toLocaleDateString() : 'No date'}
+                  </Typography>
+                  {movie.aurelRating && (
+                    <Typography variant="caption" sx={{ color: '#1976d2' }}>
+                      Aurel: {movie.aurelRating}
+                    </Typography>
+                  )}
+                  {movie.nadineRating && (
+                    <Typography variant="caption" sx={{ color: '#e91e63' }}>
+                      Nadine: {movie.nadineRating}
+                    </Typography>
+                  )}
+                </Box>
+              </Box>
+            }
             sx={{ 
               '& .MuiListItemText-primary': { 
                 fontWeight: 500,
                 color: '#2c3e50'
-              },
-              '& .MuiListItemText-secondary': {
-                color: '#666'
               }
             }}
           />
@@ -259,6 +286,51 @@ export default function Home({ movies }: HomeProps) {
                 >
                   Fetch Content
                 </Button>
+
+                {/* Display fetched movies in date mode */}
+                {fetchedData && fetchedData.movies && (
+                  <Paper sx={{ p: 3, mt: 2 }}>
+                    <Typography variant="h6" gutterBottom>
+                      Fetched Content ({fetchedData.movies.length} items)
+                    </Typography>
+                    
+                    {/* Cinema Movies */}
+                    {fetchedData.categories?.cinema.length ? (
+                      <Box sx={{ mb: 3 }}>
+                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
+                          🎬 Seen in Cinema ({fetchedData.categories.cinema.length})
+                        </Typography>
+                        {renderMovieList(fetchedData.categories.cinema)}
+                      </Box>
+                    ) : null}
+
+                    {/* Other Movies */}
+                    {fetchedData.categories?.movies.length ? (
+                      <Box sx={{ mb: 3 }}>
+                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
+                          Movies ({fetchedData.categories.movies.length})
+                        </Typography>
+                        {renderMovieList(fetchedData.categories.movies)}
+                      </Box>
+                    ) : null}
+
+                    {/* TV Shows */}
+                    {fetchedData.categories?.tvShows.length ? (
+                      <Box sx={{ mb: 3 }}>
+                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
+                          TV Series ({fetchedData.categories.tvShows.length})
+                        </Typography>
+                        {renderMovieList(fetchedData.categories.tvShows)}
+                      </Box>
+                    ) : null}
+
+                    {!fetchedData.movies.length && (
+                      <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                        No content found for the selected date range
+                      </Typography>
+                    )}
+                  </Paper>
+                )}
               </Box>
             ) : (
               <>
