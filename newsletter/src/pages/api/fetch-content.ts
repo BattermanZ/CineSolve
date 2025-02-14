@@ -15,12 +15,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     logger.info('Starting content fetch process');
     const { fromDate, toDate } = req.body;
     
+    // If no fromDate is provided, fetch all movies
     if (!fromDate) {
-      logger.error('Missing required data for content fetch', { fromDate });
-      return res.status(400).json({ error: 'From date is required' });
+      logger.info('No date range provided, fetching all movies');
+      const data = await getDatabaseProperties();
+      logger.info('Content fetched successfully', { 
+        totalMovies: data.movies.length,
+        cinema: data.categories?.cinema.length,
+        movies: data.categories?.movies.length,
+        tvShows: data.categories?.tvShows.length
+      });
+      return res.status(200).json(data);
     }
 
-    logger.info('Fetching content from Notion', { fromDate, toDate });
+    logger.info('Fetching content from Notion with date range', { fromDate, toDate });
     const data = await getDatabaseProperties(fromDate, toDate);
     logger.info('Content fetched successfully', { 
       totalMovies: data.movies.length,

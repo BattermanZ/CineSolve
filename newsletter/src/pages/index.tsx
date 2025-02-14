@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import Head from 'next/head';
-import { Container, Typography, Button, Box, Paper, TextField, List, ListItem, ListItemText, Divider } from '@mui/material';
+import { Container, Typography, Button, Box, Paper, TextField, List, ListItem, ListItemText, Divider, ToggleButtonGroup, ToggleButton } from '@mui/material';
 import PreviewIcon from '@mui/icons-material/Preview';
 import SendIcon from '@mui/icons-material/Send';
 import SearchIcon from '@mui/icons-material/Search';
 import RichTextEditor from '@/components/RichTextEditor';
+import MovieSelector from '@/components/MovieSelector';
 import { getDatabaseProperties } from '@/lib/notion';
 import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
 import ArchiveIcon from '@mui/icons-material/Archive';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import Link from 'next/link';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
 interface HomeProps {
   movies: NotionMovie[];
@@ -20,7 +24,10 @@ interface HomeProps {
   };
 }
 
+type SelectionMode = 'date' | 'manual';
+
 export default function Home({ movies }: HomeProps) {
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>('date');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [dateError, setDateError] = useState('');
@@ -28,6 +35,8 @@ export default function Home({ movies }: HomeProps) {
   const [loading, setLoading] = useState(false);
   const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
   const [subject, setSubject] = useState('');
+  const [selectedMovies, setSelectedMovies] = useState<NotionMovie[]>([]);
+  const [allMovies, setAllMovies] = useState<NotionMovie[]>([]);
 
   const validateDates = () => {
     if (!fromDate) {
@@ -70,18 +79,45 @@ export default function Home({ movies }: HomeProps) {
     }
   };
 
+  const handleLoadAllMovies = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/fetch-content', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch movies');
+      }
+
+      const data = await response.json();
+      setAllMovies(data.movies || []);
+    } catch (error) {
+      logger.error('Failed to fetch all movies', { error });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePreview = () => {
-    if (!fetchedData) return;
-    localStorage.setItem('previewData', JSON.stringify({
+    const data = {
       introduction,
-      movies: fetchedData.movies,
+      movies: selectionMode === 'date' ? fetchedData?.movies : selectedMovies,
       subject: `CineSolve - ${subject}`
-    }));
+    };
+    
+    localStorage.setItem('previewData', JSON.stringify(data));
     window.location.href = '/preview';
   };
 
   const handleSend = async () => {
-    if (!fetchedData) return;
+    const movies = selectionMode === 'date' ? fetchedData?.movies : selectedMovies;
+    if (!movies) return;
+    
     try {
       const response = await fetch('/api/send-newsletter', {
         method: 'POST',
@@ -90,7 +126,7 @@ export default function Home({ movies }: HomeProps) {
         },
         body: JSON.stringify({
           introduction,
-          movies: fetchedData.movies,
+          movies,
           subject: `CineSolve - ${subject}`
         }),
       });
@@ -102,6 +138,15 @@ export default function Home({ movies }: HomeProps) {
       logger.info('Newsletter sent successfully');
     } catch (error) {
       logger.error('Failed to send newsletter', { error });
+    }
+  };
+
+  const handleSelectionModeChange = (
+    event: React.MouseEvent<HTMLElement>,
+    newMode: SelectionMode | null
+  ) => {
+    if (newMode !== null) {
+      setSelectionMode(newMode);
     }
   };
 
@@ -148,136 +193,139 @@ export default function Home({ movies }: HomeProps) {
           </Link>
         </Box>
         <Paper sx={{ p: 4, mb: 4 }}>
-          <Typography 
-            variant="h2" 
-            component="h1" 
-            gutterBottom 
-            sx={{ 
-              color: '#1976d2',
-              fontWeight: 'bold',
-              mb: 3
-            }}
-          >
+          <Typography variant="h2" component="h1" gutterBottom sx={{ color: '#1976d2', fontWeight: 'bold', mb: 3 }}>
             CineSolve
           </Typography>
 
-          <Box sx={{ mb: 4, display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: 'column' }}>
-            <Box sx={{ display: 'flex', gap: 2, width: '100%', flexDirection: 'column' }}>
-              <Box sx={{ display: 'flex', gap: 2, width: '100%' }}>
-                <TextField
-                  type="date"
-                  label="From Date"
-                  value={fromDate}
-                  onChange={(e) => {
-                    setFromDate(e.target.value);
-                    setDateError('');
-                  }}
-                  InputLabelProps={{ shrink: true }}
-                  fullWidth
-                  error={!!dateError && !fromDate}
-                />
-                <TextField
-                  type="date"
-                  label="To Date (optional)"
-                  value={toDate}
-                  onChange={(e) => {
-                    setToDate(e.target.value);
-                    setDateError('');
-                  }}
-                  InputLabelProps={{ shrink: true }}
-                  fullWidth
-                  error={!!dateError && toDate && new Date(toDate) < new Date(fromDate)}
-                />
-              </Box>
-              {dateError && (
-                <Typography color="error" variant="caption" sx={{ pl: 1 }}>
-                  {dateError}
-                </Typography>
-              )}
-            </Box>
-
-            <Button
-              variant="contained"
-              startIcon={<SearchIcon />}
-              onClick={handleFetch}
-              disabled={loading || !fromDate || !!dateError}
-              sx={{ 
-                bgcolor: '#1976d2',
-                '&:hover': {
-                  bgcolor: '#1565c0',
-                }
-              }}
+          <Box sx={{ mb: 4 }}>
+            <Typography variant="h6" gutterBottom>
+              Selection Mode
+            </Typography>
+            <ToggleButtonGroup
+              value={selectionMode}
+              exclusive
+              onChange={handleSelectionModeChange}
+              aria-label="selection mode"
+              sx={{ mb: 3 }}
             >
-              Fetch Content
-            </Button>
+              <ToggleButton value="date" aria-label="date based">
+                <CalendarMonthIcon sx={{ mr: 1 }} />
+                Date Based
+              </ToggleButton>
+              <ToggleButton value="manual" aria-label="manual selection">
+                <FormatListBulletedIcon sx={{ mr: 1 }} />
+                Manual Selection
+              </ToggleButton>
+            </ToggleButtonGroup>
+
+            {selectionMode === 'date' ? (
+              <Box sx={{ display: 'flex', gap: 2, flexDirection: 'column' }}>
+                <Box sx={{ display: 'flex', gap: 2, width: '100%' }}>
+                  <TextField
+                    type="date"
+                    label="From Date"
+                    value={fromDate}
+                    onChange={(e) => {
+                      setFromDate(e.target.value);
+                      setDateError('');
+                    }}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    error={!!dateError && !fromDate}
+                  />
+                  <TextField
+                    type="date"
+                    label="To Date (optional)"
+                    value={toDate}
+                    onChange={(e) => {
+                      setToDate(e.target.value);
+                      setDateError('');
+                    }}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    error={!!dateError && toDate && new Date(toDate) < new Date(fromDate)}
+                  />
+                </Box>
+                {dateError && (
+                  <Typography color="error" variant="caption" sx={{ pl: 1 }}>
+                    {dateError}
+                  </Typography>
+                )}
+                <Button
+                  variant="contained"
+                  startIcon={<SearchIcon />}
+                  onClick={handleFetch}
+                  disabled={loading || !fromDate || !!dateError}
+                >
+                  Fetch Content
+                </Button>
+              </Box>
+            ) : (
+              <>
+                <Box sx={{ mb: 3 }}>
+                  <Button
+                    variant="contained"
+                    onClick={handleLoadAllMovies}
+                    disabled={loading}
+                    startIcon={<RefreshIcon />}
+                    sx={{ ml: 2 }}
+                  >
+                    {loading ? 'Loading...' : 'Fetch All Content'}
+                  </Button>
+                </Box>
+                {allMovies.length > 0 ? (
+                  <MovieSelector
+                    movies={allMovies}
+                    selectedMovies={selectedMovies}
+                    onSelectionChange={setSelectedMovies}
+                  />
+                ) : (
+                  <Typography color="text.secondary" textAlign="center">
+                    Click the button above to load all movies
+                  </Typography>
+                )}
+              </>
+            )}
           </Box>
 
-          {fetchedData && fetchedData.categories && (
+          {((selectionMode === 'date' && fetchedData) || (selectionMode === 'manual' && selectedMovies.length > 0)) && (
             <Box sx={{ mb: 4 }}>
-              <Box sx={{ mb: 4 }}>
-                <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
-                  Newsletter Subject
-                </Typography>
-                <TextField
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Enter newsletter subject"
-                  helperText="'CineSolve - ' will be automatically added before your subject"
-                  fullWidth
-                  sx={{ mb: 4 }}
-                />
+              <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
+                Newsletter Subject
+              </Typography>
+              <TextField
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Enter newsletter subject"
+                helperText="'CineSolve - ' will be automatically added before your subject"
+                fullWidth
+                sx={{ mb: 4 }}
+              />
 
-                <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
-                  Newsletter Introduction
-                </Typography>
-                <RichTextEditor value={introduction} onChange={setIntroduction} />
-              </Box>
+              <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
+                Newsletter Introduction
+              </Typography>
+              <RichTextEditor value={introduction} onChange={setIntroduction} />
 
-              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 4 }}>
                 <Button
                   variant="contained"
                   startIcon={<PreviewIcon />}
                   onClick={handlePreview}
-                  disabled={!fetchedData || !subject.trim()}
-                  sx={{ 
-                    bgcolor: '#1976d2',
-                    '&:hover': {
-                      bgcolor: '#1565c0',
-                    }
-                  }}
+                  disabled={!subject.trim()}
                 >
                   Preview Newsletter
                 </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<SendIcon />}
+                  onClick={handleSend}
+                  disabled={!subject.trim()}
+                  color="success"
+                >
+                  Send Newsletter
+                </Button>
               </Box>
-
-              {fetchedData.categories.cinema.length > 0 && (
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="h6" sx={{ color: '#2c3e50', mb: 1 }}>
-                    🎬 Seen in Cinema ({fetchedData.categories.cinema.length})
-                  </Typography>
-                  {renderMovieList(fetchedData.categories.cinema)}
-                  <Divider sx={{ mt: 2 }} />
-                </Box>
-              )}
-
-              {fetchedData.categories.movies.length > 0 && (
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="h6" sx={{ color: '#2c3e50', mb: 1 }}>
-                    Movies ({fetchedData.categories.movies.length})
-                  </Typography>
-                  {renderMovieList(fetchedData.categories.movies)}
-                  <Divider sx={{ mt: 2 }} />
-                </Box>
-              )}
-
-              {fetchedData.categories.tvShows.length > 0 && (
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="h6" sx={{ color: '#2c3e50', mb: 1 }}>
-                    TV Series ({fetchedData.categories.tvShows.length})
-                  </Typography>
-                  {renderMovieList(fetchedData.categories.tvShows)}
-                </Box>
-              )}
             </Box>
           )}
         </Paper>
