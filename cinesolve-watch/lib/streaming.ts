@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import { logger } from './logger';
 import { getCachedStreamingInfo, cacheStreamingInfo } from './cache';
 import { validateImdbId } from './validation';
+import { checkRateLimit, handleApiError } from './rate-limit';
 import getConfig from 'next/config';
 
 const { serverRuntimeConfig, publicRuntimeConfig } = getConfig();
@@ -118,89 +119,79 @@ const COUNTRY_NAMES: Record<string, string> = {
 
 const API_TIMEOUT = 10000; // 10 seconds timeout
 
-export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo | null> {
+export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
   try {
     // Validate IMDB ID
     if (!validateImdbId(imdbId)) {
-      logger.warn('Invalid IMDB ID format:', { imdbId });
-      return null;
+      throw new Error('Invalid IMDB ID format');
     }
 
-    logger.info(`Checking cache for IMDB ID: ${imdbId}`);
-    
     // Check cache first
     const cached = await getCachedStreamingInfo(imdbId);
     if (cached) {
-      logger.info(`Using cached data for ${cached.title} (${cached.year})`);
+      logger.info('Using cached streaming info for ' + cached.title);
       return cached;
     }
 
-    logger.info(`Fetching streaming info for IMDB ID: ${imdbId}`);
-    
-    // Create AbortController for timeout
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
+    // Check rate limit before making API request
+    await checkRateLimit();
 
-    try {
-      // Get streaming data using secure config
-      const response = await fetch(`https://${publicRuntimeConfig.movieApiHost}/shows/${imdbId}`, {
+    // Fetch from API with correct endpoint structure according to documentation
+    // The correct endpoint is /shows/{id} where id can be an IMDB ID
+    const response = await fetch(
+      `https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}?country=us&output_language=en`, 
+      {
         headers: {
-          'X-RapidAPI-Key': serverRuntimeConfig.movieApiKey,
-          'X-RapidAPI-Host': publicRuntimeConfig.movieApiHost,
+          'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
+          'X-RapidAPI-Host': process.env.MOVIE_OF_NIGHT_API_HOST || '',
         },
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        const error = `API responded with status ${response.status}`;
-        logger.error(error);
-        throw new Error(error);
       }
+    );
 
-      const data = await response.json();
-      logger.info(`Successfully fetched streaming info for ${data.title} (${data.releaseYear})`);
-      
-      const streamingInfo: StreamingInfo = {
-        imdbId,
-        title: data.title,
-        year: data.releaseYear,
-        overview: data.overview,
-        streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
-          Object.entries(services).map(([_, details]: [string, any]) => ({
-            name: details.service.name,
-            streamingType: details.type,
-            link: details.link,
-            availableCountries: [country.toLowerCase()],
-            quality: details.quality,
-            price: details.price,
-            addon: details.addon?.name,
-            serviceId: details.service.id,
-            serviceName: details.service.name,
-            serviceHomePage: details.service.homePage,
-            serviceThemeColor: details.service.themeColorCode,
-            videoLink: details.videoLink,
-            expiresSoon: details.expiresSoon,
-            imageSet: details.service.imageSet
-          }))
-        ),
-        fetchedAt: new Date().toISOString(),
-      };
-
-      // Cache the streaming info
-      await cacheStreamingInfo(imdbId, streamingInfo);
-      logger.info(`Cached streaming info for ${streamingInfo.title}`);
-
-      return streamingInfo;
-    } finally {
-      clearTimeout(timeoutId);
+    if (!response.ok) {
+      if (response.status === 404) {
+        logger.error('Movie not found in Movie of the Night API', { imdbId });
+        throw new Error('Movie not found. Please check the IMDB ID and try again.');
+      }
+      throw handleApiError({ response });
     }
+
+    const data = await response.json();
+    
+    // Transform the data into our StreamingInfo format
+    const streamingInfo: StreamingInfo = {
+      imdbId: data.imdbId || imdbId,
+      title: data.title,
+      year: data.releaseYear || data.firstAirYear,
+      overview: data.overview,
+      streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
+        Object.entries(services).map(([_, details]: [string, any]) => ({
+          name: details.service.name,
+          streamingType: details.type,
+          link: details.link,
+          availableCountries: [country.toLowerCase()],
+          quality: details.quality,
+          price: details.price,
+          addon: details.addon?.name,
+          serviceId: details.service.id,
+          serviceName: details.service.name,
+          serviceHomePage: details.service.homePage,
+          serviceThemeColor: details.service.themeColorCode,
+          videoLink: details.videoLink,
+          expiresSoon: details.expiresSoon,
+          imageSet: details.service.imageSet
+        }))
+      ),
+      fetchedAt: new Date().toISOString(),
+    };
+
+    // Cache the result
+    await cacheStreamingInfo(imdbId, streamingInfo);
+
+    return streamingInfo;
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      logger.error('API request timed out:', { imdbId });
-      return null;
-    }
-    logger.error('Failed to fetch streaming info:', { error: error instanceof Error ? error.message : String(error) });
-    return null;
+    logger.error('Failed to fetch streaming info:', { error, imdbId });
+    throw error;
   }
 }
 
