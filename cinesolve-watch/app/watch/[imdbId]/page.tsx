@@ -166,18 +166,44 @@ export default async function Page({ params }: { params: { imdbId: string } }) {
     );
   }
 
+  // Debug the posterUrl
+  console.log('Movie info:', {
+    title: info.title,
+    year: info.year,
+    posterUrl: info.posterUrl,
+    hasStreamingServices: info.streamingServices?.length > 0
+  });
+
   const { byCountry, priorityCountries, allCountries } = organizeStreamingServices(info.streamingServices || []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50">
       <div className="bg-gradient-to-b from-orange-900 to-rose-900 text-white py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div>
-            <h1 className="text-4xl font-bold mb-2">{info.title}</h1>
-            <p className="text-2xl text-orange-100 mb-4">{info.year}</p>
-            <p className="text-orange-200">
-              Find where to watch across different streaming platforms
-            </p>
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {info.posterUrl && (
+              <div className="w-48 flex-shrink-0">
+                <Image
+                  src={info.posterUrl}
+                  alt={`${info.title} poster`}
+                  width={192}
+                  height={288}
+                  className="rounded-lg shadow-lg"
+                  priority
+                  unoptimized={true}
+                />
+              </div>
+            )}
+            <div>
+              <h1 className="text-4xl font-bold mb-2">{info.title}</h1>
+              <p className="text-2xl text-orange-100 mb-4">{info.year}</p>
+              {info.overview && (
+                <p className="text-orange-200 max-w-2xl mb-4">{info.overview}</p>
+              )}
+              <p className="text-orange-200">
+                Find where to watch across different streaming platforms
+              </p>
+            </div>
           </div>
         </div>
       </div>

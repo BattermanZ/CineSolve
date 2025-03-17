@@ -68,6 +68,12 @@ const nextConfig = {
       'images.listmonk.io',
       'notion.so'
     ],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      }
+    ],
     minimumCacheTTL: 3600,
   },
   
