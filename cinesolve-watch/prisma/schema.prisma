@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,40 +7,37 @@ datasource db {
   url      = "file:./database/dev.db"
 }
 
-// Streaming info cache
 model StreamingCache {
-  id          String   @id @default(cuid())
-  imdbId      String   @unique
-  data        String   // JSON string of streaming info
-  fetchedAt   DateTime @default(now())
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  imdbId    String   @unique
+  data      String
+  fetchedAt DateTime @default(now())
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([imdbId])
   @@index([expiresAt])
 }
 
-// API Keys for authentication
 model ApiKey {
-  id          String   @id @default(cuid())
-  key         String   @unique
-  name        String   // e.g., "newsletter-app"
-  createdAt   DateTime @default(now())
-  lastUsedAt  DateTime @default(now())
-  isActive    Boolean  @default(true)
+  id         String   @id @default(cuid())
+  key        String   @unique
+  name       String
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  isActive   Boolean  @default(true)
 
   @@index([key])
 }
 
-// Newsletters archive
 model Newsletter {
-  id          String   @id @default(cuid())
-  html        String   // HTML content of the newsletter
-  title       String   // Title or subject of the newsletter
-  sentAt      DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  html      String
+  title     String
+  sentAt    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([sentAt])
 }
