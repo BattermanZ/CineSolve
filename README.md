@@ -2,6 +2,8 @@
 
 A comprehensive movie review and streaming platform that combines newsletter automation with a streaming interface.
 
+**Version**: v102.3.0
+
 ## 🌟 Features
 
 ### 📧 CineSolve Newsletter
