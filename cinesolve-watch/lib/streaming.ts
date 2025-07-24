@@ -131,50 +131,6 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
     // Check cache first
     const cached = await getCachedStreamingInfo(imdbId);
     if (cached) {
-      // Check if poster URL is missing in cached data
-      if (!cached.posterUrl) {
-        logger.info('Poster URL missing in cached data, fetching it now', { imdbId });
-        try {
-          // Check rate limit before making API request
-          await checkRateLimit();
-          
-          // Fetch only the movie data to get the poster
-          const response = await fetch(
-            `https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}?country=us&output_language=en`, 
-            {
-              headers: {
-                'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
-                'X-RapidAPI-Host': process.env.MOVIE_OF_NIGHT_API_HOST || '',
-              },
-            }
-          );
-
-          if (response.ok) {
-            const data = await response.json();
-            
-            // Extract poster and backdrop URLs based on the actual API response structure
-            if (data.imageSet) {
-              // Get the 360 vertical poster if available
-              if (data.imageSet.verticalPoster?.w360) {
-                cached.posterUrl = data.imageSet.verticalPoster.w360;
-                logger.info('Found 360 vertical poster URL', { url: cached.posterUrl });
-              }
-              
-              // Get a backdrop image if available
-              if (data.imageSet.horizontalBackdrop?.w1080) {
-                cached.backdropUrl = data.imageSet.horizontalBackdrop.w1080;
-              }
-              
-              // Update the cache with the new poster URLs
-              await cacheStreamingInfo(imdbId, cached);
-            }
-          }
-        } catch (error) {
-          // Just log the error but continue with the cached data
-          logger.error('Failed to fetch missing poster URL:', { error, imdbId });
-        }
-      }
-      
       logger.info('Using cached streaming info for ' + cached.title);
       return cached;
     }
@@ -182,10 +138,9 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
     // Check rate limit before making API request
     await checkRateLimit();
 
-    // Fetch from API with correct endpoint structure according to documentation
-    // The correct endpoint is /shows/{id} where id can be an IMDB ID
+    // Fetch from API without country parameter to get all countries
     const response = await fetch(
-      `https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}?country=us&output_language=en`, 
+      `https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}?output_language=en`,
       {
         headers: {
           'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
@@ -296,4 +251,4 @@ export function organizeStreamingServices(services: StreamingService[]) {
   };
 }
 
-export { COUNTRY_NAMES }; 
+export { COUNTRY_NAMES };
