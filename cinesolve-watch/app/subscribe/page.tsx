@@ -58,7 +58,7 @@ export default function SubscribePage() {
           <div className="w-16 h-1 bg-gradient-to-r from-orange-400 to-rose-400 rounded-full mb-6 mx-auto"></div>
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Thank you for subscribing!</h1>
           <p className="text-gray-600 mb-6">
-            Please check your inbox - we've sent you an email to confirm your subscription. 
+            Please check your inbox (and your spam folder) - we've sent you an email to confirm your subscription. 
             You'll start receiving our newsletter with movie/TV reviews and recommendations once confirmed.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -101,7 +101,7 @@ export default function SubscribePage() {
           >
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mb-2 text-gray-900">Join CineSolve</h1>
-              <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your inbox.</p>
+              <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your (spam) inbox.</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -132,7 +132,7 @@ export default function SubscribePage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-3 rounded-lg bg-white border border-orange-200 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-                  placeholder="Darth Vader"
+                  placeholder="Keyser Soze"
                 />
               </div>
 
@@ -170,9 +170,9 @@ export default function SubscribePage() {
             </form>
 
             <p className="mt-6 text-center text-sm text-gray-600">
-              By subscribing, you agree to receive movie/TV reviews and recommendations.
+              By subscribing, you agree to receive the best newsletter in the world.
               <br />
-              You can unsubscribe at any time.
+              You can unsubscribe at any time, <b>but we'll get very sad.</b>
             </p>
           </motion.div>
 
@@ -184,8 +184,8 @@ export default function SubscribePage() {
             className="bg-gradient-to-br from-orange-50 to-rose-100 backdrop-blur-lg rounded-2xl p-8 shadow-xl border border-orange-200 flex flex-col justify-center"
           >
             <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold mb-2 text-gray-900">Our previous newsletters</h2>
-              <p className="text-gray-600">No popcorn required (but highly recommended) 🍿</p>
+              <h2 className="text-2xl font-bold mb-2 text-gray-900">Check out our previous newsletters</h2>
+              <p className="text-gray-600">(before you make the mistake of subscribing)</p>
             </div>
 
             <div className="space-y-6">
@@ -196,13 +196,13 @@ export default function SubscribePage() {
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
-                    Reviews that don't just say "It was good" (we promise)
+                    Obnoxious reviews that will give you the feeling we know what we're talking about
                   </li>
                   <li className="flex items-center text-gray-700">
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
-                    Movie recommendations better than your Netflix algorithm
+                    Movie recommendations better than your Netflix algorithm (if you like exactly what we like)
                   </li>
                   <li className="flex items-center text-gray-700">
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
