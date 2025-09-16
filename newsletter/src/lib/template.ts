@@ -1,12 +1,14 @@
-const STREAMING_BASE_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
+import { NotionMovie } from '@/types/notion';
 import { convertRatingToMoons } from './utils';
 
-export function generateHtml(introduction: string, movies: any[]) {
-  const cinemaMovies = movies.filter((m: any) => m.type === 'Movie' && m.watchedInCinema);
-  const otherMovies = movies.filter((m: any) => m.type === 'Movie' && !m.watchedInCinema);
-  const seriesList = movies.filter((m: any) => m.type === 'TV Series');
+const STREAMING_BASE_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
 
-  const renderMovie = (movie: any, index: number) => {
+export function generateHtml(introduction: string, movies: NotionMovie[]) {
+  const cinemaMovies = movies.filter((movie) => movie.type === 'Movie' && movie.watchedInCinema);
+  const otherMovies = movies.filter((movie) => movie.type === 'Movie' && !movie.watchedInCinema);
+  const seriesList = movies.filter((movie) => movie.type === 'TV Series');
+
+  const renderMovie = (movie: NotionMovie, index: number) => {
     const isEven = index % 2 === 0;
     return `
     <div style="margin-bottom: 32px; border-bottom: 1px solid #e0e0e0; padding-bottom: 32px; width: 100%; display: block;">

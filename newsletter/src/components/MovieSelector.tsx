@@ -18,7 +18,6 @@ type SortOption = 'date-desc' | 'date-asc' | 'title-asc' | 'title-desc' | 'ratin
 type FilterOption = 'all' | 'top-pick' | 'hidden-gem' | 'movies' | 'tv-shows';
 
 export default function MovieSelector({ movies, selectedMovies, onSelectionChange }: MovieSelectorProps) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
   const [filter, setFilter] = useState<FilterOption>('all');
 
@@ -78,7 +77,6 @@ export default function MovieSelector({ movies, selectedMovies, onSelectionChang
     if (!selectedMovies.find(m => m.id === movie.id)) {
       onSelectionChange([...selectedMovies, movie]);
     }
-    setSearchQuery('');
   };
 
   const handleMovieRemove = (movieId: string) => {

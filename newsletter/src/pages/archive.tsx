@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GetServerSideProps } from 'next';
 import Head from 'next/head';
-import { fetchNewsletters, deleteNewsletter } from '@/lib/archive';
+import { fetchNewsletters } from '@/lib/archive';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 import Link from 'next/link';

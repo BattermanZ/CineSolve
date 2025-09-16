@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import Head from 'next/head';
-import { Container, Typography, Button, Box, Paper, TextField, List, ListItem, ListItemText, Divider, ToggleButtonGroup, ToggleButton } from '@mui/material';
+import { Container, Typography, Button, Box, Paper, TextField, List, ListItem, ListItemText, ToggleButtonGroup, ToggleButton } from '@mui/material';
 import PreviewIcon from '@mui/icons-material/Preview';
 import SendIcon from '@mui/icons-material/Send';
 import SearchIcon from '@mui/icons-material/Search';
 import RichTextEditor from '@/components/RichTextEditor';
 import MovieSelector from '@/components/MovieSelector';
-import { getDatabaseProperties } from '@/lib/notion';
 import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
 import ArchiveIcon from '@mui/icons-material/Archive';
@@ -38,7 +37,7 @@ export default function Home({ movies }: HomeProps) {
   const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
   const [subject, setSubject] = useState('');
   const [selectedMovies, setSelectedMovies] = useState<NotionMovie[]>([]);
-  const [allMovies, setAllMovies] = useState<NotionMovie[]>([]);
+  const [allMovies, setAllMovies] = useState<NotionMovie[]>(movies);
 
   const validateDates = () => {
     if (!fromDate) {

@@ -3,13 +3,11 @@ import { logger } from '@/lib/logger';
 import { generateHtml, prependOnlineBanner } from '@/lib/template';
 import { sendNewsletter } from '@/lib/listmonk';
 import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
+import { NotionMovie } from '@/types/notion';
 
 interface NotionData {
   introduction?: string;
-  movies: Array<{
-    title: string;
-    [key: string]: any;
-  }>;
+  movies: NotionMovie[];
   subject?: string;
 }
 

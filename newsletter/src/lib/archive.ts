@@ -129,7 +129,7 @@ export async function deleteNewsletter(id: string): Promise<void> {
     let responseData;
     try {
       responseData = JSON.parse(responseText);
-    } catch (e) {
+    } catch {
       responseData = { error: responseText };
     }
 

@@ -1,7 +1,6 @@
 import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
-import { NotionMovie } from '@/types/notion';
 import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
 
 // Create a function to get a fresh Notion client instance
@@ -27,11 +26,7 @@ interface NotionRichText {
   href: null | string;
 }
 
-interface NotionProperty {
-  id: string;
-  type: string;
-  [key: string]: any;
-}
+type NotionProperty = PageObjectResponse['properties'][string];
 
 interface NotionMultiSelectOption {
   id: string;
@@ -79,12 +74,14 @@ function getImageUrl(property: NotionProperty): string | null {
   return file.type === 'external' ? file.external.url : file.file.url;
 }
 
+type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
+
 export async function getDatabaseProperties(fromDate?: string, toDate?: string) {
   try {
     const notion = getNotionClient();
     logger.info('Starting to fetch database entries...', { fromDate, toDate });
 
-    let allResults: any[] = [];
+    let allResults: NotionPageWithUrl[] = [];
     let hasMore = true;
     let startCursor: string | undefined = undefined;
 
@@ -140,7 +137,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
           logger.error('Failed to fetch page info', { pageId: page.id, error });
           return page;
         }
-      }));
+      })) as NotionPageWithUrl[];
 
       allResults = [...allResults, ...pagesWithUrls];
       logger.info(`Fetched batch of ${pageResults.length} entries...`);
@@ -152,7 +149,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
     logger.info(`Processing ${allResults.length} total entries...`);
 
     const extractedData = allResults
-      .map((page: PageObjectResponse & { publicUrl: string | null }) => {
+      .map((page) => {
         const props = page.properties;
         const data = {
           id: page.id,

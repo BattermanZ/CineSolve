@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { CircularProgress, Box, Button, Snackbar, Alert } from '@mui/material';
-import { NotionMovie } from '@/types/notion';
 import { logger } from '@/lib/logger';
 
 export default function Preview() {

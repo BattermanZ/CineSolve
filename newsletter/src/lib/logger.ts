@@ -1,5 +1,5 @@
 export const logger = {
-  info: (message: string, data?: any) => {
+  info: (message: string, data?: unknown) => {
     console.log(JSON.stringify({
       timestamp: new Date().toISOString(),
       level: 'INFO',
@@ -7,7 +7,7 @@ export const logger = {
       data: data || undefined
     }));
   },
-  error: (message: string, data?: any) => {
+  error: (message: string, data?: unknown) => {
     console.error(JSON.stringify({
       timestamp: new Date().toISOString(),
       level: 'ERROR',
@@ -15,7 +15,7 @@ export const logger = {
       data: data || undefined
     }));
   },
-  warn: (message: string, data?: any) => {
+  warn: (message: string, data?: unknown) => {
     console.log(JSON.stringify({
       timestamp: new Date().toISOString(),
       level: 'WARN',
