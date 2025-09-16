@@ -1,15 +1,24 @@
-import { Redis } from '@upstash/redis';
+import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { logger } from './logger';
 
-const redis = Redis.fromEnv();
 const CSRF_TOKEN_LENGTH = 32;
-const TOKEN_EXPIRY = 3600; // 1 hour
+const TOKEN_EXPIRY = 3600 * 1000; // 1 hour in milliseconds
+
+interface StoredToken {
+  value: string;
+  expiresAt: number;
+}
+
+const tokenStore = new Map<string, StoredToken>();
 
 export async function generateToken(sessionId: string): Promise<string> {
   try {
     const token = crypto.randomBytes(CSRF_TOKEN_LENGTH).toString('hex');
-    await redis.set(`csrf:${sessionId}`, token, { ex: TOKEN_EXPIRY });
+    tokenStore.set(sessionId, {
+      value: token,
+      expiresAt: Date.now() + TOKEN_EXPIRY
+    });
     return token;
   } catch (error) {
     logger.error('Failed to generate CSRF token:', { error });
@@ -19,25 +28,58 @@ export async function generateToken(sessionId: string): Promise<string> {
 
 export async function validateToken(sessionId: string, token: string): Promise<boolean> {
   try {
-    const storedToken = await redis.get(`csrf:${token}`);
+    const storedToken = tokenStore.get(sessionId);
     if (!storedToken) {
       return false;
     }
-    
-    // Use timing-safe comparison
+
+    if (Date.now() > storedToken.expiresAt) {
+      tokenStore.delete(sessionId);
+      return false;
+    }
+
     const isValid = crypto.timingSafeEqual(
       Buffer.from(token),
-      Buffer.from(storedToken.toString())
+      Buffer.from(storedToken.value)
     );
-    
+
     if (isValid) {
-      // Delete the token after successful validation (one-time use)
-      await redis.del(`csrf:${token}`);
+      tokenStore.delete(sessionId);
     }
-    
+
     return isValid;
   } catch (error) {
     logger.error('Failed to validate CSRF token:', { error });
     return false;
   }
+}
+
+type CsrfHandler = (req: NextRequest, res: NextResponse) => Promise<NextResponse> | NextResponse;
+
+export function withCsrf(handler: CsrfHandler) {
+  return async (req: NextRequest, res: NextResponse) => {
+    if (['GET', 'HEAD'].includes(req.method || '')) {
+      return handler(req, res);
+    }
+
+    const token = req.headers.get('x-csrf-token');
+    const sessionId = req.cookies.get('session_id')?.value;
+
+    if (!token || !sessionId) {
+      return NextResponse.json(
+        { error: 'CSRF token missing' },
+        { status: 403 }
+      );
+    }
+
+    const isValid = await validateToken(sessionId, token);
+    if (!isValid) {
+      return NextResponse.json(
+        { error: 'Invalid CSRF token' },
+        { status: 403 }
+      );
+    }
+
+    return handler(req, res);
+  };
 }

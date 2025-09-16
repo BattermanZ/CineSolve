@@ -107,7 +107,7 @@ function formatDate(dateString: string) {
 export default async function NewslettersPage({
   searchParams,
 }: {
-  searchParams: { page?: string }
+  searchParams: Promise<{ page?: string }>
 }) {
   try {
     const { page: pageParam } = await searchParams;

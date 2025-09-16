@@ -2,28 +2,11 @@ import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
 import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
+import type { QueryDatabaseParameters } from '@notionhq/client/build/src/api-endpoints';
 
 // Create a function to get a fresh Notion client instance
 function getNotionClient() {
   return new Client({ auth: CONFIG.NOTION.API_KEY });
-}
-
-interface NotionRichText {
-  type: 'text';
-  text: {
-    content: string;
-    link: null | { url: string };
-  };
-  annotations: {
-    bold: boolean;
-    italic: boolean;
-    strikethrough: boolean;
-    underline: boolean;
-    code: boolean;
-    color: string;
-  };
-  plain_text: string;
-  href: null | string;
 }
 
 type NotionProperty = PageObjectResponse['properties'][string];
@@ -42,14 +25,14 @@ function getRichTextContent(property: NotionProperty): string | null {
   if (property?.type !== 'rich_text' || !property.rich_text?.length) {
     return null;
   }
-  return property.rich_text.map((text: NotionRichText) => text.plain_text).join('');
+  return property.rich_text.map((text) => text.plain_text).join('');
 }
 
 function getTitleContent(property: NotionProperty): string | null {
   if (property?.type !== 'title' || !property.title?.length) {
     return null;
   }
-  return property.title.map((text: NotionRichText) => text.plain_text).join('');
+  return property.title.map((text) => text.plain_text).join('');
 }
 
 function getSelectContent(property: NotionProperty): string | null {
@@ -71,7 +54,13 @@ function getImageUrl(property: NotionProperty): string | null {
     return null;
   }
   const file = property.files[0];
-  return file.type === 'external' ? file.external.url : file.file.url;
+  if ('external' in file && file.external) {
+    return file.external.url;
+  }
+  if ('file' in file && file.file) {
+    return file.file.url;
+  }
+  return null;
 }
 
 type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
@@ -86,31 +75,37 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
     let startCursor: string | undefined = undefined;
 
     // Build date filter conditions
-    const dateFilter = {
-      and: [
-        {
-          property: 'Watch date',
-          date: {
-            is_not_empty: true
-          }
-        },
-        ...(fromDate ? [{
-          property: 'Watch date',
-          date: {
-            on_or_after: fromDate
-          }
-        }] : []),
-        ...(toDate ? [{
-          property: 'Watch date',
-          date: {
-            on_or_before: toDate
-          }
-        }] : [])
-      ]
-    };
+    const dateFilters: Array<{ property: string; date: Record<string, unknown> }> = [
+      {
+        property: 'Watch date',
+        date: {
+          is_not_empty: true
+        }
+      }
+    ];
+
+    if (fromDate) {
+      dateFilters.push({
+        property: 'Watch date',
+        date: {
+          on_or_after: fromDate
+        }
+      });
+    }
+
+    if (toDate) {
+      dateFilters.push({
+        property: 'Watch date',
+        date: {
+          on_or_before: toDate
+        }
+      });
+    }
+
+    const filterPayload = { and: dateFilters } as unknown as QueryDatabaseParameters['filter'];
 
     while (hasMore) {
-      const response = await notion.databases.query({
+      const queryArgs: Parameters<typeof notion.databases.query>[0] = {
         database_id: CONFIG.NOTION.DATABASE_ID,
         start_cursor: startCursor,
         page_size: 100,
@@ -120,8 +115,10 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
             direction: 'descending'
           }
         ],
-        filter: dateFilter
-      });
+        filter: filterPayload
+      };
+
+      const response = await notion.databases.query(queryArgs);
 
       const pageResults = response.results;
       
@@ -153,7 +150,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
         const props = page.properties;
         const data = {
           id: page.id,
-          url: page.publicUrl,
+          url: page.publicUrl ?? null,
           title: getTitleContent(props['Name']),
           director: getRichTextContent(props['Director']),
           engName: getRichTextContent(props['Eng Name']),
@@ -168,7 +165,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
           year: getRichTextContent(props['Year']),
           createdTime: page.created_time,
           lastEdited: page.last_edited_time,
-          watchDate: props['Watch date']?.type === 'date' ? props['Watch date'].date?.start : null,
+          watchDate: props['Watch date']?.type === 'date' ? props['Watch date'].date?.start ?? null : null,
           watchedInCinema: props['Watched in the cinema']?.type === 'checkbox' ? 
             props['Watched in the cinema'].checkbox : false,
           nadineRating: getSelectContent(props["Nadine's rating"]),

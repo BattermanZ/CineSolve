@@ -12,6 +12,7 @@ export interface NotionMovie {
   trailer: string | null;
   imageUrl: string | null;
   type: string | null;
+  year: string | null;
   createdTime: string;
   lastEdited: string;
   watchDate: string | null;

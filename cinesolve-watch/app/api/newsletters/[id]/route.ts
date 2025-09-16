@@ -22,10 +22,9 @@ export async function OPTIONS() {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
-  // Properly await the params object
-  const { id } = await params;
+  const { id } = await context.params;
 
   try {
     const newsletter = await prisma.newsletter.findUnique({
@@ -51,10 +50,9 @@ export async function GET(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
-  // Properly await the params object
-  const { id } = await params;
+  const { id } = await context.params;
 
   // Log incoming request details
   logger.info('Delete newsletter request received', { 

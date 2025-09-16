@@ -15,6 +15,20 @@ function logEvent(severity: 'info' | 'warn' | 'error', message: string, data?: a
   console.log(JSON.stringify(logData));
 }
 
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    return forwarded.split(',')[0]?.trim() || 'unknown';
+  }
+
+  const realIp = request.headers.get('x-real-ip');
+  if (realIp) {
+    return realIp;
+  }
+
+  return 'unknown';
+}
+
 export async function middleware(request: NextRequest) {
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
@@ -22,7 +36,7 @@ export async function middleware(request: NextRequest) {
     if (contentLength > MAX_BODY_SIZE) {
       logEvent('warn', 'Request entity too large', {
         path: request.nextUrl.pathname,
-        ip: request.ip,
+        ip: getClientIp(request),
         contentLength,
         maxSize: MAX_BODY_SIZE
       });
@@ -33,7 +47,7 @@ export async function middleware(request: NextRequest) {
   // Apply rate limiting to API routes
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
-      const ip = request.ip ?? request.headers.get('x-forwarded-for') ?? 'unknown';
+      const ip = getClientIp(request);
       const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${request.nextUrl.pathname}`);
       
       if (!success) {
@@ -125,7 +139,7 @@ export async function middleware(request: NextRequest) {
     if (suspiciousPatterns.some(pattern => pattern.test(path))) {
       logEvent('warn', 'Suspicious request detected', {
         path,
-        ip: request.ip,
+        ip: getClientIp(request),
         userAgent: request.headers.get('user-agent')
       });
     }

@@ -6,7 +6,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const email = formData.get('email');
     const name = formData.get('name');
-    const ip = request.ip || request.headers.get('x-forwarded-for') || 'unknown';
+    const ip = request.headers.get('x-forwarded-for') || 'unknown';
 
     logger.info('Processing subscription request:', {
       hasEmail: !!email,

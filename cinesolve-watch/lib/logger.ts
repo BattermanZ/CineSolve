@@ -7,12 +7,17 @@ interface LogMessage {
 
 class Logger {
   private formatMessage(level: string, message: string, data?: unknown): LogMessage {
-    return {
+    const logMessage: LogMessage = {
       level,
       message,
-      timestamp: new Date().toISOString(),
-      ...(data && { data })
+      timestamp: new Date().toISOString()
     };
+
+    if (typeof data !== 'undefined') {
+      logMessage.data = data;
+    }
+
+    return logMessage;
   }
 
   private log(level: string, message: string, data?: unknown) {

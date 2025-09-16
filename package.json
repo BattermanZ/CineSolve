@@ -1,6 +1,6 @@
 {
   "name": "cinesolve",
-  "version": "102.3.0",
+  "version": "103.0.0",
   "description": "CineSolve - Newsletter and Streaming Info System",
   "scripts": {
     "dev": "concurrently \"cd newsletter && npm run dev\" \"cd cinesolve-watch && npm run dev\"",

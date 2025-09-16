@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { logger } from '@/lib/logger';
 
-export async function generateMetadata({ params }: { params: { id: string } }) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     if (!id) {
@@ -92,7 +92,7 @@ function transformMovieLayout(html: string): string {
   return result;
 }
 
-export default async function NewsletterPage({ params }: { params: { id: string } }) {
+export default async function NewsletterPage({ params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     if (!id) {
@@ -134,7 +134,7 @@ export default async function NewsletterPage({ params }: { params: { id: string 
               dangerouslySetInnerHTML={{ __html: transformedHtml }}
               style={{
                 WebkitTextSizeAdjust: '100%',
-                msTextSizeAdjust: '100%'
+                textSizeAdjust: '100%'
               }}
               className="[&_.content]:!p-8 
                 [&_.content]:!md:p-12 

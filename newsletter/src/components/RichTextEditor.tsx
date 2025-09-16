@@ -75,7 +75,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
 
     const currentHtml = editor.getHTML();
     if (currentHtml !== value) {
-      editor.commands.setContent(value || '', false, { preserveWhitespace: true });
+      editor.commands.setContent(value || '');
     }
   }, [editor, value]);
 

@@ -106,9 +106,9 @@ function LastUpdated({ date }: { date: string }) {
 }
 
 export async function generateMetadata(
-  { params }: { params: { imdbId: string } }
+  { params }: { params: Promise<{ imdbId: string }> }
 ): Promise<Metadata> {
-  const resolvedParams = await Promise.resolve(params);
+  const resolvedParams = await params;
   const imdbId = resolvedParams.imdbId;
   
   if (!imdbId || !validateImdbId(imdbId)) {
@@ -132,8 +132,8 @@ export async function generateMetadata(
   };
 }
 
-export default async function Page({ params }: { params: { imdbId: string } }) {
-  const resolvedParams = await Promise.resolve(params);
+export default async function Page({ params }: { params: Promise<{ imdbId: string }> }) {
+  const resolvedParams = await params;
   const imdbId = resolvedParams.imdbId;
   
   if (!imdbId || !validateImdbId(imdbId)) {

@@ -1,10 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { cleanupExpiredCache } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { validateApiKey } from '@/lib/auth';
 
 // This route should be called by a CRON job
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   // Validate API key
   const authError = await validateApiKey(request);
   if (authError) return authError;

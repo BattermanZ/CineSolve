@@ -269,7 +269,7 @@ export default function Home({ movies }: HomeProps) {
                     }}
                     InputLabelProps={{ shrink: true }}
                     fullWidth
-                    error={!!dateError && toDate && new Date(toDate) < new Date(fromDate)}
+                  error={Boolean(dateError) && Boolean(toDate) && new Date(toDate) < new Date(fromDate)}
                   />
                 </Box>
                 {dateError && (

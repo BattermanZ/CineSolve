@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { logger } from './logger';
-import { DOMParser } from '@xmldom/xmldom';
 
 // IMDB ID format: tt followed by 7-8 digits
 export const imdbIdSchema = z.string().regex(/^tt\d{7,8}$/, {
@@ -22,7 +21,7 @@ export const newsletterSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   html: z.string()
     .min(1, 'HTML content is required')
-    .transform((html) => validateAndSanitizeHtml(html)),
+    .transform((html) => validateHtml(html)),
   sentAt: z.string().datetime('Invalid date format'),
 });
 
@@ -47,25 +46,15 @@ const ALLOWED_PROTOCOLS = new Set([
   'http:', 'https:', 'mailto:', 'tel:'
 ]);
 
-function validateAndSanitizeHtml(html: string): string {
+function validateHtml(html: string): string {
   try {
-    const parser = new DOMParser({
-      errorHandler: {
-        warning: (msg) => logger.warn('HTML parsing warning:', { msg }),
-        error: (msg) => logger.error('HTML parsing error:', { msg }),
-        fatalError: (msg) => {
-          logger.error('Fatal HTML parsing error:', { msg });
-          throw new Error('Invalid HTML structure');
-        }
-      }
-    });
+    const dom = new DOMParser().parseFromString(html, 'text/html');
 
-    const doc = parser.parseFromString(html, 'text/html');
-    
-    // Validate structure
-    validateNode(doc.documentElement);
+    if (!dom || !dom.documentElement) {
+      throw new Error('Invalid HTML structure');
+    }
 
-    // If we got here, the HTML is valid
+    validateNode(dom.documentElement);
     return html;
   } catch (error) {
     logger.error('HTML validation failed:', { error });
@@ -78,13 +67,11 @@ function validateNode(node: Node) {
     const element = node as Element;
     const tagName = element.tagName.toLowerCase();
 
-    // Check if tag is allowed
     if (!ALLOWED_TAGS.has(tagName)) {
       logger.warn('Disallowed HTML tag found:', { tag: tagName });
       throw new Error(`Disallowed HTML tag: ${tagName}`);
     }
 
-    // Check attributes
     for (let i = 0; i < element.attributes.length; i++) {
       const attr = element.attributes[i];
       if (!ALLOWED_ATTRIBUTES.has(attr.name.toLowerCase())) {
@@ -92,7 +79,6 @@ function validateNode(node: Node) {
         throw new Error(`Disallowed attribute: ${attr.name} on ${tagName}`);
       }
 
-      // Special validation for href/src attributes
       if (attr.name === 'href' || attr.name === 'src') {
         const url = attr.value.toLowerCase();
         const protocol = url.split(':')[0] + ':';
@@ -104,8 +90,7 @@ function validateNode(node: Node) {
     }
   }
 
-  // Recursively validate child nodes
   for (let i = 0; i < node.childNodes.length; i++) {
     validateNode(node.childNodes[i]);
   }
-} 
+}

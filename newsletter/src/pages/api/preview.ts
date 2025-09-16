@@ -11,7 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     logger.info('Generating newsletter preview');
     const data = await generateNewsletterData();
-    const html = generateHtml(data);
+    const html = generateHtml('', data.movies);
     
     // Set content type to HTML and return the preview
     res.setHeader('Content-Type', 'text/html');
