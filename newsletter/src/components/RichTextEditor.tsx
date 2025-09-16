@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Heading from '@tiptap/extension-heading';
@@ -51,7 +54,19 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
         class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none',
       },
     },
+    immediatelyRender: false,
   });
+
+  useEffect(() => {
+    if (!editor) {
+      return;
+    }
+
+    const currentHtml = editor.getHTML();
+    if (currentHtml !== value) {
+      editor.commands.setContent(value || '', false, { preserveWhitespace: true });
+    }
+  }, [editor, value]);
 
   if (!editor) {
     return null;
