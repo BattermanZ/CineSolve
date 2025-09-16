@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Heading from '@tiptap/extension-heading';
 import Paragraph from '@tiptap/extension-paragraph';
 import HardBreak from '@tiptap/extension-hard-break';
+import Link from '@tiptap/extension-link';
 import { Paper, Box, IconButton, Divider, Tooltip, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import FormatBoldIcon from '@mui/icons-material/FormatBold';
 import FormatItalicIcon from '@mui/icons-material/FormatItalic';
@@ -17,6 +18,8 @@ import RedoIcon from '@mui/icons-material/Redo';
 import LooksOneIcon from '@mui/icons-material/LooksOne';
 import LooksTwoIcon from '@mui/icons-material/LooksTwo';
 import SubjectIcon from '@mui/icons-material/Subject';
+import LinkIcon from '@mui/icons-material/Link';
+import LinkOffIcon from '@mui/icons-material/LinkOff';
 
 interface RichTextEditorProps {
   value: string;
@@ -44,6 +47,14 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
           class: 'my-hard-break',
         },
       }),
+      Link.configure({
+        openOnClick: false,
+        autolink: true,
+        HTMLAttributes: {
+          rel: 'noreferrer noopener',
+          target: '_blank'
+        }
+      })
     ],
     content: value,
     onUpdate: ({ editor }) => {
@@ -108,6 +119,26 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
     } else {
       editor.chain().focus().toggleHeading({ level: parseInt(level) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
     }
+  };
+
+  const setLink = () => {
+    const previousUrl = editor.getAttributes('link').href;
+    const url = window.prompt('Enter URL', previousUrl || '');
+
+    if (url === null) {
+      return;
+    }
+
+    if (url.trim() === '') {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      return;
+    }
+
+    editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
+  };
+
+  const unsetLink = () => {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run();
   };
 
   return (
@@ -198,6 +229,23 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
           title="Quote"
         >
           <FormatQuoteIcon />
+        </MenuButton>
+
+        <Divider orientation="vertical" flexItem />
+
+        <MenuButton
+          onClick={setLink}
+          isActive={editor.isActive('link')}
+          title="Add Link"
+        >
+          <LinkIcon />
+        </MenuButton>
+
+        <MenuButton
+          onClick={unsetLink}
+          title="Remove Link"
+        >
+          <LinkOffIcon />
         </MenuButton>
 
         <Divider orientation="vertical" flexItem />
