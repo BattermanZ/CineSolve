@@ -77,9 +77,9 @@ function extractPreview(html: string): string {
 
     // Format the preview text
     const allMovies = Object.entries(sections)
-      .filter(([section, movies]) => movies.length > 0)
-      .map(([section, movies]) => {
-        const sectionName = section.replace('🎬', '').trim();
+      .filter(([, movies]) => movies.length > 0)
+      .map(([sectionTitle, movies]) => {
+        const sectionName = sectionTitle.replace('🎬', '').trim();
         if (movies.length === 1) {
           return `${movies[0]} (${sectionName})`;
         }
@@ -91,7 +91,7 @@ function extractPreview(html: string): string {
     }
 
     return `Reviews: ${allMovies.join(' • ')}`;
-  } catch (error) {
+  } catch {
     return 'Movie reviews and recommendations';
   }
 }
@@ -150,7 +150,7 @@ export default async function NewslettersPage({
             </div>
           ) : (
             <div className="space-y-8">
-              {newsletters.map((newsletter, index) => (
+              {newsletters.map((newsletter) => (
                 <Link 
                   key={newsletter.id}
                   href={`/newsletters/${newsletter.id}`}

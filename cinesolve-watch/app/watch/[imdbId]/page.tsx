@@ -2,8 +2,10 @@ import { getStreamingInfo, organizeStreamingServices, COUNTRY_NAMES } from '@/li
 import { validateImdbId } from '@/lib/validation';
 import { Metadata } from 'next';
 import Image from 'next/image';
-import { cache } from 'react';
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
+
+import { cache } from 'react';
 
 // Cache the streaming info fetch using React's cache
 const getStreamingInfoCached = cache(async (imdbId: string) => {
@@ -116,7 +118,7 @@ export async function generateMetadata(
     };
   }
 
-  const info = await getStreamingInfo(imdbId);
+  const info = await getStreamingInfoCached(imdbId);
   if (!info) {
     return {
       title: 'Movie Not Found',
@@ -138,7 +140,7 @@ export default async function Page({ params }: { params: { imdbId: string } }) {
     notFound();
   }
 
-  const info = await getStreamingInfo(imdbId);
+  const info = await getStreamingInfoCached(imdbId);
   
   if (!info) {
     return (
@@ -148,19 +150,19 @@ export default async function Page({ params }: { params: { imdbId: string } }) {
             Streaming Information Not Found
           </h1>
           <p className="text-gray-600 mb-6">
-            We couldn't find streaming information for this title. This could be because:
+            We couldn&apos;t find streaming information for this title. This could be because:
           </p>
           <ul className="text-gray-600 text-left list-disc list-inside mb-6">
             <li>The movie or TV show is not available for streaming</li>
             <li>The IMDb ID is incorrect</li>
             <li>There was an error fetching the data</li>
           </ul>
-          <a 
+          <Link 
             href="/"
             className="inline-flex items-center text-orange-600 hover:text-orange-700 transition-colors"
           >
             ← Return to Home
-          </a>
+          </Link>
         </div>
       </div>
     );

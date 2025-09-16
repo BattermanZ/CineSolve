@@ -2,11 +2,11 @@ interface LogMessage {
   level: string;
   message: string;
   timestamp: string;
-  data?: any;
+  data?: unknown;
 }
 
 class Logger {
-  private formatMessage(level: string, message: string, data?: any): LogMessage {
+  private formatMessage(level: string, message: string, data?: unknown): LogMessage {
     return {
       level,
       message,
@@ -15,7 +15,7 @@ class Logger {
     };
   }
 
-  private log(level: string, message: string, data?: any) {
+  private log(level: string, message: string, data?: unknown) {
     const logMessage = this.formatMessage(level, message, data);
     // Always log to stdout/stderr for Docker
     if (level === 'error') {
@@ -25,15 +25,15 @@ class Logger {
     }
   }
 
-  info(message: string, data?: any) {
+  info(message: string, data?: unknown) {
     this.log('INFO', message, data);
   }
 
-  warn(message: string, data?: any) {
+  warn(message: string, data?: unknown) {
     this.log('WARN', message, data);
   }
 
-  error(message: string, data?: any) {
+  error(message: string, data?: unknown) {
     this.log('ERROR', message, data);
   }
 }

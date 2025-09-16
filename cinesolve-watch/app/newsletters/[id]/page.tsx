@@ -39,14 +39,6 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
   }
 }
 
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  return `${day}/${month}/${year}`;
-}
-
 function removeShareSection(html: string): string {
   const sharePattern = '<div style="margin-top: 60px; text-align: center;">';
   const endIndex = html.lastIndexOf(sharePattern);

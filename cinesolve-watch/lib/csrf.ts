@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
 import crypto from 'crypto';
 import { logger } from './logger';
@@ -42,32 +41,3 @@ export async function validateToken(sessionId: string, token: string): Promise<b
     return false;
   }
 }
-
-export function withCsrf(handler: Function) {
-  return async (req: NextRequest, res: NextResponse) => {
-    // Skip CSRF check for GET and HEAD requests
-    if (['GET', 'HEAD'].includes(req.method || '')) {
-      return handler(req, res);
-    }
-
-    const token = req.headers.get('x-csrf-token');
-    const sessionId = req.cookies.get('session_id')?.value;
-
-    if (!token || !sessionId) {
-      return NextResponse.json(
-        { error: 'CSRF token missing' },
-        { status: 403 }
-      );
-    }
-
-    const isValid = await validateToken(sessionId, token);
-    if (!isValid) {
-      return NextResponse.json(
-        { error: 'Invalid CSRF token' },
-        { status: 403 }
-      );
-    }
-
-    return handler(req, res);
-  };
-} 

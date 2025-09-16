@@ -42,17 +42,41 @@ export async function checkRateLimit(): Promise<boolean> {
   return true;
 }
 
-export function handleApiError(error: any): never {
-  const status = error.response?.status;
-  const message = error.response?.data?.message || error.message;
+interface ApiErrorResponse {
+  status?: number;
+  data?: unknown;
+  headers?: Record<string, unknown>;
+}
+
+interface ApiError {
+  response?: ApiErrorResponse;
+  message?: string;
+  imdbId?: string;
+}
+
+function extractMessage(error: ApiError): string {
   const data = error.response?.data;
+  if (data && typeof data === 'object' && 'message' in data) {
+    const msg = (data as { message?: string }).message;
+    if (msg) {
+      return msg;
+    }
+  }
+  return error.message ?? 'Unknown error';
+}
+
+export function handleApiError(error: unknown): never {
+  const apiError = (error ?? {}) as ApiError;
+  const status = apiError.response?.status;
+  const message = extractMessage(apiError);
+  const data = apiError.response?.data;
 
   switch (status) {
     case 429:
       logger.error('Rate limit exceeded for Movie of the Night API', {
         error: message,
         status,
-        headers: error.response?.headers,
+        headers: apiError.response?.headers,
         data,
       });
       throw new Error('Rate limit exceeded. Please try again in a few minutes.');
@@ -78,7 +102,7 @@ export function handleApiError(error: any): never {
         error: message,
         status,
         data,
-        imdbId: error.imdbId,
+        imdbId: apiError.imdbId,
       });
       throw new Error('Movie not found. Please check the IMDB ID and try again.');
     
@@ -87,8 +111,8 @@ export function handleApiError(error: any): never {
         error: message,
         status,
         data,
-        imdbId: error.imdbId,
+        imdbId: apiError.imdbId,
       });
       throw new Error('Failed to fetch streaming information. Please try again later.');
   }
-} 
+}

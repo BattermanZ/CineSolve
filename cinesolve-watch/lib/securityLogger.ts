@@ -21,7 +21,7 @@ const securityLogger = winston.createLogger({
 export function logSecurityEvent(
   eventType: string,
   severity: 'info' | 'warn' | 'error',
-  details: Record<string, any>
+  details: Record<string, unknown>
 ) {
   const logData = {
     eventType,

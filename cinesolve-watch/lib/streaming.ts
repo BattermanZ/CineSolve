@@ -4,18 +4,38 @@ import { logger } from './logger';
 import { getCachedStreamingInfo, cacheStreamingInfo } from './cache';
 import { validateImdbId } from './validation';
 import { checkRateLimit, handleApiError } from './rate-limit';
-import getConfig from 'next/config';
-
-const { serverRuntimeConfig, publicRuntimeConfig } = getConfig();
 
 // Load environment variables from root .env file
 dotenv.config({ path: path.join(process.cwd(), '..', '.env') });
 
-interface Price {
-  amount: string;
-  currency: string;
-  formatted: string;
+interface RawStreamingOption {
+  service: {
+    id: string;
+    name: string;
+    homePage: string;
+    themeColorCode?: string;
+    imageSet?: {
+      lightThemeImage: string;
+      darkThemeImage: string;
+      whiteImage: string;
+    };
+  };
+  type: string;
+  link: string;
+  quality?: string;
+  price?: {
+    amount: string;
+    currency: string;
+    formatted: string;
+  };
+  addon?: {
+    name: string;
+  };
+  videoLink?: string;
+  expiresSoon?: boolean;
 }
+
+type RawStreamingOptions = Record<string, Record<string, RawStreamingOption>>;
 
 interface StreamingService {
   name: string;
@@ -42,7 +62,7 @@ interface StreamingService {
   };
 }
 
-interface StreamingInfo {
+export interface StreamingInfo {
   imdbId: string;
   title: string;
   year: number;
@@ -119,8 +139,6 @@ const COUNTRY_NAMES: Record<string, string> = {
   'vn': 'Vietnam'
 };
 
-const API_TIMEOUT = 10000; // 10 seconds timeout
-
 export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
   try {
     // Validate IMDB ID
@@ -129,7 +147,7 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
     }
 
     // Check cache first
-    const cached = await getCachedStreamingInfo(imdbId);
+    const cached = await getCachedStreamingInfo<StreamingInfo>(imdbId);
     if (cached) {
       logger.info('Using cached streaming info for ' + cached.title);
       return cached;
@@ -177,13 +195,15 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
     }
     
     // Transform the data into our StreamingInfo format
+    const streamingOptions = (data.streamingOptions as RawStreamingOptions | undefined) ?? {};
+
     const streamingInfo: StreamingInfo = {
       imdbId: data.imdbId || imdbId,
       title: data.title,
       year: data.releaseYear || data.firstAirYear,
       overview: data.overview,
-      streamingServices: Object.entries(data.streamingOptions || {}).flatMap(([country, services]: [string, any]) => 
-        Object.entries(services).map(([_, details]: [string, any]) => ({
+      streamingServices: Object.entries(streamingOptions).flatMap(([country, services]) =>
+        Object.values(services).map((details) => ({
           name: details.service.name,
           streamingType: details.type,
           link: details.link,

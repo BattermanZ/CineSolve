@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
-const isDevelopment = process.env.NODE_ENV === 'development';
-
 export default function SubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [email, setEmail] = useState('');
@@ -58,8 +56,8 @@ export default function SubscribePage() {
           <div className="w-16 h-1 bg-gradient-to-r from-orange-400 to-rose-400 rounded-full mb-6 mx-auto"></div>
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Thank you for subscribing!</h1>
           <p className="text-gray-600 mb-6">
-            Please check your inbox (and your spam folder) - we've sent you an email to confirm your subscription. 
-            You'll start receiving our newsletter with movie/TV reviews and recommendations once confirmed.
+            Please check your inbox (and your spam folder) - we&apos;ve sent you an email to confirm your subscription. 
+            You&apos;ll start receiving our newsletter with movie/TV reviews and recommendations once confirmed.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
@@ -172,7 +170,7 @@ export default function SubscribePage() {
             <p className="mt-6 text-center text-sm text-gray-600">
               By subscribing, you agree to receive the best newsletter in the world.
               <br />
-              You can unsubscribe at any time, <b>but we'll get very sad.</b>
+              You can unsubscribe at any time, <b>but we&apos;ll get very sad.</b>
             </p>
           </motion.div>
 
@@ -196,7 +194,7 @@ export default function SubscribePage() {
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
-                    Obnoxious reviews that will give you the feeling we know what we're talking about
+                    Obnoxious reviews that will give you the feeling we know what we&apos;re talking about
                   </li>
                   <li className="flex items-center text-gray-700">
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -208,13 +206,13 @@ export default function SubscribePage() {
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
-                    Streaming links so you can stop asking "Where can I watch this?"
+                    Streaming links so you can stop asking &quot;Where can I watch this?&quot;
                   </li>
                   <li className="flex items-center text-gray-700">
                     <svg className="h-5 w-5 mr-3 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
-                    Zero spoilers (we're not that kind of villain)
+                    Zero spoilers (we&apos;re not that kind of villain)
                   </li>
                 </ul>
               </div>

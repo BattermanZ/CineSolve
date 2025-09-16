@@ -33,31 +33,3 @@ export function validateApiKey(req: NextRequest): NextResponse | null {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
-
-export function withAuth(handler: Function) {
-  return async (req: NextRequest, res: NextResponse) => {
-    // Only allow specific HTTP methods
-    if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) {
-      res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
-      return res.status(405).json({ error: 'Method not allowed' });
-    }
-
-    // Validate API key
-    const validationResult = validateApiKey(req);
-    if (validationResult) {
-      return validationResult;
-    }
-
-    // Add security headers
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-
-    try {
-      return await handler(req, res);
-    } catch (error) {
-      logger.error('API handler error:', { error });
-      return res.status(500).json({ error: 'Internal server error' });
-    }
-  };
-} 

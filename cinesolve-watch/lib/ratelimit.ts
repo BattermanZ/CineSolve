@@ -1,5 +1,3 @@
-import { logger } from './logger';
-
 // Store for rate limiting data
 const store = new Map<string, { count: number; resetAt: number }>();
 

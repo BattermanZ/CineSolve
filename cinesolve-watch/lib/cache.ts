@@ -3,7 +3,7 @@ import { logger } from './logger';
 
 const CACHE_DURATION_DAYS = 30;
 
-export async function getCachedStreamingInfo(imdbId: string) {
+export async function getCachedStreamingInfo<T>(imdbId: string): Promise<T | null> {
   try {
     const cached = await prisma.streamingCache.findUnique({
       where: { imdbId },
@@ -22,14 +22,14 @@ export async function getCachedStreamingInfo(imdbId: string) {
       return null;
     }
 
-    return JSON.parse(cached.data);
+    return JSON.parse(cached.data) as T;
   } catch (error) {
     logger.error('Failed to get cached streaming info:', { error, imdbId });
     return null;
   }
 }
 
-export async function cacheStreamingInfo(imdbId: string, data: any) {
+export async function cacheStreamingInfo<T>(imdbId: string, data: T) {
   try {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + CACHE_DURATION_DAYS);

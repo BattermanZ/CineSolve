@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import './globals.css';
+import { Italiana } from 'next/font/google';
+
+const italiana = Italiana({
+  weight: '400',
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-italiana'
+});
 
 export const metadata: Metadata = {
   title: 'CineSolve',
@@ -20,24 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <head>
-        {/* Add Google Fonts */}
-        <link
-          rel="preconnect"
-          href="https://fonts.googleapis.com"
-          crossOrigin=""
-        />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin=""
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Italiana&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={italiana.variable}>
       <body 
         className="bg-white font-sans m-0 p-0"
         suppressHydrationWarning={true}
