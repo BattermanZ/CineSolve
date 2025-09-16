@@ -32,8 +32,15 @@ export async function POST(request: NextRequest) {
       data: validationResult.data,
     });
 
+    const baseUrl = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || process.env.CINESOLVE_WATCH_URL || '';
+    const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    const canonicalUrl = `${normalizedBaseUrl}/newsletters/${newsletter.id}`;
+
     logger.info('Newsletter created successfully', { id: newsletter.id });
-    return NextResponse.json(newsletter);
+    return NextResponse.json({
+      ...newsletter,
+      canonicalUrl
+    });
   } catch (error) {
     logger.error('Failed to create newsletter:', { error });
     return NextResponse.json(

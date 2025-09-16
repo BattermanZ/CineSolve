@@ -317,4 +317,37 @@ export function generateHtml(introduction: string, movies: any[]) {
       </body>
     </html>
   `;
-} 
+}
+
+export function prependOnlineBanner(html: string, canonicalUrl?: string) {
+  if (!html.includes('<body')) {
+    return html;
+  }
+
+  if (html.includes('data-online-banner="true"')) {
+    return html;
+  }
+
+  const bannerContent = canonicalUrl
+    ? `<a href="${canonicalUrl}" style="color: #c2542d; text-decoration: none; font-weight: 600;">View this newsletter online</a>`
+    : '<span style="color: #444444;">View this newsletter online (link will be included when sent)</span>';
+
+  const banner = `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #F6EFE9; border-bottom: 1px solid #E0D5CC;" data-online-banner="true">
+          <tr>
+            <td align="center" style="padding: 12px 16px; font-size: 14px; color: #444444; font-family: Helvetica, Arial, sans-serif;">
+              ${bannerContent}
+            </td>
+          </tr>
+        </table>
+  `;
+
+  const bodyIndex = html.indexOf('<body');
+  const bodyTagEnd = html.indexOf('>', bodyIndex);
+
+  if (bodyIndex === -1 || bodyTagEnd === -1) {
+    return html;
+  }
+
+  return `${html.slice(0, bodyTagEnd + 1)}${banner}${html.slice(bodyTagEnd + 1)}`;
+}

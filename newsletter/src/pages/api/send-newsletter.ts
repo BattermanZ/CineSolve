@@ -1,8 +1,8 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { logger } from '@/lib/logger';
-import { generateHtml } from '@/lib/template';
+import { generateHtml, prependOnlineBanner } from '@/lib/template';
 import { sendNewsletter } from '@/lib/listmonk';
-import { archiveNewsletter } from '@/lib/archive';
+import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
 
 interface NotionData {
   introduction?: string;
@@ -39,25 +39,43 @@ export default async function handler(
     // Check if this is a preview request
     if (req.headers['preview-only'] === 'true') {
       logger.info('Preview requested, returning HTML content');
-      return res.json({ html: htmlContent, subject });
+      return res.json({ html: prependOnlineBanner(htmlContent), subject });
     }
 
-    // Send newsletter
-    logger.info('Sending newsletter');
-    const campaignId = await sendNewsletter(subject, htmlContent);
-    logger.info('Newsletter sent successfully');
-
-    // Archive newsletter
+    // Archive newsletter first to obtain the canonical URL
     logger.info('Archiving newsletter');
-    await archiveNewsletter(htmlContent, subject);
-    logger.info('Newsletter archived successfully');
+    const { id: newsletterId, canonicalUrl } = await archiveNewsletter(htmlContent, subject);
+    logger.info('Newsletter archived successfully', { newsletterId, canonicalUrl });
 
-    return res.status(200).json({ 
-      success: true, 
-      message: `Newsletter sent successfully! Campaign ID: ${campaignId}` 
-    });
+    const emailHtml = prependOnlineBanner(htmlContent, canonicalUrl);
+
+    try {
+      logger.info('Sending newsletter');
+      const campaignId = await sendNewsletter(subject, emailHtml);
+      logger.info('Newsletter sent successfully', { newsletterId, canonicalUrl });
+
+      return res.status(200).json({ 
+        success: true, 
+        message: `Newsletter sent successfully! Campaign ID: ${campaignId}`,
+        canonicalUrl,
+        campaignId
+      });
+    } catch (error) {
+      logger.error('Failed to send newsletter', { error, newsletterId });
+
+      if (newsletterId) {
+        try {
+          await deleteNewsletter(newsletterId);
+          logger.info('Rolled back archived newsletter after send failure', { newsletterId });
+        } catch (cleanupError) {
+          logger.error('Failed to rollback archived newsletter', { newsletterId, cleanupError });
+        }
+      }
+
+      throw error;
+    }
   } catch (error) {
     logger.error('Error handling newsletter request:', { error });
     return res.status(500).json({ error: 'Failed to process newsletter' });
   }
-} 
+}

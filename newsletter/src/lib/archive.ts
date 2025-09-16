@@ -20,6 +20,7 @@ interface Newsletter {
   html: string;
   sentAt: string;
   createdAt: string;
+  canonicalUrl?: string;
 }
 
 export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
@@ -53,7 +54,8 @@ export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newslet
   };
 }
 
-export async function archiveNewsletter(html: string, title: string) {
+export async function archiveNewsletter(html: string, title: string): Promise<{ id: string; canonicalUrl?: string }>
+{
   try {
     logger.info('Archiving newsletter', { title });
 
@@ -88,9 +90,9 @@ export async function archiveNewsletter(html: string, title: string) {
       throw new Error(`Failed to archive newsletter: ${error}`);
     }
 
-    const data = await response.json();
+    const data: Newsletter = await response.json();
     logger.info('Newsletter archived successfully', { id: data.id, title });
-    return data.id;
+    return { id: data.id, canonicalUrl: data.canonicalUrl };
   } catch (error) {
     logger.error('Error archiving newsletter', {
       error: error instanceof Error ? error.message : error,
