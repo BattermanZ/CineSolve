@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { CalendarIcon, EnvelopeIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Newsletter Archive - CineSolve',
   description: 'Archive of movie and TV show reviews newsletters'
