@@ -3,7 +3,7 @@ module.exports = {
     {
       name: 'newsletter',
       cwd: '/app/newsletter',
-      script: 'server.js',
+      script: '.next/standalone/server.js',
       env: {
         NODE_ENV: 'production',
         PORT: 2355,
@@ -16,7 +16,7 @@ module.exports = {
     {
       name: 'cinesolve-watch',
       cwd: '/app/cinesolve-watch',
-      script: 'server.js',
+      script: '.next/standalone/server.js',
       env: {
         NODE_ENV: 'production',
         PORT: 2356,
