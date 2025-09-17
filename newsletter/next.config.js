@@ -11,6 +11,7 @@ const nextConfig = {
     ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
   },
   output: 'standalone',
+  outputFileTracingRoot: __dirname,
   env: {
     NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
     NEXT_PUBLIC_NEWSLETTER_API_KEY: process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY,

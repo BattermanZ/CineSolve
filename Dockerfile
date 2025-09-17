@@ -44,11 +44,15 @@ RUN apk add --no-cache sqlite openssl && \
 # Copy built newsletter assets
 COPY --from=newsletter-builder /app/newsletter/.next/standalone ./newsletter/.next/standalone
 COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
+COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/standalone/.next/static
+COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/standalone/newsletter/.next/static
 COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
 
 # Copy built cinesolve-watch assets
 COPY --from=watch-builder /app/cinesolve-watch/.next/standalone ./cinesolve-watch/.next/standalone
 COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/static
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/standalone/.next/static
+COPY --from=watch-builder /app/cinesolve-watch/.next/static ./cinesolve-watch/.next/standalone/cinesolve-watch/.next/static
 COPY --from=watch-builder /app/cinesolve-watch/public ./cinesolve-watch/public
 COPY --from=watch-builder /app/cinesolve-watch/package.json ./cinesolve-watch/
 COPY --from=watch-builder /app/cinesolve-watch/prisma ./cinesolve-watch/prisma

@@ -10,6 +10,7 @@ const nextConfig = {
     ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
   },
   output: 'standalone',
+  outputFileTracingRoot: __dirname,
   reactStrictMode: true,
   poweredByHeader: false,
   
