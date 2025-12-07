@@ -17,7 +17,7 @@ import StarIcon from '@mui/icons-material/Star';
 import DiamondIcon from '@mui/icons-material/Diamond';
 
 interface HomeProps {
-  movies: NotionMovie[];
+  movies?: NotionMovie[];
   categories?: {
     cinema: NotionMovie[];
     movies: NotionMovie[];
@@ -28,6 +28,7 @@ interface HomeProps {
 type SelectionMode = 'date' | 'manual';
 
 export default function Home({ movies }: HomeProps) {
+  const initialMovies = movies ?? [];
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('date');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -37,7 +38,7 @@ export default function Home({ movies }: HomeProps) {
   const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
   const [subject, setSubject] = useState('');
   const [selectedMovies, setSelectedMovies] = useState<NotionMovie[]>([]);
-  const [allMovies, setAllMovies] = useState<NotionMovie[]>(movies);
+  const [allMovies, setAllMovies] = useState<NotionMovie[]>(initialMovies);
 
   const validateDates = () => {
     if (!fromDate) {
