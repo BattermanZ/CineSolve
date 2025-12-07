@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { prisma } from '@/lib/db';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -92,114 +92,119 @@ function transformMovieLayout(html: string): string {
   return result;
 }
 
-export default async function NewsletterPage({ params }: { params: Promise<{ id: string }> }) {
-  try {
-    const { id } = await params;
-    if (!id) {
-      notFound();
-    }
+function NewsletterErrorFallback() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
+      <div className="max-w-md mx-auto px-4 py-8 text-center">
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8">
+          <div className="w-16 h-1 bg-red-200 mx-auto mb-6 rounded-full"></div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            Unable to Load Newsletter
+          </h1>
+          <p className="text-gray-600 mb-6">
+            We encountered an error while loading this newsletter. Please try again later.
+          </p>
+          <Link 
+            href="/newsletters"
+            className="inline-flex items-center px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors group"
+          >
+            <ArrowLeftIcon className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-1" />
+            Back to Newsletters
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-    const newsletter = await prisma.newsletter.findUnique({
+export default async function NewsletterPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!id) {
+    notFound();
+  }
+
+  let newsletter;
+  try {
+    newsletter = await prisma.newsletter.findUnique({
       where: { id }
     });
-
-    if (!newsletter) {
-      notFound();
-    }
-
-    // Transform the HTML layout before removing share section
-    let transformedHtml = newsletter.html ? transformMovieLayout(newsletter.html) : '';
-    transformedHtml = removeShareSection(transformedHtml);
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 py-12">
-        <div className="max-w-6xl mx-auto px-4">
-          <nav className="mb-12">
-            <Link 
-              href="/newsletters" 
-              className="inline-flex items-center px-4 py-2 rounded-lg bg-white/80 backdrop-blur-sm border border-orange-100 text-orange-600 hover:text-orange-700 hover:bg-white/90 transition-all duration-200 shadow-sm hover:shadow group"
-            >
-              <ArrowLeftIcon className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-1" />
-              Back to Newsletters
-            </Link>
-          </nav>
-
-          <header className="mb-8 text-center">
-
-            <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
-          </header>
-
-          <article className="max-w-[900px] mx-auto bg-white rounded-2xl shadow-xl border border-orange-100">
-            <div 
-              dangerouslySetInnerHTML={{ __html: transformedHtml }}
-              style={{
-                WebkitTextSizeAdjust: '100%',
-                textSizeAdjust: '100%'
-              }}
-              className="[&_.content]:!p-8 
-                [&_.content]:!md:p-12 
-                [&_.content>div>p]:whitespace-pre-line 
-                [&_.content>div>p]:!my-4 
-                [&_h2]:!text-3xl
-                [&_h2]:md:!text-4xl
-                [&_h2]:!font-normal
-                [&_h3]:!text-xl 
-                [&_h3]:md:!text-2xl 
-                [&_h3]:!font-bold 
-                [&_h3_span]:!text-base 
-                [&_h3_span]:md:!text-lg 
-                [&_h3_span]:!text-gray-600 
-                [&_h3+div]:!text-sm 
-                [&_h3+div]:md:!text-base 
-                [&_p]:!text-sm 
-                [&_p]:md:!text-base 
-                [&_div>span]:!text-xs 
-                [&_div>span]:md:!text-sm 
-                [&_img]:!rounded-md 
-                [&_img]:!shadow-md
-                [&_h1+h2]:!text-lg
-                [&_h1+h2]:!font-light"
-            />
-          </article>
-
-          <footer className="mt-12 text-center">
-            <div className="w-24 h-px bg-gradient-to-r from-transparent via-orange-200 to-transparent mx-auto mb-6"></div>
-            <p className="text-sm text-gray-600">
-              Subscribe to our newsletter to receive weekly movie reviews and recommendations.
-            </p>
-            <Link
-              href="/subscribe"
-              className="inline-flex items-center mt-4 px-6 py-3 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors duration-200 shadow-sm hover:shadow"
-            >
-              Subscribe Now
-            </Link>
-          </footer>
-        </div>
-      </div>
-    );
   } catch (error) {
     logger.error('Error in NewsletterPage:', { error: error instanceof Error ? error.message : String(error) });
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
-        <div className="max-w-md mx-auto px-4 py-8 text-center">
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8">
-            <div className="w-16 h-1 bg-red-200 mx-auto mb-6 rounded-full"></div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">
-              Unable to Load Newsletter
-            </h1>
-            <p className="text-gray-600 mb-6">
-              We encountered an error while loading this newsletter. Please try again later.
-            </p>
-            <Link 
-              href="/newsletters"
-              className="inline-flex items-center px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors group"
-            >
-              <ArrowLeftIcon className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-1" />
-              Back to Newsletters
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <NewsletterErrorFallback />;
   }
-} 
+
+  if (!newsletter) {
+    notFound();
+  }
+
+  // Transform the HTML layout before removing share section
+  let transformedHtml = newsletter.html ? transformMovieLayout(newsletter.html) : '';
+  transformedHtml = removeShareSection(transformedHtml);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 py-12">
+      <div className="max-w-6xl mx-auto px-4">
+        <nav className="mb-12">
+          <Link 
+            href="/newsletters" 
+            className="inline-flex items-center px-4 py-2 rounded-lg bg-white/80 backdrop-blur-sm border border-orange-100 text-orange-600 hover:text-orange-700 hover:bg-white/90 transition-all duration-200 shadow-sm hover:shadow group"
+          >
+            <ArrowLeftIcon className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-1" />
+            Back to Newsletters
+          </Link>
+        </nav>
+
+        <header className="mb-8 text-center">
+
+          <h1 className="text-4xl font-bold text-gray-900 mb-4 font-serif">{newsletter.title.replace('CineSolve - ', '')}</h1>
+        </header>
+
+        <article className="max-w-[900px] mx-auto bg-white rounded-2xl shadow-xl border border-orange-100">
+          <div 
+            dangerouslySetInnerHTML={{ __html: transformedHtml }}
+            style={{
+              WebkitTextSizeAdjust: '100%',
+              textSizeAdjust: '100%'
+            }}
+            className="[&_.content]:!p-8 
+              [&_.content]:!md:p-12 
+              [&_.content>div>p]:whitespace-pre-line 
+              [&_.content>div>p]:!my-4 
+              [&_h2]:!text-3xl
+              [&_h2]:md:!text-4xl
+              [&_h2]:!font-normal
+              [&_h3]:!text-xl 
+              [&_h3]:md:!text-2xl 
+              [&_h3]:!font-bold 
+              [&_h3_span]:!text-base 
+              [&_h3_span]:md:!text-lg 
+              [&_h3_span]:!text-gray-600 
+              [&_h3+div]:!text-sm 
+              [&_h3+div]:md:!text-base 
+              [&_p]:!text-sm 
+              [&_p]:md:!text-base 
+              [&_div>span]:!text-xs 
+              [&_div>span]:md:!text-sm 
+              [&_img]:!rounded-md 
+              [&_img]:!shadow-md
+              [&_h1+h2]:!text-lg
+              [&_h1+h2]:!font-light"
+          />
+        </article>
+
+        <footer className="mt-12 text-center">
+          <div className="w-24 h-px bg-gradient-to-r from-transparent via-orange-200 to-transparent mx-auto mb-6"></div>
+          <p className="text-sm text-gray-600">
+            Subscribe to our newsletter to receive weekly movie reviews and recommendations.
+          </p>
+          <Link
+            href="/subscribe"
+            className="inline-flex items-center mt-4 px-6 py-3 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors duration-200 shadow-sm hover:shadow"
+          >
+            Subscribe Now
+          </Link>
+        </footer>
+      </div>
+    </div>
+  );
+}

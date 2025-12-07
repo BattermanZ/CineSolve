@@ -2,6 +2,9 @@
   "name": "cinesolve",
   "version": "103.0.0",
   "description": "CineSolve - Newsletter and Streaming Info System",
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "dev": "concurrently \"cd newsletter && npm run dev\" \"cd cinesolve-watch && npm run dev\"",
     "install-deps": "concurrently \"cd newsletter && npm install\" \"cd cinesolve-watch && npm install\"",

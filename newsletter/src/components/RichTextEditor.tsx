@@ -26,6 +26,35 @@ interface RichTextEditorProps {
   onChange: (value: string) => void;
 }
 
+type MenuButtonProps = {
+  onClick: () => void;
+  isActive?: boolean;
+  title: string;
+  children: React.ReactNode;
+};
+
+function MenuButton({ onClick, isActive = false, title, children }: MenuButtonProps) {
+  return (
+    <Tooltip title={title}>
+      <IconButton
+        onClick={(e) => {
+          e.preventDefault();
+          onClick();
+        }}
+        onMouseDown={(e) => e.preventDefault()}
+        sx={{
+          color: isActive ? 'primary.main' : 'text.secondary',
+          '&:hover': {
+            backgroundColor: 'action.hover',
+          },
+        }}
+      >
+        {children}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 export default function RichTextEditor({ value, onChange }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -82,36 +111,6 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
   if (!editor) {
     return null;
   }
-
-  const MenuButton = ({ 
-    onClick, 
-    isActive = false, 
-    title, 
-    children 
-  }: { 
-    onClick: () => void; 
-    isActive?: boolean; 
-    title: string; 
-    children: React.ReactNode;
-  }) => (
-    <Tooltip title={title}>
-      <IconButton 
-        onClick={(e) => {
-          e.preventDefault();
-          onClick();
-        }}
-        onMouseDown={(e) => e.preventDefault()}
-        sx={{ 
-          color: isActive ? 'primary.main' : 'text.secondary',
-          '&:hover': {
-            backgroundColor: 'action.hover',
-          }
-        }}
-      >
-        {children}
-      </IconButton>
-    </Tooltip>
-  );
 
   const toggleHeading = (level: string) => {
     if (level === 'p') {

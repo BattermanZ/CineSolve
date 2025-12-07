@@ -6,9 +6,6 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: process.env.NEXT_SKIP_TYPE_CHECK === '1',
   },
-  eslint: {
-    ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
-  },
   output: 'standalone',
   outputFileTracingRoot: __dirname,
   reactStrictMode: true,
@@ -64,11 +61,6 @@ const nextConfig = {
   
   // Configure images
   images: {
-    domains: [
-      'streaming-availability.p.rapidapi.com',
-      'images.listmonk.io',
-      'notion.so'
-    ],
     remotePatterns: [
       {
         protocol: 'https',
@@ -76,18 +68,6 @@ const nextConfig = {
       }
     ],
     minimumCacheTTL: 3600,
-  },
-  
-  // Public runtime config (safe to expose)
-  publicRuntimeConfig: {
-    movieApiHost: process.env.MOVIE_OF_NIGHT_API_HOST,
-  },
-  
-  // Server-only runtime config (not exposed to browser)
-  serverRuntimeConfig: {
-    movieApiKey: process.env.MOVIE_OF_NIGHT_API_KEY,
-    newsletterApiKey: process.env.NEWSLETTER_API_KEY,
-    setupToken: process.env.SETUP_TOKEN
   }
 };
 

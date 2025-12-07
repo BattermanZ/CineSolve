@@ -1,15 +1,6 @@
 import type { Metadata } from 'next';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import './globals.css';
-import { Italiana } from 'next/font/google';
-
-const italiana = Italiana({
-  weight: '400',
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-italiana'
-});
-
 export const metadata: Metadata = {
   title: 'CineSolve',
   description: 'Find where to watch your favorite movies and TV shows',
@@ -28,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={italiana.variable}>
+    <html lang="en">
       <body 
         className="bg-white font-sans m-0 p-0"
         suppressHydrationWarning={true}

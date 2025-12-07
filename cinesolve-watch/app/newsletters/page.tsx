@@ -106,123 +106,130 @@ function formatDate(dateString: string) {
   return `${day}/${month}/${year}`;
 }
 
+function NewslettersErrorFallback() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
+      <div className="max-w-md mx-auto px-4 py-8 text-center">
+        <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8">
+          <EnvelopeIcon className="h-12 w-12 mx-auto text-red-300 mb-4" />
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            Unable to Load Newsletters
+          </h1>
+          <p className="text-gray-600 mb-6">
+            We encountered an error while loading the newsletters. Please try again later.
+          </p>
+          <Link 
+            href="/"
+            className="inline-flex items-center px-6 py-3 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
+          >
+            Return to Home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default async function NewslettersPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string }>
 }) {
+  const { page: pageParam } = await searchParams;
+  const page = parseInt(pageParam || '1');
+  
+  if (isNaN(page)) {
+    redirect('/newsletters');
+  }
+
+  let newslettersResult;
   try {
-    const { page: pageParam } = await searchParams;
-    const page = parseInt(pageParam || '1');
-    
-    if (isNaN(page)) {
-      redirect('/newsletters');
-    }
-
-    const { newsletters, pagination } = await getNewsletters(page);
-
-    if (page > pagination.pages && pagination.total > 0) {
-      notFound();
-    }
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50">
-        {/* Hero Section */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-orange-600 to-rose-600 text-white">
-          <div className="absolute inset-0 bg-black/10"></div>
-          <div className="absolute inset-0 bg-[url('/newsletter-pattern.svg')] opacity-10"></div>
-          <div className="relative max-w-4xl mx-auto px-4 py-16 sm:py-24">
-            <h1 className="text-4xl sm:text-5xl font-bold mb-6 font-serif">Newsletter Archive</h1>
-            <p className="text-lg sm:text-xl text-orange-50 max-w-2xl">
-              Dive into our collection of movie reviews, recommendations, and cinematic insights. 
-              Each newsletter is crafted to bring you the best of cinema.
-            </p>
-          </div>
-        </div>
-
-        {/* Newsletter List */}
-        <div className="max-w-4xl mx-auto px-4 py-12">
-          {newsletters.length === 0 ? (
-            <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 text-center">
-              <EnvelopeIcon className="h-12 w-12 mx-auto text-orange-300 mb-4" />
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">No Newsletters Yet</h2>
-              <p className="text-gray-600">
-                Stay tuned! Our first newsletter will be coming soon.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-8">
-              {newsletters.map((newsletter) => (
-                <Link 
-                  key={newsletter.id}
-                  href={`/newsletters/${newsletter.id}`}
-                  className="group block"
-                >
-                  <article className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-6 sm:p-8 transition-all duration-300 hover:shadow-2xl hover:bg-white/90 hover:-translate-y-1">
-                    <div className="flex items-center text-sm text-gray-600 mb-4">
-                      <CalendarIcon className="h-4 w-4 mr-2" />
-                      <time dateTime={newsletter.sentAt.toISOString()}>
-                        {formatDate(newsletter.sentAt.toISOString())}
-                      </time>
-                    </div>
-                    
-                    <h2 className="text-2xl font-bold text-gray-900 mb-3 font-serif group-hover:text-orange-600 transition-colors">
-                      {newsletter.title.replace('CineSolve - ', '')}
-                    </h2>
-                    
-                    <div className="flex items-center text-orange-600 font-medium group-hover:text-orange-700">
-                      Read Newsletter
-                      <ArrowRightIcon className="h-4 w-4 ml-2 transition-transform group-hover:translate-x-1" />
-                    </div>
-                  </article>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {/* Pagination */}
-          {pagination.pages > 1 && (
-            <div className="mt-12 flex justify-center gap-2">
-              {Array.from({ length: pagination.pages }, (_, i) => i + 1).map((pageNum) => (
-                <Link
-                  key={pageNum}
-                  href={`/newsletters?page=${pageNum}`}
-                  className={`px-4 py-2 rounded-lg transition-all duration-200 ${
-                    pageNum === pagination.current
-                      ? 'bg-orange-600 text-white shadow-lg scale-105'
-                      : 'bg-white/80 backdrop-blur-lg text-gray-700 hover:bg-orange-50 border border-orange-100 hover:scale-105'
-                  }`}
-                >
-                  {pageNum}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
+    newslettersResult = await getNewsletters(page);
   } catch (error) {
     logger.error('Error in NewslettersPage:', { error: error instanceof Error ? error.message : String(error) });
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50 flex items-center justify-center">
-        <div className="max-w-md mx-auto px-4 py-8 text-center">
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8">
-            <EnvelopeIcon className="h-12 w-12 mx-auto text-red-300 mb-4" />
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">
-              Unable to Load Newsletters
-            </h1>
-            <p className="text-gray-600 mb-6">
-              We encountered an error while loading the newsletters. Please try again later.
-            </p>
-            <Link 
-              href="/"
-              className="inline-flex items-center px-6 py-3 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
-            >
-              Return to Home
-            </Link>
-          </div>
+    return <NewslettersErrorFallback />;
+  }
+
+  const { newsletters, pagination } = newslettersResult;
+
+  if (page > pagination.pages && pagination.total > 0) {
+    notFound();
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-rose-50">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-orange-600 to-rose-600 text-white">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 bg-[url('/newsletter-pattern.svg')] opacity-10"></div>
+        <div className="relative max-w-4xl mx-auto px-4 py-16 sm:py-24">
+          <h1 className="text-4xl sm:text-5xl font-bold mb-6 font-serif">Newsletter Archive</h1>
+          <p className="text-lg sm:text-xl text-orange-50 max-w-2xl">
+            Dive into our collection of movie reviews, recommendations, and cinematic insights. 
+            Each newsletter is crafted to bring you the best of cinema.
+          </p>
         </div>
       </div>
-    );
-  }
-} 
+
+      {/* Newsletter List */}
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        {newsletters.length === 0 ? (
+          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-8 text-center">
+            <EnvelopeIcon className="h-12 w-12 mx-auto text-orange-300 mb-4" />
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">No Newsletters Yet</h2>
+            <p className="text-gray-600">
+              Stay tuned! Our first newsletter will be coming soon.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {newsletters.map((newsletter) => (
+              <Link 
+                key={newsletter.id}
+                href={`/newsletters/${newsletter.id}`}
+                className="group block"
+              >
+                <article className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-orange-100 p-6 sm:p-8 transition-all duration-300 hover:shadow-2xl hover:bg-white/90 hover:-translate-y-1">
+                  <div className="flex items-center text-sm text-gray-600 mb-4">
+                    <CalendarIcon className="h-4 w-4 mr-2" />
+                    <time dateTime={newsletter.sentAt.toISOString()}>
+                      {formatDate(newsletter.sentAt.toISOString())}
+                    </time>
+                  </div>
+                  
+                  <h2 className="text-2xl font-bold text-gray-900 mb-3 font-serif group-hover:text-orange-600 transition-colors">
+                    {newsletter.title.replace('CineSolve - ', '')}
+                  </h2>
+                  
+                  <div className="flex items-center text-orange-600 font-medium group-hover:text-orange-700">
+                    Read Newsletter
+                    <ArrowRightIcon className="h-4 w-4 ml-2 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </article>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {pagination.pages > 1 && (
+          <div className="mt-12 flex justify-center gap-2">
+            {Array.from({ length: pagination.pages }, (_, i) => i + 1).map((pageNum) => (
+              <Link
+                key={pageNum}
+                href={`/newsletters?page=${pageNum}`}
+                className={`px-4 py-2 rounded-lg transition-all duration-200 ${
+                  pageNum === pagination.current
+                    ? 'bg-orange-600 text-white shadow-lg scale-105'
+                    : 'bg-white/80 backdrop-blur-lg text-gray-700 hover:bg-orange-50 border border-orange-100 hover:scale-105'
+                }`}
+              >
+                {pageNum}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
