@@ -1,13 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Heading from '@tiptap/extension-heading';
 import Paragraph from '@tiptap/extension-paragraph';
 import HardBreak from '@tiptap/extension-hard-break';
 import Link from '@tiptap/extension-link';
-import { Paper, Box, IconButton, Divider, Tooltip, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import Placeholder from '@tiptap/extension-placeholder';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  Paper,
+  TextField,
+  Tooltip,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@mui/material';
 import FormatBoldIcon from '@mui/icons-material/FormatBold';
 import FormatItalicIcon from '@mui/icons-material/FormatItalic';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
@@ -56,6 +71,15 @@ function MenuButton({ onClick, isActive = false, title, children }: MenuButtonPr
 }
 
 export default function RichTextEditor({ value, onChange }: RichTextEditorProps) {
+  const lastEmittedHtmlRef = useRef<string>('');
+  const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+
+  const placeholderText = useMemo(
+    () => 'Write a short intro. Keep it punchy. Add links if you want.',
+    []
+  );
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -83,15 +107,20 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
           rel: 'noreferrer noopener',
           target: '_blank'
         }
-      })
+      }),
+      Placeholder.configure({
+        placeholder: placeholderText,
+      }),
     ],
     content: value,
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
+      const html = editor.getHTML();
+      lastEmittedHtmlRef.current = html;
+      onChange(html);
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none',
+        class: 'prose prose-sm sm:prose lg:prose-lg focus:outline-none',
       },
     },
     immediatelyRender: false,
@@ -103,8 +132,12 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
     }
 
     const currentHtml = editor.getHTML();
-    if (currentHtml !== value) {
-      editor.commands.setContent(value || '');
+    if (editor.view.hasFocus()) {
+      return;
+    }
+
+    if (value !== currentHtml && value !== lastEmittedHtmlRef.current) {
+      editor.commands.setContent(value || '', false);
     }
   }, [editor, value]);
 
@@ -112,36 +145,44 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
     return null;
   }
 
-  const toggleHeading = (level: string) => {
-    if (level === 'p') {
+  const toggleHeading = (level: string | null) => {
+    const normalized = level ?? 'p';
+
+    if (normalized === 'p') {
       editor.chain().focus().setParagraph().run();
     } else {
-      editor.chain().focus().toggleHeading({ level: parseInt(level) as 1 | 2 | 3 | 4 | 5 | 6 }).run();
+      editor
+        .chain()
+        .focus()
+        .toggleHeading({ level: parseInt(normalized, 10) as 1 | 2 | 3 | 4 | 5 | 6 })
+        .run();
     }
   };
 
-  const setLink = () => {
-    const previousUrl = editor.getAttributes('link').href;
-    const url = window.prompt('Enter URL', previousUrl || '');
-
-    if (url === null) {
-      return;
-    }
-
-    if (url.trim() === '') {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
-      return;
-    }
-
-    editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
+  const openLinkDialog = () => {
+    const previousUrl = editor.getAttributes('link').href as string | undefined;
+    setLinkUrl(previousUrl || '');
+    setIsLinkDialogOpen(true);
   };
 
   const unsetLink = () => {
     editor.chain().focus().extendMarkRange('link').unsetLink().run();
   };
 
+  const applyLink = () => {
+    const url = linkUrl.trim();
+    setIsLinkDialogOpen(false);
+
+    if (!url) {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      return;
+    }
+
+    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+  };
+
   return (
-    <Paper 
+    <Paper
       sx={{ 
         border: '1px solid',
         borderColor: 'divider',
@@ -233,7 +274,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
         <Divider orientation="vertical" flexItem />
 
         <MenuButton
-          onClick={setLink}
+          onClick={openLinkDialog}
           isActive={editor.isActive('link')}
           title="Add Link"
         >
@@ -311,6 +352,29 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
       >
         <EditorContent editor={editor} />
       </Box>
+
+      <Dialog open={isLinkDialogOpen} onClose={() => setIsLinkDialogOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Add link</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            label="URL"
+            type="url"
+            fullWidth
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            placeholder="https://example.com"
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setIsLinkDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setLinkUrl('')}>Remove</Button>
+          <Button variant="contained" onClick={applyLink}>
+            Apply
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 } 
