@@ -137,7 +137,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
     }
 
     if (value !== currentHtml && value !== lastEmittedHtmlRef.current) {
-      editor.commands.setContent(value || '', false);
+      editor.commands.setContent(value || '', { emitUpdate: false });
     }
   }, [editor, value]);
 

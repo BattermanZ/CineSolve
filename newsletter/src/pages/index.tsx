@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import Head from 'next/head';
 import {
   Alert,
-  AppBar,
   Box,
   Button,
   Chip,
@@ -14,7 +13,6 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
-  Toolbar,
   Typography,
 } from '@mui/material';
 import PreviewIcon from '@mui/icons-material/Preview';
@@ -208,35 +206,93 @@ export default function Home({ movies }: HomeProps) {
       <Head>
         <title>CineSolve Newsletter</title>
       </Head>
-      <AppBar position="sticky" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
-        <Toolbar>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ width: '100%' }}>
+
+      <Box
+        component="header"
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          color: 'common.white',
+          borderBottom: '1px solid',
+          borderColor: 'rgba(255,255,255,0.12)',
+          background:
+            'linear-gradient(135deg, rgba(15,118,110,1) 0%, rgba(79,70,229,1) 100%)',
+        }}
+      >
+        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.16)' }} />
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: "url('/newsletter-pattern.svg')",
+            opacity: 0.22,
+          }}
+        />
+        <Container maxWidth="lg" sx={{ position: 'relative', py: { xs: 3, sm: 6 } }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
             <Stack direction="row" alignItems="center" gap={1}>
-              <Typography variant="h6" sx={{ fontWeight: 800 }}>
+              <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
                 CineSolve Newsletter
               </Typography>
-              <Chip size="small" label="Internal" color="default" variant="outlined" />
+              <Chip
+                size="small"
+                label="Internal"
+                sx={{
+                  color: 'common.white',
+                  borderColor: 'rgba(255,255,255,0.35)',
+                  backgroundColor: 'rgba(255,255,255,0.10)',
+                }}
+                variant="outlined"
+              />
             </Stack>
+
             <Link href="/archive" passHref>
-              <Button variant="contained" startIcon={<ArchiveIcon />}>
+              <Button
+                variant="contained"
+                startIcon={<ArchiveIcon />}
+                sx={{
+                  backgroundImage: 'none',
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
+                }}
+              >
                 Archive
               </Button>
             </Link>
           </Stack>
-        </Toolbar>
-        {loading ? <LinearProgress /> : null}
-      </AppBar>
+
+          <Stack spacing={1} sx={{ mt: { xs: 2.5, sm: 4 } }}>
+            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.8, lineHeight: 1.05 }}>
+              Build tonight&apos;s newsletter
+            </Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,0.86)', maxWidth: 720 }}>
+              Fetch reviews from Notion, curate the selection, write a short intro, then preview or send.
+            </Typography>
+          </Stack>
+
+          {loading ? <LinearProgress sx={{ mt: 3, backgroundColor: 'rgba(255,255,255,0.18)' }} /> : null}
+        </Container>
+      </Box>
 
       <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 4 } }}>
-        <Stack spacing={{ xs: 2, sm: 3 }}>
+        <Stack spacing={{ xs: 2, sm: 3 }} sx={{ mt: { xs: -3, sm: -5 } }}>
           <Paper sx={{ p: { xs: 2, sm: 3 } }}>
-            <Stack spacing={0.5} sx={{ mb: 2 }}>
-              <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
-                Build a newsletter
-              </Typography>
-              <Typography color="text.secondary">
-                Fetch reviews from Notion, curate the selection, write an intro, then preview or send.
-              </Typography>
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" gap={1.5} sx={{ mb: 2 }}>
+              <Box>
+                <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
+                  Builder
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Step 1: choose mode and pick items. Step 2: compose and send.
+                </Typography>
+              </Box>
+              <Chip
+                size="small"
+                label={`${moviesForNewsletter.length} selected`}
+                color={canProceed ? 'primary' : 'default'}
+                variant={canProceed ? 'filled' : 'outlined'}
+              />
             </Stack>
 
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
@@ -266,7 +322,7 @@ export default function Home({ movies }: HomeProps) {
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <TextField
                     type="date"
-                    label="From Date"
+                    label="From date"
                     value={fromDate}
                     onChange={(e) => {
                       setFromDate(e.target.value);
@@ -278,7 +334,7 @@ export default function Home({ movies }: HomeProps) {
                   />
                   <TextField
                     type="date"
-                    label="To Date (optional)"
+                    label="To date (optional)"
                     value={toDate}
                     onChange={(e) => {
                       setToDate(e.target.value);
