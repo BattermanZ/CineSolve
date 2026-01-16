@@ -99,7 +99,9 @@ export default function SubscribePage() {
           >
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mb-2 text-gray-900">Join CineSolve</h1>
-              <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your (spam) inbox.</p>
+              <p className="text-gray-600">Get movie/TV reviews and recommendations directly in your (spam) inbox.</p>
+              <p className="text-gray-600">Sometimes once a week, sometimes none for months ¯\_(ツ)_/¯</p>
+              
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
