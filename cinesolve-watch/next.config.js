@@ -64,7 +64,15 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'cdn.movieofthenight.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'media.movieofthenight.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.movieofthenight.com',
       }
     ],
     minimumCacheTTL: 3600,

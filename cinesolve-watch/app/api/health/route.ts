@@ -47,7 +47,6 @@ export async function GET() {
       { 
         status: 'error',
         message: 'Health check failed',
-        error: error instanceof Error ? error.message : 'Unknown error'
       },
       { status: 500 }
     );

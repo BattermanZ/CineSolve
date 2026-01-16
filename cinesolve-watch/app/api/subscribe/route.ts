@@ -56,6 +56,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
     const listmonkResponse = await fetch(formUrl, {
       method: 'POST',
       headers: {
@@ -66,6 +68,9 @@ export async function POST(request: NextRequest) {
         name: name?.toString() || '',
         l: '2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad',
       }),
+      signal: controller.signal,
+    }).finally(() => {
+      clearTimeout(timeout);
     });
 
     if (!listmonkResponse.ok) {
@@ -80,6 +85,13 @@ export async function POST(request: NextRequest) {
     logger.info('Subscription successful', { emailDomain: getEmailDomain(email.toString()) });
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      logger.error('Subscription request timed out');
+      return NextResponse.json(
+        { error: 'Subscription service timed out' },
+        { status: 504 }
+      );
+    }
     logger.error('Subscription error:', { error });
     return NextResponse.json(
       { error: 'Internal server error' },

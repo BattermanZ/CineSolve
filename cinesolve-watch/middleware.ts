@@ -37,6 +37,13 @@ function isProtectedApiPath(pathname: string): boolean {
   return false;
 }
 
+function normalizeRateLimitPath(pathname: string): string {
+  if (pathname.startsWith('/api/newsletters/')) {
+    return '/api/newsletters/[id]';
+  }
+  return pathname;
+}
+
 export async function middleware(request: NextRequest) {
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
@@ -56,12 +63,14 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
       const ip = getClientIp(request);
-      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${request.nextUrl.pathname}`);
+      const rateLimitPath = normalizeRateLimitPath(request.nextUrl.pathname);
+      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${rateLimitPath}`);
       
       if (!success) {
         logEvent('warn', 'Rate limit exceeded', {
           ip,
           path: request.nextUrl.pathname,
+          rateLimitPath,
           limit: rateLimit,
           reset
         });
@@ -116,15 +125,15 @@ export async function middleware(request: NextRequest) {
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+        "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
-        "img-src 'self' data: blob: https://* http://*",
-        "connect-src 'self' https://* http://*",
+        "img-src 'self' data: blob: https:",
+        "connect-src 'self'",
         "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        "media-src 'self' https://* http://*",
+        "media-src 'self' https:",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
         "upgrade-insecure-requests"
