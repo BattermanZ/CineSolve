@@ -37,17 +37,6 @@ function isProtectedApiPath(pathname: string): boolean {
   return false;
 }
 
-function getListmonkOrigin(): string | null {
-  const apiUrl = process.env.LISTMONK_API_URL;
-  if (!apiUrl) return null;
-  try {
-    const parsed = new URL(apiUrl);
-    return `${parsed.protocol}//${parsed.host}`;
-  } catch {
-    return null;
-  }
-}
-
 export async function middleware(request: NextRequest) {
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
@@ -96,9 +85,10 @@ export async function middleware(request: NextRequest) {
   const headers = response.headers;
   const isDevelopment = process.env.NODE_ENV === 'development';
   const pathname = request.nextUrl.pathname;
+  const allowOrigin = isProtectedApiPath(pathname) ? request.nextUrl.origin : '*';
 
   // Add CORS headers
-  headers.set('Access-Control-Allow-Origin', '*');
+  headers.set('Access-Control-Allow-Origin', allowOrigin);
   headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   headers.set(
     'Access-Control-Allow-Headers',
@@ -121,7 +111,6 @@ export async function middleware(request: NextRequest) {
   if (!isDevelopment) {
     // Production-only headers
     headers.set('X-Frame-Options', 'DENY');
-    const listmonkOrigin = getListmonkOrigin();
     
     headers.set(
       'Content-Security-Policy',
@@ -134,7 +123,7 @@ export async function middleware(request: NextRequest) {
         "connect-src 'self' https://* http://*",
         "frame-ancestors 'none'",
         "base-uri 'self'",
-        `form-action 'self'${listmonkOrigin ? ` ${listmonkOrigin}` : ''}`,
+        "form-action 'self'",
         "media-src 'self' https://* http://*",
         "worker-src 'self' blob:",
         "manifest-src 'self'",

@@ -41,6 +41,7 @@ yarn-error.log*
 
 # Database
 *.db
+*.db.old
 *.db-journal
 **/database/*.db
 **/database/*.db-journal

@@ -138,8 +138,8 @@ Implementation:
 ### `GET /api/health`
 
 Health check:
-- ensures API key exists in DB
 - checks DB connectivity (counts newsletters)
+- checks that an active `ApiKey` record exists for `newsletter-app`
 
 Implementation:
 - `cinesolve-watch/app/api/health/route.ts`
