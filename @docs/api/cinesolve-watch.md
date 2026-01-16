@@ -1,0 +1,149 @@
+# API & Routes: `cinesolve-watch/` App
+
+Base (dev): `http://localhost:2356`
+
+This app uses the Next.js **App Router** (`cinesolve-watch/app`).
+
+## UI Routes
+
+| Method | Path | Purpose | Implementation |
+|---|---|---|---|
+| `GET` | `/` | Redirects to `/subscribe` | `cinesolve-watch/app/page.tsx` |
+| `GET` | `/subscribe` | Subscription landing + form | `cinesolve-watch/app/subscribe/page.tsx` |
+| `GET` | `/newsletters` | Public newsletter archive index | `cinesolve-watch/app/newsletters/page.tsx` |
+| `GET` | `/newsletters/[id]` | Public newsletter detail (renders stored HTML) | `cinesolve-watch/app/newsletters/[id]/page.tsx` |
+| `GET` | `/watch/[imdbId]` | “Where to watch” by IMDb ID | `cinesolve-watch/app/watch/[imdbId]/page.tsx` |
+
+## API Routes
+
+### `POST /api/subscribe`
+
+Forwards a subscription request to a Listmonk “subscription form” endpoint.
+
+- Request body: `multipart/form-data`
+  - `email` (required)
+  - `name` (optional)
+- Response: `{ "success": true }` or `{ "error": "..." }`
+
+Implementation:
+- `cinesolve-watch/app/api/subscribe/route.ts`
+
+### `GET /api/newsletters`
+
+Returns a paginated list of newsletters (metadata only).
+
+Query params:
+- `page` (default `1`)
+- `limit` (default `10`)
+
+Response:
+```json
+{
+  "newsletters": [{ "id": "...", "title": "...", "sentAt": "...", "createdAt": "..." }],
+  "pagination": { "total": 123, "pages": 13, "current": 1, "limit": 10 }
+}
+```
+
+Implementation:
+- `cinesolve-watch/app/api/newsletters/route.ts`
+
+### `POST /api/newsletters`
+
+Creates (archives) a newsletter record.
+
+Auth:
+- Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+
+Request JSON body:
+```json
+{ "title": "string", "html": "string", "sentAt": "ISO-8601 datetime string" }
+```
+
+Response JSON body:
+- persisted newsletter fields plus `canonicalUrl`:
+```json
+{ "id": "...", "title": "...", "html": "...", "sentAt": "...", "createdAt": "...", "canonicalUrl": "https://.../newsletters/<id>" }
+```
+
+Implementation:
+- `cinesolve-watch/app/api/newsletters/route.ts`
+- `cinesolve-watch/lib/auth.ts`
+- `cinesolve-watch/lib/db.ts`
+- `cinesolve-watch/prisma/schema.prisma` (`Newsletter` model)
+
+### `GET /api/newsletters/[id]`
+
+Returns a single newsletter (includes `html`).
+
+Auth:
+- No API key required (public read).
+
+Implementation:
+- `cinesolve-watch/app/api/newsletters/[id]/route.ts`
+
+### `DELETE /api/newsletters/[id]`
+
+Deletes a newsletter by id.
+
+Auth:
+- Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+
+Response:
+```json
+{ "success": true }
+```
+
+Implementation:
+- `cinesolve-watch/app/api/newsletters/[id]/route.ts`
+- `cinesolve-watch/lib/auth.ts`
+
+### `OPTIONS /api/newsletters/[id]`
+
+CORS preflight handler.
+
+Implementation:
+- `cinesolve-watch/app/api/newsletters/[id]/route.ts`
+
+### `POST /api/cleanup`
+
+Deletes expired streaming cache entries (intended for a CRON job).
+
+Auth:
+- Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+
+Response:
+```json
+{ "success": true }
+```
+
+Implementation:
+- `cinesolve-watch/app/api/cleanup/route.ts`
+- `cinesolve-watch/lib/cache.ts`
+
+### `GET /api/setup`
+
+Ensures an `ApiKey` record exists in the database for `NEWSLETTER_API_KEY`.
+
+Implementation:
+- `cinesolve-watch/app/api/setup/route.ts`
+- `cinesolve-watch/prisma/schema.prisma` (`ApiKey` model)
+
+### `GET /api/health`
+
+Health check:
+- ensures API key exists in DB
+- checks DB connectivity (counts newsletters)
+
+Implementation:
+- `cinesolve-watch/app/api/health/route.ts`
+
+## Middleware Behavior (All Routes)
+
+The app applies a global middleware that:
+- enforces a request size limit for write methods
+- rate-limits `/api/*`
+- sets CORS and security headers
+
+Implementation:
+- `cinesolve-watch/middleware.ts`
+
