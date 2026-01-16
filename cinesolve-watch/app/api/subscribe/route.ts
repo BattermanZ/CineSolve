@@ -1,17 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 
+function getListmonkFormUrl(): string | null {
+  const apiUrl = process.env.LISTMONK_API_URL;
+  if (!apiUrl) return null;
+
+  try {
+    const parsed = new URL(apiUrl);
+    let pathname = parsed.pathname || '/';
+    pathname = pathname.replace(/\/$/, '');
+    if (pathname.endsWith('/api')) {
+      pathname = pathname.slice(0, -'/api'.length) || '/';
+    }
+    parsed.pathname = `${pathname.replace(/\/$/, '')}/subscription/form`;
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function getEmailDomain(email: string): string | null {
+  const at = email.lastIndexOf('@');
+  if (at === -1) return null;
+  const domain = email.slice(at + 1).trim().toLowerCase();
+  return domain || null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const email = formData.get('email');
     const name = formData.get('name');
-    const ip = request.headers.get('x-forwarded-for') || 'unknown';
 
     logger.info('Processing subscription request:', {
       hasEmail: !!email,
       hasName: !!name,
-      ip
     });
 
     if (!email) {
@@ -22,7 +47,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const listmonkResponse = await fetch('https://listmonk.battercloud.cc/subscription/form', {
+    const formUrl = getListmonkFormUrl();
+    if (!formUrl) {
+      logger.error('LISTMONK_API_URL is not set or invalid');
+      return NextResponse.json(
+        { error: 'Subscription is not configured' },
+        { status: 500 }
+      );
+    }
+
+    const listmonkResponse = await fetch(formUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -43,7 +77,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    logger.info('Subscription successful:', { email });
+    logger.info('Subscription successful', { emailDomain: getEmailDomain(email.toString()) });
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error('Subscription error:', { error });

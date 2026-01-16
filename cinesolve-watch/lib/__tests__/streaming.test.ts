@@ -26,7 +26,7 @@ const handleApiErrorMock = vi.hoisted(() => vi.fn((err: any) => {
 
 vi.mock('../rate-limit', () => ({
   checkRateLimit: vi.fn(async () => true),
-  handleApiError: (...args: unknown[]) => handleApiErrorMock(...args),
+  handleApiError: (error: unknown) => handleApiErrorMock(error),
 }));
 
 import { cacheStreamingInfo, getCachedStreamingInfo } from '../cache';

@@ -29,6 +29,25 @@ function getClientIp(request: NextRequest): string {
   return 'unknown';
 }
 
+function isProtectedApiPath(pathname: string): boolean {
+  if (!pathname.startsWith('/api')) return false;
+  if (pathname === '/api/cleanup') return true;
+  if (pathname === '/api/setup') return true;
+  if (pathname.startsWith('/api/newsletters')) return true;
+  return false;
+}
+
+function getListmonkOrigin(): string | null {
+  const apiUrl = process.env.LISTMONK_API_URL;
+  if (!apiUrl) return null;
+  try {
+    const parsed = new URL(apiUrl);
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function middleware(request: NextRequest) {
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
@@ -76,11 +95,17 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next();
   const headers = response.headers;
   const isDevelopment = process.env.NODE_ENV === 'development';
+  const pathname = request.nextUrl.pathname;
 
   // Add CORS headers
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
+  headers.set(
+    'Access-Control-Allow-Headers',
+    isProtectedApiPath(pathname)
+      ? 'Content-Type, Authorization, x-api-key'
+      : 'Content-Type, Authorization'
+  );
   
   if (request.method === 'OPTIONS') {
     return new NextResponse(null, { 
@@ -96,6 +121,7 @@ export async function middleware(request: NextRequest) {
   if (!isDevelopment) {
     // Production-only headers
     headers.set('X-Frame-Options', 'DENY');
+    const listmonkOrigin = getListmonkOrigin();
     
     headers.set(
       'Content-Security-Policy',
@@ -108,7 +134,7 @@ export async function middleware(request: NextRequest) {
         "connect-src 'self' https://* http://*",
         "frame-ancestors 'none'",
         "base-uri 'self'",
-        "form-action 'self' https://listmonk.battercloud.cc",
+        `form-action 'self'${listmonkOrigin ? ` ${listmonkOrigin}` : ''}`,
         "media-src 'self' https://* http://*",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
@@ -135,10 +161,9 @@ export async function middleware(request: NextRequest) {
       /etc\/passwd/i
     ];
 
-    const path = request.nextUrl.pathname;
-    if (suspiciousPatterns.some(pattern => pattern.test(path))) {
+    if (suspiciousPatterns.some(pattern => pattern.test(pathname))) {
       logEvent('warn', 'Suspicious request detected', {
-        path,
+        path: pathname,
         ip: getClientIp(request),
         userAgent: request.headers.get('user-agent')
       });
@@ -155,14 +180,14 @@ export async function middleware(request: NextRequest) {
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
   // Add security headers for API responses
-  if (request.nextUrl.pathname.startsWith('/api')) {
+  if (pathname.startsWith('/api')) {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     headers.set('Pragma', 'no-cache');
     headers.set('Expires', '0');
   }
 
   // Add cache headers for static assets
-  if (request.nextUrl.pathname.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg)$/)) {
+  if (pathname.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg)$/)) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
 

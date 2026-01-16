@@ -54,11 +54,7 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
 
-  // Log incoming request details
-  logger.info('Delete newsletter request received', { 
-    id,
-    headers: Object.fromEntries(request.headers),
-  });
+  logger.info('Delete newsletter request received', { id });
 
   // Validate API key
   const authError = await validateApiKey(request);

@@ -1,12 +1,17 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { validateApiKey } from '@/lib/auth';
 
 const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Validate API key (this endpoint mutates DB state)
+  const authError = await validateApiKey(request);
+  if (authError) return authError;
+
   try {
     if (!NEWSLETTER_API_KEY) {
       logger.error('NEWSLETTER_API_KEY is not set');

@@ -25,6 +25,10 @@ Forwards a subscription request to a Listmonk “subscription form” endpoint.
   - `name` (optional)
 - Response: `{ "success": true }` or `{ "error": "..." }`
 
+Configuration:
+- Uses `LISTMONK_API_URL` to derive the Listmonk host (strips trailing `/api` if present).
+- The List UUID (`l=`) is currently hardcoded in code.
+
 Implementation:
 - `cinesolve-watch/app/api/subscribe/route.ts`
 
@@ -124,6 +128,9 @@ Implementation:
 
 Ensures an `ApiKey` record exists in the database for `NEWSLETTER_API_KEY`.
 
+Auth:
+- Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+
 Implementation:
 - `cinesolve-watch/app/api/setup/route.ts`
 - `cinesolve-watch/prisma/schema.prisma` (`ApiKey` model)
@@ -146,4 +153,3 @@ The app applies a global middleware that:
 
 Implementation:
 - `cinesolve-watch/middleware.ts`
-
