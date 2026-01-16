@@ -74,8 +74,23 @@ export async function POST(request: NextRequest) {
     });
 
     if (!listmonkResponse.ok) {
-      const errorData = await listmonkResponse.json();
-      logger.error('Listmonk subscription failed:', { error: errorData });
+      let errorBody: unknown = null;
+      try {
+        errorBody = await listmonkResponse.json();
+      } catch {
+        try {
+          const text = await listmonkResponse.text();
+          errorBody = text.slice(0, 2_000);
+        } catch {
+          errorBody = null;
+        }
+      }
+
+      logger.error('Listmonk subscription failed:', {
+        status: listmonkResponse.status,
+        statusText: listmonkResponse.statusText,
+        error: errorBody,
+      });
       return NextResponse.json(
         { error: 'Failed to subscribe to newsletter' },
         { status: 500 }

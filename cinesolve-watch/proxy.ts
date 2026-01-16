@@ -44,7 +44,7 @@ function normalizeRateLimitPath(pathname: string): string {
   return pathname;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
     const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
