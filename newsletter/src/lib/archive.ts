@@ -8,9 +8,7 @@ const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 if (typeof window === 'undefined') {
   logger.info('Environment variables loaded', {
     hasWatchUrl: !!CINESOLVE_WATCH_URL,
-    hasApiKey: !!NEWSLETTER_API_KEY,
-    watchUrl: CINESOLVE_WATCH_URL,
-    apiKey: NEWSLETTER_API_KEY
+    hasApiKey: !!NEWSLETTER_API_KEY
   });
 }
 

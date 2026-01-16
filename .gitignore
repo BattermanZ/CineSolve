@@ -27,6 +27,10 @@ logs/
 **/build/
 **/out/
 
+# TypeScript incremental build info
+*.tsbuildinfo
+**/tsconfig.tsbuildinfo
+
 # Debug logs
 npm-debug.log*
 yarn-debug.log*

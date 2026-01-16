@@ -7,9 +7,6 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: process.env.NEXT_SKIP_TYPE_CHECK === '1',
   },
-  eslint: {
-    ignoreDuringBuilds: process.env.NEXT_SKIP_LINT === '1',
-  },
   output: 'standalone',
   outputFileTracingRoot: __dirname,
   env: {
