@@ -127,6 +127,23 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
   });
 
   useEffect(() => {
+    if (!editor) return;
+    editor.setOptions({
+      editorProps: {
+        ...editor.options.editorProps,
+        handleKeyDown: (_view, event) => {
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            editor.chain().focus().setHardBreak().run();
+            return true;
+          }
+          return false;
+        },
+      },
+    });
+  }, [editor]);
+
+  useEffect(() => {
     if (!editor) {
       return;
     }
@@ -317,7 +334,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
               outline: 'none',
             },
             '& p': {
-              margin: '0 0 0.5em 0',
+              margin: 0,
               lineHeight: '1.5',
             },
             '& h1': {
