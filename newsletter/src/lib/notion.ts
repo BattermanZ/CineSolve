@@ -49,6 +49,13 @@ function getMultiSelectContent(property: NotionProperty): string[] {
   return property.multi_select.map((option: NotionMultiSelectOption) => option.name);
 }
 
+function getUrlContent(property: NotionProperty): string | null {
+  if (property?.type !== 'url' || !property.url) {
+    return null;
+  }
+  return property.url;
+}
+
 function getImageUrl(property: NotionProperty): string | null {
   if (property?.type !== 'files' || !property.files?.length) {
     return null;
@@ -61,6 +68,12 @@ function getImageUrl(property: NotionProperty): string | null {
     return file.file.url;
   }
   return null;
+}
+
+function extractImdbIdFromImdbUrl(input: string | null): string | null {
+  if (!input) return null;
+  const match = input.match(/\/title\/(tt\d{7,8})/i);
+  return match?.[1] ?? null;
 }
 
 type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
@@ -158,7 +171,9 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
           cast: getRichTextContent(props['Cast']),
           aurelReview: getRichTextContent(props["Aurel's review"]),
           nadineInsight: getRichTextContent(props["Nadine's insight"]),
-          imdbId: getRichTextContent(props['IMDb ID']),
+          imdbId:
+            extractImdbIdFromImdbUrl(getUrlContent(props['IMDb Page'])) ||
+            getRichTextContent(props['IMDb ID']),
           trailer: props['Trailer']?.type === 'url' ? props['Trailer'].url : null,
           imageUrl: getImageUrl(props['IMG']),
           type: getSelectContent(props['Type']),
