@@ -17,10 +17,6 @@ interface NotionMultiSelectOption {
   color: string;
 }
 
-interface NotionPageInfo extends Omit<PageObjectResponse, 'public_url'> {
-  public_url: string | null;
-}
-
 function getRichTextContent(property: NotionProperty): string | null {
   if (property?.type !== 'rich_text' || !property.rich_text?.length) {
     return null;
@@ -135,19 +131,11 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
 
       const pageResults = response.results;
       
-      // Fetch public URL for each page
-      const pagesWithUrls = await Promise.all(pageResults.filter(isFullPage).map(async (page) => {
-        try {
-          const pageInfo = await notion.pages.retrieve({ page_id: page.id }) as NotionPageInfo;
-          return {
-            ...page,
-            publicUrl: pageInfo.public_url
-          };
-        } catch (error) {
-          logger.error('Failed to fetch page info', { pageId: page.id, error });
-          return page;
-        }
-      })) as NotionPageWithUrl[];
+      // Avoid per-page `pages.retrieve` calls for public_url (major performance win).
+      // We rely on fallback URLs in the template where needed.
+      const pagesWithUrls = pageResults
+        .filter(isFullPage)
+        .map((page) => ({ ...page, publicUrl: null })) as NotionPageWithUrl[];
 
       allResults = [...allResults, ...pagesWithUrls];
       logger.info(`Fetched batch of ${pageResults.length} entries...`);
