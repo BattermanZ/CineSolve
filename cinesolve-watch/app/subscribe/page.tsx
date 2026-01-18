@@ -36,16 +36,20 @@ export default function SubscribePage() {
       logger.debug('Subscription response received', { ok: response.ok, status: response.status });
       
       if (!response.ok) {
-        logger.error('Subscription error response', { status: response.status, error: data });
+        if (process.env.NODE_ENV !== 'production') {
+          logger.error('Subscription error response', { status: response.status, error: data });
+        }
         throw new Error(data.error || 'Failed to subscribe');
       }
 
       setSuccess(true);
       form.reset();
     } catch (error) {
-      logger.error('Subscription failed', {
-        error: error instanceof Error ? error.message : String(error),
-      });
+      if (process.env.NODE_ENV !== 'production') {
+        logger.error('Subscription failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       setError(error instanceof Error ? error.message : 'Failed to subscribe. Please try again.');
     } finally {
       setIsSubmitting(false);

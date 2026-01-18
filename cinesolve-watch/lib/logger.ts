@@ -33,8 +33,29 @@ function logFormat(): 'human' | 'json' {
 }
 
 function safeJson(value: unknown): string {
+  const seen = new WeakSet<object>();
   try {
-    return JSON.stringify(value);
+    return JSON.stringify(value, (key, rawValue) => {
+      if (rawValue instanceof Error) {
+        return {
+          name: rawValue.name,
+          message: rawValue.message,
+          stack: rawValue.stack,
+          ...(typeof (rawValue as any).cause === 'undefined' ? {} : { cause: (rawValue as any).cause }),
+        };
+      }
+
+      if (typeof rawValue === 'bigint') {
+        return rawValue.toString();
+      }
+
+      if (rawValue && typeof rawValue === 'object') {
+        if (seen.has(rawValue)) return '[circular]';
+        seen.add(rawValue);
+      }
+
+      return rawValue;
+    });
   } catch {
     return '"[unserializable]"';
   }
@@ -92,8 +113,18 @@ function isEdgeRuntime(): boolean {
   return typeof (globalThis as any).EdgeRuntime !== 'undefined';
 }
 
+function isNextBuild(): boolean {
+  return readEnv('NEXT_PHASE') === 'phase-production-build';
+}
+
 // Log startup message only in Node.js runtime (avoid duplicate logs from Edge middleware).
-if (typeof window === 'undefined' && !isEdgeRuntime()) {
+if (
+  typeof window === 'undefined' &&
+  !isEdgeRuntime() &&
+  !isNextBuild() &&
+  !(globalThis as any).__CINESOLVE_WATCH_STARTUP_LOGGED__
+) {
+  (globalThis as any).__CINESOLVE_WATCH_STARTUP_LOGGED__ = true;
   logger.info('CineSolve Watch application starting up', {
     nodeEnv: readEnv('NODE_ENV'),
     port: readEnv('PORT') || 2356,
