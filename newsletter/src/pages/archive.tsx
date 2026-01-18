@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import {
+  Chip,
   Container,
   Paper,
   Typography,
@@ -18,11 +19,13 @@ import {
   Alert,
   CircularProgress,
   IconButton,
-  Box
+  Box,
+  Stack
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 interface Newsletter {
   id: string;
@@ -101,79 +104,175 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white py-12">
+    <>
       <Head>
         <title>Newsletter Archive - CineSolve</title>
         <meta name="description" content="Archive of all sent newsletters" />
       </Head>
 
-      <Container maxWidth="lg">
-        <Box sx={{ mb: 6 }}>
-          <Typography variant="h4" component="h1" gutterBottom>
-            Newsletter Archive
-          </Typography>
-          <Typography variant="subtitle1" color="text.secondary">
-            Browse and manage all sent newsletters
-          </Typography>
-        </Box>
+      <Box
+        component="header"
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          color: 'common.white',
+          borderBottom: '1px solid',
+          borderColor: 'rgba(255,255,255,0.12)',
+          background:
+            'linear-gradient(135deg, rgba(15,118,110,1) 0%, rgba(79,70,229,1) 100%)',
+        }}
+      >
+        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.16)' }} />
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: "url('/newsletter-pattern.svg')",
+            opacity: 0.22,
+          }}
+        />
+        <Container maxWidth="lg" sx={{ position: 'relative', py: { xs: 3, sm: 6 } }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
+                CineSolve Newsletter
+              </Typography>
+              <Chip
+                size="small"
+                label="Internal"
+                sx={{
+                  color: 'common.white',
+                  borderColor: 'rgba(255,255,255,0.35)',
+                  backgroundColor: 'rgba(255,255,255,0.10)',
+                }}
+                variant="outlined"
+              />
+            </Stack>
+
+            <Link href="/" passHref>
+              <Button
+                variant="contained"
+                startIcon={<ArrowBackIcon />}
+                sx={{
+                  backgroundImage: 'none',
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
+                }}
+              >
+                Back to Builder
+              </Button>
+            </Link>
+          </Stack>
+
+          <Stack spacing={1} sx={{ mt: { xs: 2.5, sm: 4 } }}>
+            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.8, lineHeight: 1.05 }}>
+              Newsletter archive
+            </Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,0.86)', maxWidth: 720 }}>
+              Browse sent newsletters and manage deletions.
+            </Typography>
+          </Stack>
+        </Container>
+      </Box>
+
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 4 } }}>
+        <Stack spacing={{ xs: 2, sm: 3 }} sx={{ mt: { xs: -3, sm: -5 } }}>
+          <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              alignItems={{ sm: 'center' }}
+              justifyContent="space-between"
+              gap={1.5}
+              sx={{ mb: 2 }}
+            >
+              <Box>
+                <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
+                  Archive
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {error ? 'There was an error loading newsletters.' : 'Sent newsletters are stored in the Watch app.'}
+                </Typography>
+              </Box>
+              {!error ? (
+                <Chip
+                  size="small"
+                  label={`${newsletters.length} shown • ${total} total`}
+                  variant="outlined"
+                />
+              ) : null}
+            </Stack>
 
         {error ? (
-          <Paper sx={{ p: 4, textAlign: 'center', bgcolor: '#fff3f3' }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', bgcolor: '#fff3f3' }}>
             <ErrorOutlineIcon sx={{ fontSize: 48, color: 'error.main', mb: 2 }} />
             <Typography variant="h6" color="error" gutterBottom>
               Error Loading Newsletters
             </Typography>
-            <Typography color="error.dark">
+            <Typography color="error.dark" sx={{ mb: 2 }}>
               {error}
             </Typography>
             <Button
               variant="contained"
-              color="primary"
               onClick={() => window.location.reload()}
-              sx={{ mt: 2 }}
             >
               Try Again
             </Button>
           </Paper>
         ) : newsletters.length === 0 ? (
-          <Paper sx={{ p: 4, textAlign: 'center' }}>
+          <Paper variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
             <Typography color="text.secondary">
               No newsletters found
             </Typography>
           </Paper>
         ) : (
-          <div className="space-y-4">
+          <Stack spacing={1.5}>
             {newsletters.map((newsletter) => (
               <Paper
                 key={newsletter.id}
+                variant="outlined"
                 sx={{
-                  p: 3,
+                  p: { xs: 2, sm: 2.5 },
                   transition: 'all 0.2s',
+                  borderColor: 'rgba(15,118,110,0.18)',
                   '&:hover': {
                     transform: 'translateY(-2px)',
-                    boxShadow: 2
-                  }
+                    boxShadow: 2,
+                    borderColor: 'rgba(79,70,229,0.28)',
+                  },
                 }}
               >
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <Typography variant="h6" gutterBottom>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ sm: 'center' }}
+                  gap={1.5}
+                >
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: -0.3 }}>
                       {newsletter.title}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       Sent on {format(new Date(newsletter.sentAt), 'MMMM d, yyyy')}
                     </Typography>
-                  </div>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  </Box>
+                  <Stack direction="row" gap={1} alignItems="center">
                     <Link
                       href={`${process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL}/newsletters/${newsletter.id}`}
                       target="_blank"
                       passHref
                     >
                       <Button
-                        variant="outlined"
                         startIcon={<VisibilityIcon />}
                         size="small"
+                        variant="contained"
+                        sx={{
+                          backgroundImage: 'none',
+                          backgroundColor: 'rgba(15,118,110,0.12)',
+                          color: '#0f766e',
+                          border: '1px solid rgba(15,118,110,0.22)',
+                          '&:hover': { backgroundColor: 'rgba(15,118,110,0.18)' },
+                        }}
                       >
                         View
                       </Button>
@@ -183,23 +282,28 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
                       disabled={isDeleting === newsletter.id}
                       color="error"
                       size="small"
+                      sx={{
+                        border: '1px solid rgba(211,47,47,0.25)',
+                        backgroundColor: 'rgba(211,47,47,0.06)',
+                        '&:hover': { backgroundColor: 'rgba(211,47,47,0.10)' },
+                      }}
                     >
                       {isDeleting === newsletter.id ? (
-                        <CircularProgress size={24} />
+                        <CircularProgress size={22} />
                       ) : (
                         <DeleteIcon />
                       )}
                     </IconButton>
-                  </Box>
-                </Box>
+                  </Stack>
+                </Stack>
               </Paper>
             ))}
-          </div>
+          </Stack>
         )}
 
         {total > 10 && (
-          <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
-            <div className="flex space-x-1">
+          <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
+            <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="center">
               {Array.from({ length: Math.ceil(total / 10) }, (_, i) => i + 1).map((page) => (
                 <Link
                   key={page}
@@ -209,15 +313,17 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
                   <Button
                     variant={currentPage === page ? 'contained' : 'outlined'}
                     size="small"
-                    sx={{ minWidth: 40 }}
+                    sx={{ minWidth: 44 }}
                   >
                     {page}
                   </Button>
                 </Link>
               ))}
-            </div>
+            </Stack>
           </Box>
         )}
+          </Paper>
+        </Stack>
 
         <Dialog
           open={deleteDialog.open}
@@ -261,7 +367,7 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
           </Alert>
         </Snackbar>
       </Container>
-    </div>
+    </>
   );
 }
 
