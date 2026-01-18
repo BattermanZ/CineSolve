@@ -77,7 +77,8 @@ type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
 export async function getDatabaseProperties(fromDate?: string, toDate?: string) {
   try {
     const notion = getNotionClient();
-    logger.info('Starting to fetch database entries...', { fromDate, toDate });
+    const startedAt = Date.now();
+    logger.info('Notion fetch started', { fromDate: fromDate || null, toDate: toDate || null });
 
     let allResults: NotionPageWithUrl[] = [];
     let hasMore = true;
@@ -138,13 +139,16 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
         .map((page) => ({ ...page, publicUrl: null })) as NotionPageWithUrl[];
 
       allResults = [...allResults, ...pagesWithUrls];
-      logger.info(`Fetched batch of ${pageResults.length} entries...`);
+      logger.debug('Notion batch fetched', { batchSize: pageResults.length, totalSoFar: allResults.length });
 
       hasMore = response.has_more;
       startCursor = response.next_cursor ?? undefined;
     }
 
-    logger.info(`Processing ${allResults.length} total entries...`);
+    logger.info('Notion fetch completed', {
+      totalEntries: allResults.length,
+      durationMs: Date.now() - startedAt,
+    });
 
     const extractedData = allResults
       .map((page) => {

@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { getDatabaseProperties } from '@/lib/notion';
 import { logger } from '@/lib/logger';
 import { requireInternalAccess } from '@/lib/internal-auth';
+import { withRequestContext } from '@/lib/request-context';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   // Disable caching for this API route
@@ -12,39 +13,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  if (!requireInternalAccess(req, res)) {
-    return;
-  }
+  return withRequestContext(req, res, async () => {
+    if (!requireInternalAccess(req, res)) {
+      return;
+    }
 
-  try {
-    logger.info('Starting content fetch process');
-    const { fromDate, toDate } = req.body;
-    
-    // If no fromDate is provided, fetch all movies
-    if (!fromDate) {
-      logger.info('No date range provided, fetching all movies');
-      const data = await getDatabaseProperties();
-      logger.info('Content fetched successfully', { 
+    const startedAt = Date.now();
+
+    try {
+      logger.info('Fetch content started');
+      const { fromDate, toDate } = req.body;
+      
+      // If no fromDate is provided, fetch all movies
+      if (!fromDate) {
+        logger.info('Fetching all content');
+        const data = await getDatabaseProperties();
+        logger.info('Fetch content completed', { 
+          durationMs: Date.now() - startedAt,
+          totalMovies: data.movies.length,
+          cinema: data.categories?.cinema.length,
+          movies: data.categories?.movies.length,
+          tvShows: data.categories?.tvShows.length
+        });
+        res.status(200).json(data);
+        return;
+      }
+
+      logger.info('Fetching content by date range', { fromDate, toDate: toDate || null });
+      const data = await getDatabaseProperties(fromDate, toDate);
+      logger.info('Fetch content completed', { 
+        durationMs: Date.now() - startedAt,
         totalMovies: data.movies.length,
         cinema: data.categories?.cinema.length,
         movies: data.categories?.movies.length,
         tvShows: data.categories?.tvShows.length
       });
-      return res.status(200).json(data);
+      
+      res.status(200).json(data);
+    } catch (error) {
+      logger.error('Fetch content failed', { error, durationMs: Date.now() - startedAt });
+      res.status(500).json({ error: 'Failed to fetch content' });
     }
-
-    logger.info('Fetching content from Notion with date range', { fromDate, toDate });
-    const data = await getDatabaseProperties(fromDate, toDate);
-    logger.info('Content fetched successfully', { 
-      totalMovies: data.movies.length,
-      cinema: data.categories?.cinema.length,
-      movies: data.categories?.movies.length,
-      tvShows: data.categories?.tvShows.length
-    });
-    
-    return res.status(200).json(data);
-  } catch (error) {
-    logger.error('Failed to fetch content', { error });
-    return res.status(500).json({ error: 'Failed to fetch content' });
-  }
+  });
 } 
