@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { promises as fs } from 'node:fs';
+import fs from 'node:fs';
+import { promises as fsp } from 'node:fs';
 import path from 'node:path';
 
 const APP_ROOT = '/app';
@@ -11,8 +12,24 @@ function log(message) {
   process.stdout.write(`[entrypoint] ${message}\n`);
 }
 
+function normalizeDatabaseUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return rawUrl;
+  if (!rawUrl.startsWith('file:')) return rawUrl;
+
+  const withoutPrefix = rawUrl.slice('file:'.length);
+  const queryIndex = withoutPrefix.indexOf('?');
+  const pathPart = queryIndex === -1 ? withoutPrefix : withoutPrefix.slice(0, queryIndex);
+  const queryPart = queryIndex === -1 ? '' : withoutPrefix.slice(queryIndex);
+
+  if (!pathPart.startsWith('./') && !pathPart.startsWith('../')) return rawUrl;
+
+  const absoluteDbPath = path.resolve(WATCH_DIR, pathPart);
+  fs.mkdirSync(path.dirname(absoluteDbPath), { recursive: true });
+  return `file:${absoluteDbPath}${queryPart}`;
+}
+
 function loadEnvFile(filePath) {
-  return fs
+  return fsp
     .readFile(filePath, 'utf8')
     .then((raw) => {
       for (const line of raw.split('\n')) {
@@ -49,7 +66,7 @@ function requireEnv(key) {
 }
 
 async function ensureDir(dirPath) {
-  await fs.mkdir(dirPath, { recursive: true });
+  await fsp.mkdir(dirPath, { recursive: true });
 }
 
 function runNodeCli({ cwd, args, env }) {
@@ -114,7 +131,9 @@ async function main() {
     process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
   process.env.CINESOLVE_WATCH_URL = process.env.CINESOLVE_WATCH_URL || process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
 
-  process.env.DATABASE_URL = process.env.DATABASE_URL || 'file:/app/cinesolve-watch/prisma/database/dev.db';
+  const defaultDbUrl = 'file:/app/cinesolve-watch/prisma/database/dev.db';
+  process.env.DATABASE_URL = normalizeDatabaseUrl(process.env.DATABASE_URL) || defaultDbUrl;
+  log(`Using DATABASE_URL=${process.env.DATABASE_URL}`);
 
   requireEnv('NOTION_DATABASE_ID');
   requireEnv('NOTION_API_KEY');
@@ -190,4 +209,3 @@ main().catch((error) => {
   log(`Fatal error: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 });
-
