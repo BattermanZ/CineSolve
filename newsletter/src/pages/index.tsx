@@ -18,6 +18,8 @@ import {
 import PreviewIcon from '@mui/icons-material/Preview';
 import SendIcon from '@mui/icons-material/Send';
 import SearchIcon from '@mui/icons-material/Search';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import RichTextEditor from '@/components/RichTextEditor';
 import MovieSelector from '@/components/MovieSelector';
 import SelectableMovieList from '@/components/SelectableMovieList';
@@ -68,6 +70,9 @@ export default function Home({ movies }: HomeProps) {
   const [dateSelection, setDateSelection] = useState<SelectionById>({});
   const [dateSeen, setDateSeen] = useState<SeenById>({});
   const [fetchSeq, setFetchSeq] = useState(0);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
 
   const fetchedMovies = useMemo(() => fetchedData?.movies ?? [], [fetchedData]);
   const selectedFetchedMovies = useMemo(
@@ -154,6 +159,79 @@ export default function Home({ movies }: HomeProps) {
 
   const moviesForNewsletter = selectionMode === 'date' ? selectedFetchedMovies : selectedMovies;
   const canProceed = moviesForNewsletter.length > 0;
+
+  const handleSaveDraft = async () => {
+    if (selectionMode !== 'manual') return;
+    if (!subject.trim() || !canProceed) return;
+
+    try {
+      setDraftBusy(true);
+      setDraftNotice(null);
+      setDraftError(null);
+
+      const response = await fetch('/api/draft', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          subject: subject.trim(),
+          introduction,
+          movies: moviesForNewsletter,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(body || 'Failed to save draft');
+      }
+
+      setDraftNotice('Draft saved.');
+    } catch (error) {
+      logger.error('Failed to save draft', { error });
+      setDraftError(error instanceof Error ? error.message : 'Failed to save draft');
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  const handleLoadDraft = async () => {
+    if (selectionMode !== 'manual') return;
+
+    try {
+      setDraftBusy(true);
+      setDraftNotice(null);
+      setDraftError(null);
+
+      const response = await fetch('/api/draft', { method: 'GET' });
+      if (response.status === 404) {
+        setDraftNotice('No saved draft found.');
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(body || 'Failed to load draft');
+      }
+
+      const draft = await response.json();
+      const draftMovies = (draft?.movies ?? []) as NotionMovie[];
+
+      setSubject((draft?.subject ?? '').toString());
+      setIntroduction((draft?.introduction ?? '').toString());
+      setSelectedMovies(draftMovies);
+
+      if (allMovies.length === 0 && draftMovies.length > 0) {
+        setAllMovies(draftMovies);
+      }
+
+      setDraftNotice('Draft loaded.');
+    } catch (error) {
+      logger.error('Failed to load draft', { error });
+      setDraftError(error instanceof Error ? error.message : 'Failed to load draft');
+    } finally {
+      setDraftBusy(false);
+    }
+  };
 
   const handlePreview = () => {
     const data = {
@@ -472,6 +550,33 @@ export default function Home({ movies }: HomeProps) {
                 </Typography>
                 <RichTextEditor value={introduction} onChange={setIntroduction} />
               </Box>
+
+              {selectionMode === 'manual' ? (
+                <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent="center">
+                  <Button
+                    variant="outlined"
+                    startIcon={<DownloadOutlinedIcon />}
+                    onClick={handleLoadDraft}
+                    disabled={draftBusy}
+                  >
+                    Load draft
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={<SaveOutlinedIcon />}
+                    onClick={handleSaveDraft}
+                    disabled={draftBusy || !subject.trim() || !canProceed}
+                  >
+                    Save draft
+                  </Button>
+                </Stack>
+              ) : null}
+
+              {selectionMode === 'manual' && (draftNotice || draftError) ? (
+                <Alert severity={draftError ? 'error' : 'success'} sx={{ maxWidth: 520, mx: 'auto' }}>
+                  {draftError ?? draftNotice}
+                </Alert>
+              ) : null}
 
               <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent="center">
                 <Button

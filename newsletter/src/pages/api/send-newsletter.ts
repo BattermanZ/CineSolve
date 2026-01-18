@@ -13,6 +13,35 @@ interface NotionData {
   subject?: string;
 }
 
+function getWatchBaseUrl(): string {
+  const base = process.env.CINESOLVE_WATCH_URL || process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
+  if (!base) {
+    throw new Error('CINESOLVE_WATCH_URL is not set');
+  }
+  return base.endsWith('/') ? base.slice(0, -1) : base;
+}
+
+function getApiKey(): string {
+  const key = process.env.NEWSLETTER_API_KEY;
+  if (!key) {
+    throw new Error('NEWSLETTER_API_KEY is not set');
+  }
+  return key;
+}
+
+async function deleteCurrentDraft(): Promise<void> {
+  const response = await fetch(`${getWatchBaseUrl()}/api/draft`, {
+    method: 'DELETE',
+    headers: {
+      'x-api-key': getApiKey(),
+    },
+  });
+
+  if (response.ok || response.status === 404) return;
+  const errorText = await response.text();
+  throw new Error(`Failed to delete draft: ${response.status} ${response.statusText}. ${errorText}`);
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -66,6 +95,13 @@ export default async function handler(
         logger.info('Sending newsletter');
         const campaignId = await sendNewsletter(subject, emailHtml);
         const sendDurationMs = Date.now() - sendStart;
+
+        try {
+          await deleteCurrentDraft();
+          logger.info('Draft deleted after send');
+        } catch (draftError) {
+          logger.warn('Failed to delete draft after send', { error: draftError });
+        }
 
         logger.info('Newsletter sent', {
           newsletterId,
