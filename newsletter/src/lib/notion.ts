@@ -205,7 +205,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
     // Get movies by category
     const cinemaMovies = sortedData.filter(item => item.type === 'Movie' && item.watchedInCinema);
     const otherMovies = sortedData.filter(item => item.type === 'Movie' && !item.watchedInCinema);
-    const tvShows = sortedData.filter(item => item.type === 'TV Series');
+    const tvShows = sortedData.filter(item => item.type === 'TV Series').reverse();
 
     return {
       movies: [...cinemaMovies, ...otherMovies, ...tvShows],
