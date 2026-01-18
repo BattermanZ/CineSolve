@@ -9,17 +9,6 @@ const nextConfig = {
   },
   output: 'standalone',
   outputFileTracingRoot: __dirname,
-  env: {
-    NEXT_PUBLIC_CINESOLVE_WATCH_URL: process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL,
-    NEXT_PUBLIC_NEWSLETTER_API_KEY: process.env.NEXT_PUBLIC_NEWSLETTER_API_KEY,
-    NOTION_DATABASE_ID: process.env.NOTION_DATABASE_ID,
-    NOTION_API_KEY: process.env.NOTION_API_KEY,
-    LISTMONK_API_URL: process.env.LISTMONK_API_URL,
-    LISTMONK_API_USER: process.env.LISTMONK_API_USER,
-    LISTMONK_API_KEY: process.env.LISTMONK_API_KEY,
-    LISTMONK_LIST_ID: process.env.LISTMONK_LIST_ID,
-    LISTMONK_FROM_EMAIL: process.env.LISTMONK_FROM_EMAIL
-  }
 };
 
 module.exports = nextConfig; 

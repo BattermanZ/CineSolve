@@ -1,10 +1,15 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { deleteNewsletter } from '@/lib/archive';
 import { logger } from '@/lib/logger';
+import { requireInternalAccess } from '@/lib/internal-auth';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'DELETE') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!requireInternalAccess(req, res)) {
+    return;
   }
 
   const { id } = req.query;

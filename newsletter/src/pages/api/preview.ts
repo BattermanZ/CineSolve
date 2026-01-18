@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { generateNewsletterData } from '@/lib/notion';
 import { generateHtml } from '@/lib/template';
 import { logger } from '@/lib/logger';
+import { requireInternalAccess } from '@/lib/internal-auth';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -9,6 +10,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    if (!requireInternalAccess(req, res)) {
+      return;
+    }
+
     logger.info('Generating newsletter preview');
     const data = await generateNewsletterData();
     const html = generateHtml('', data.movies);

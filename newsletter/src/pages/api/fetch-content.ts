@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { getDatabaseProperties } from '@/lib/notion';
 import { logger } from '@/lib/logger';
+import { requireInternalAccess } from '@/lib/internal-auth';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   // Disable caching for this API route
@@ -9,6 +10,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== 'POST') {
     logger.warn('Invalid method called on fetch-content endpoint', { method: req.method });
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!requireInternalAccess(req, res)) {
+    return;
   }
 
   try {

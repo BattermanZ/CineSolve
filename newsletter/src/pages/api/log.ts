@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import fs from 'fs';
 import path from 'path';
+import { requireInternalAccess } from '@/lib/internal-auth';
 
 // Ensure logs directory exists
 const logDir = path.join(process.cwd(), 'logs');
@@ -23,16 +24,32 @@ export default async function handler(
   }
 
   try {
+    if (!requireInternalAccess(req, res)) {
+      return;
+    }
+
     const { level, message } = req.body;
     
     if (!level || !message) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    const timestamp = new Date().toISOString();
-    const logEntry = `[${timestamp}] ${level}: ${message}\n`;
+    if (typeof level !== 'string' || typeof message !== 'string') {
+      return res.status(400).json({ message: 'Invalid payload' });
+    }
 
-    fs.appendFileSync(logFile, logEntry);
+    const normalizedLevel = level.toUpperCase();
+    const allowed = new Set(['INFO', 'WARN', 'ERROR']);
+    if (!allowed.has(normalizedLevel)) {
+      return res.status(400).json({ message: 'Invalid log level' });
+    }
+
+    const trimmedMessage = message.length > 10_000 ? `${message.slice(0, 10_000)}…` : message;
+
+    const timestamp = new Date().toISOString();
+    const logEntry = `[${timestamp}] ${normalizedLevel}: ${trimmedMessage}\n`;
+
+    await fs.promises.appendFile(logFile, logEntry);
 
     // Also log to console in development
     if (process.env.NODE_ENV === 'development') {

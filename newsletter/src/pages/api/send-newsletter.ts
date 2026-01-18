@@ -4,6 +4,7 @@ import { generateHtml, prependOnlineBanner } from '@/lib/template';
 import { sendNewsletter } from '@/lib/listmonk';
 import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
 import { NotionMovie } from '@/types/notion';
+import { requireInternalAccess } from '@/lib/internal-auth';
 
 interface NotionData {
   introduction?: string;
@@ -20,6 +21,10 @@ export default async function handler(
   }
 
   try {
+    if (!requireInternalAccess(req, res)) {
+      return;
+    }
+
     const { introduction, movies, subject } = req.body as NotionData;
 
     // Validate required fields
