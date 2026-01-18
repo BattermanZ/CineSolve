@@ -6,7 +6,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "predev": "DOTENV_CONFIG_PATH=../.env node -r dotenv/config ./node_modules/prisma/build/index.js migrate deploy && DOTENV_CONFIG_PATH=../.env node -r dotenv/config ./node_modules/prisma/build/index.js generate",
+    "predev": "node ./scripts/prisma-runner.mjs migrate deploy && node ./scripts/prisma-runner.mjs generate",
     "dev": "next dev -p 2356",
     "build": "next build --webpack",
     "start": "next start -p 2356",
