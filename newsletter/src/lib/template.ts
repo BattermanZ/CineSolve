@@ -385,15 +385,32 @@ export function prependOnlineBanner(html: string, canonicalUrl?: string) {
     return html;
   }
 
-  const bannerContent = canonicalUrl
-    ? `<a href="${canonicalUrl}" style="color: #c2542d; text-decoration: none; font-weight: 600;">View this newsletter online</a>`
-    : '<span style="color: #444444;">View this newsletter online (link will be included when sent)</span>';
+  const title = 'View this newsletter online';
+  const cta = canonicalUrl
+    ? `
+        <a
+          href="${canonicalUrl}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: inline-block; background-color: #c2542d; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 16px; line-height: 1; padding: 12px 18px; border-radius: 999px;"
+        >
+          🌐 ${title} →
+        </a>
+      `
+    : `
+        <span style="display: inline-block; background-color: #e8ded7; color: #6b5a52; font-weight: 700; font-size: 16px; line-height: 1; padding: 12px 18px; border-radius: 999px;">
+          🌐 ${title}
+        </span>
+        <div style="margin-top: 8px; font-size: 13px; color: #6b5a52;">
+          Link will be included when sent
+        </div>
+      `;
 
   const banner = `
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #F6EFE9; border-bottom: 1px solid #E0D5CC;" data-online-banner="true">
           <tr>
-            <td align="center" style="padding: 12px 16px; font-size: 14px; color: #444444; font-family: Helvetica, Arial, sans-serif;">
-              ${bannerContent}
+            <td align="center" style="padding: 18px 16px; font-family: Helvetica, Arial, sans-serif;">
+              ${cta}
             </td>
           </tr>
         </table>
