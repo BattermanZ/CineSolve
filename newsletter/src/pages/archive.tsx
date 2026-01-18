@@ -20,6 +20,7 @@ import {
   CircularProgress,
   IconButton,
   Box,
+  Pagination,
   Stack
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -37,12 +38,16 @@ interface Newsletter {
 
 interface ArchivePageProps {
   newsletters: Newsletter[];
-  total: number;
-  currentPage: number;
+  pagination: {
+    total: number;
+    pages: number;
+    current: number;
+    limit: number;
+  };
   error?: string;
 }
 
-export default function ArchivePage({ newsletters: initialNewsletters, total, currentPage, error }: ArchivePageProps) {
+export default function ArchivePage({ newsletters: initialNewsletters, pagination, error }: ArchivePageProps) {
   const [newsletters, setNewsletters] = useState(initialNewsletters);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({
@@ -197,7 +202,7 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
               {!error ? (
                 <Chip
                   size="small"
-                  label={`${newsletters.length} shown • ${total} total`}
+                  label={`${newsletters.length} shown • ${pagination.total} total`}
                   variant="outlined"
                 />
               ) : null}
@@ -301,25 +306,20 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
           </Stack>
         )}
 
-        {total > 10 && (
+        {pagination.pages > 1 && (
           <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
-            <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="center">
-              {Array.from({ length: Math.ceil(total / 10) }, (_, i) => i + 1).map((page) => (
-                <Link
-                  key={page}
-                  href={`/archive?page=${page}`}
-                  passHref
-                >
-                  <Button
-                    variant={currentPage === page ? 'contained' : 'outlined'}
-                    size="small"
-                    sx={{ minWidth: 44 }}
-                  >
-                    {page}
-                  </Button>
-                </Link>
-              ))}
-            </Stack>
+            <Pagination
+              count={pagination.pages}
+              page={pagination.current}
+              onChange={(_, page) => {
+                window.location.href = `/archive?page=${page}`;
+              }}
+              color="primary"
+              siblingCount={1}
+              boundaryCount={1}
+              showFirstButton
+              showLastButton
+            />
           </Box>
         )}
           </Paper>
@@ -374,13 +374,12 @@ export default function ArchivePage({ newsletters: initialNewsletters, total, cu
 export const getServerSideProps: GetServerSideProps = async ({ query }) => {
   try {
     const page = Number(query.page) || 1;
-    const { newsletters, total } = await fetchNewsletters(page);
+    const { newsletters, pagination } = await fetchNewsletters(page);
 
     return {
       props: {
         newsletters,
-        total: total || newsletters.length,
-        currentPage: page
+        pagination,
       }
     };
   } catch (error) {
@@ -388,8 +387,7 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => {
     return {
       props: {
         newsletters: [],
-        total: 0,
-        currentPage: 1,
+        pagination: { total: 0, pages: 1, current: 1, limit: 10 },
         error: error instanceof Error ? error.message : 'Failed to load newsletters'
       }
     };
