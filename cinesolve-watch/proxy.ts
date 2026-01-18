@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { limit } from './lib/ratelimit';
+import { logger } from './lib/logger';
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB limit
 
-// Simple Edge-compatible logging
-function logEvent(severity: 'info' | 'warn' | 'error', message: string, data?: any) {
-  const logData = {
-    timestamp: new Date().toISOString(),
-    severity,
-    message,
-    ...data
-  };
-  console.log(JSON.stringify(logData));
+function getOrCreateRequestId(request: NextRequest): string {
+  const existing = request.headers.get('x-request-id');
+  if (existing) return existing;
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
 }
 
 function getClientIp(request: NextRequest): string {
@@ -45,17 +45,25 @@ function normalizeRateLimitPath(pathname: string): string {
 }
 
 export async function proxy(request: NextRequest) {
+  const requestId = getOrCreateRequestId(request);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-request-id', requestId);
+
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
     const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
     if (contentLength > MAX_BODY_SIZE) {
-      logEvent('warn', 'Request entity too large', {
+      logger.warn('Request entity too large', {
+        requestId,
         path: request.nextUrl.pathname,
         ip: getClientIp(request),
         contentLength,
         maxSize: MAX_BODY_SIZE
       });
-      return new NextResponse('Request entity too large', { status: 413 });
+      return new NextResponse('Request entity too large', {
+        status: 413,
+        headers: { 'x-request-id': requestId },
+      });
     }
   }
 
@@ -67,7 +75,8 @@ export async function proxy(request: NextRequest) {
       const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${rateLimitPath}`);
       
       if (!success) {
-        logEvent('warn', 'Rate limit exceeded', {
+        logger.warn('Rate limit exceeded', {
+          requestId,
           ip,
           path: request.nextUrl.pathname,
           rateLimitPath,
@@ -81,16 +90,20 @@ export async function proxy(request: NextRequest) {
             'X-RateLimit-Limit': rateLimit.toString(),
             'X-RateLimit-Remaining': remaining.toString(),
             'X-RateLimit-Reset': reset.toString(),
+            'x-request-id': requestId,
           },
         });
       }
     } catch (error) {
-      logEvent('error', 'Rate limiting error', { error: error instanceof Error ? error.message : String(error) });
+      logger.error('Rate limiting error', {
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+      });
       // Continue without rate limiting if there's an error
     }
   }
 
-  const response = NextResponse.next();
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   const headers = response.headers;
   const isDevelopment = process.env.NODE_ENV === 'development';
   const pathname = request.nextUrl.pathname;
@@ -107,6 +120,7 @@ export async function proxy(request: NextRequest) {
   );
   
   if (request.method === 'OPTIONS') {
+    headers.set('x-request-id', requestId);
     return new NextResponse(null, { 
       status: 204,
       headers: headers
@@ -160,7 +174,8 @@ export async function proxy(request: NextRequest) {
     ];
 
     if (suspiciousPatterns.some(pattern => pattern.test(pathname))) {
-      logEvent('warn', 'Suspicious request detected', {
+      logger.warn('Suspicious request detected', {
+        requestId,
         path: pathname,
         ip: getClientIp(request),
         userAgent: request.headers.get('user-agent')
@@ -189,6 +204,7 @@ export async function proxy(request: NextRequest) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
 
+  headers.set('x-request-id', requestId);
   return response;
 }
 
