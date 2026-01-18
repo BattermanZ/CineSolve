@@ -39,13 +39,14 @@ FROM node:24-alpine AS runner
 WORKDIR /app
 
 RUN apk add --no-cache sqlite openssl && \
-    npm install -g pm2 prisma
+    npm install -g pm2 prisma@6.12.0
 
 # Copy built newsletter assets
 COPY --from=newsletter-builder /app/newsletter/.next/standalone ./newsletter/.next/standalone
 COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/static
 COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/standalone/.next/static
 COPY --from=newsletter-builder /app/newsletter/.next/static ./newsletter/.next/standalone/newsletter/.next/static
+COPY --from=newsletter-builder /app/newsletter/public ./newsletter/public
 COPY --from=newsletter-builder /app/newsletter/package.json ./newsletter/
 
 # Copy built cinesolve-watch assets
