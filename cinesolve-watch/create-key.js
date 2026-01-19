@@ -1,6 +1,41 @@
 const { PrismaClient } = require('@prisma/client');
+const { PrismaLibSql } = require('@prisma/adapter-libsql');
+const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
-const prisma = new PrismaClient();
+const dotenv = require('dotenv');
+const fs = require('fs');
+const path = require('path');
+
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
+
+function resolveSqliteDatabaseUrl(rawUrl) {
+  if (!rawUrl) return undefined;
+  if (!rawUrl.startsWith('file:')) return rawUrl;
+
+  const withoutPrefix = rawUrl.slice('file:'.length);
+  const queryIndex = withoutPrefix.indexOf('?');
+  const pathPart = queryIndex === -1 ? withoutPrefix : withoutPrefix.slice(0, queryIndex);
+  const queryPart = queryIndex === -1 ? '' : withoutPrefix.slice(queryIndex);
+
+  if (!pathPart.startsWith('./') && !pathPart.startsWith('../')) return rawUrl;
+
+  const absoluteDbPath = path.resolve(__dirname, pathPart);
+  fs.mkdirSync(path.dirname(absoluteDbPath), { recursive: true });
+
+  return `file:${absoluteDbPath}${queryPart}`;
+}
+
+const databaseUrl =
+  resolveSqliteDatabaseUrl(process.env.DATABASE_URL) ??
+  `file:${path.join(__dirname, 'prisma', 'database', 'dev.db')}`;
+
+if (databaseUrl.startsWith('file:')) {
+  fs.mkdirSync(path.dirname(databaseUrl.slice('file:'.length)), { recursive: true });
+}
+
+const libsql = createClient({ url: databaseUrl });
+const adapter = new PrismaLibSql(libsql);
+const prisma = new PrismaClient({ adapter });
 
 function getArgValue(flag) {
   const idx = process.argv.indexOf(flag);

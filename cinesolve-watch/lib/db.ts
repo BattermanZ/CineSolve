@@ -1,4 +1,6 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaLibSql } from '@prisma/adapter-libsql';
+import { createClient } from '@libsql/client';
 import fs from 'fs';
 import path from 'path';
 
@@ -46,18 +48,21 @@ export const resolveSqliteDatabaseUrl = (rawUrl: string | undefined) => {
 };
 
 const prismaClientSingleton = () => {
-  const databaseUrl = resolveSqliteDatabaseUrl(process.env.DATABASE_URL);
+  const appRoot = findCinesolveWatchRoot(process.cwd());
+  const defaultDbPath = path.join(appRoot ?? process.cwd(), 'prisma', 'database', 'dev.db');
+  const databaseUrl =
+    resolveSqliteDatabaseUrl(process.env.DATABASE_URL) ?? `file:${defaultDbPath}`;
+
+  if (databaseUrl.startsWith('file:')) {
+    const dbPath = databaseUrl.slice('file:'.length).split('?')[0];
+    if (dbPath) fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+
+  const libsql = createClient({ url: databaseUrl });
+  const adapter = new PrismaLibSql(libsql);
   return new PrismaClient({
     log: ['error', 'warn'],
-    ...(databaseUrl
-      ? {
-          datasources: {
-            db: {
-              url: databaseUrl,
-            },
-          },
-        }
-      : {}),
+    adapter,
   });
 };
 

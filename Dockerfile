@@ -62,6 +62,7 @@ COPY --from=watch-builder --chown=65532:65532 /app/cinesolve-watch/.next/static 
 COPY --from=watch-builder --chown=65532:65532 /app/cinesolve-watch/public ./cinesolve-watch/public
 COPY --from=watch-builder --chown=65532:65532 /app/cinesolve-watch/package.json ./cinesolve-watch/
 COPY --from=watch-builder --chown=65532:65532 /app/cinesolve-watch/prisma ./cinesolve-watch/prisma
+COPY --from=watch-builder --chown=65532:65532 /app/cinesolve-watch/prisma.config.ts ./cinesolve-watch/prisma.config.ts
 
 # Copy production dependencies (required for Prisma CLI + runtime).
 COPY --from=watch-prod-deps --chown=65532:65532 /app/cinesolve-watch/node_modules ./cinesolve-watch/node_modules
