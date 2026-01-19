@@ -1,4 +1,7 @@
 type Level = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
+type AppTag = 'NEWSLETTER';
+
+const APP_TAG: AppTag = 'NEWSLETTER';
 
 let requestIdProvider: (() => string | undefined) | null = null;
 
@@ -64,13 +67,15 @@ function log(level: Level, message: string, data?: unknown) {
   if (level === 'DEBUG' && !isVerbose()) return;
 
   const timestamp = new Date().toISOString();
-  const requestId = requestIdProvider?.();
+  const includeRequestId = isVerbose();
+  const requestId = includeRequestId ? requestIdProvider?.() : undefined;
 
   if (getLogFormat() === 'json') {
     const payload = {
       timestamp,
+      app: APP_TAG,
       level,
-      requestId,
+      ...(requestId ? { requestId } : {}),
       message,
       data: data || undefined,
     };
@@ -78,8 +83,8 @@ function log(level: Level, message: string, data?: unknown) {
     return;
   }
 
-  const rid = requestId ? ` req=${requestId}` : '';
-  const line = `${timestamp} ${level}${rid} ${toSingleLine(message)}${formatDataHuman(data)}`;
+  const rid = requestId ? ` requestId=${requestId}` : '';
+  const line = `[${timestamp}] [${APP_TAG}] ${level}${rid} ${toSingleLine(message)}${formatDataHuman(data)}`;
   writeLine(level, line);
 }
 

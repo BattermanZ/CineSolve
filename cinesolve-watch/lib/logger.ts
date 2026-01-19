@@ -1,6 +1,8 @@
 type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
+type AppTag = 'WATCH';
 
 interface LogMessage {
+  app: AppTag;
   level: LogLevel;
   message: string;
   timestamp: string;
@@ -62,19 +64,21 @@ function safeJson(value: unknown): string {
 }
 
 function formatHuman(message: LogMessage): string {
-  const prefix = `[${message.timestamp}] ${message.level}${message.requestId ? ` requestId=${message.requestId}` : ''}`;
+  const prefix = `[${message.timestamp}] [${message.app}] ${message.level}${message.requestId ? ` requestId=${message.requestId}` : ''}`;
   if (typeof message.data === 'undefined') return `${prefix} ${message.message}`;
   return `${prefix} ${message.message} data=${safeJson(message.data)}`;
 }
 
 class Logger {
   private log(level: LogLevel, message: string, data?: unknown) {
-    const requestId = requestIdProvider?.();
+    const includeRequestId = isVerbose();
+    const requestId = includeRequestId ? requestIdProvider?.() : undefined;
     const logMessage: LogMessage = {
+      app: 'WATCH',
       level,
       message,
       timestamp: new Date().toISOString(),
-      requestId,
+      ...(requestId ? { requestId } : {}),
       ...(typeof data === 'undefined' ? {} : { data }),
     };
 
