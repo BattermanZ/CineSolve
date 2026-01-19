@@ -16,6 +16,20 @@ This app uses the Next.js **App Router** (`cinesolve-watch/app`).
 
 ## API Routes
 
+### `GET|PUT|DELETE /api/draft`
+
+Stores the current newsletter draft (subject, introduction, selected movies) in SQLite.
+
+Auth:
+- Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+
+Notes:
+- Uses a fixed draft ID (`"current"`), so there is only one persisted draft at a time.
+
+Implementation:
+- `cinesolve-watch/app/api/draft/route.ts`
+- `cinesolve-watch/prisma/schema.prisma` (`DraftNewsletter` model)
+
 ### `POST /api/subscribe`
 
 Forwards a subscription request to a Listmonk “subscription form” endpoint.
@@ -146,10 +160,14 @@ Implementation:
 
 ## Middleware Behavior (All Routes)
 
-The app applies a global middleware that:
+The app applies a global Edge middleware (Next 16 “proxy” convention) that:
 - enforces a request size limit for write methods
 - rate-limits `/api/*`
 - sets CORS and security headers
 
 Implementation:
-- `cinesolve-watch/middleware.ts`
+- `cinesolve-watch/proxy.ts`
+
+## Response Headers
+
+For API routes, the server sets an `x-request-id` response header for correlation. The request id is only included in logs when verbose logging is enabled (`CINESOLVE_WATCH_LOG_VERBOSE=1`).

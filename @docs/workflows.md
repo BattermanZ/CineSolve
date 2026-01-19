@@ -1,70 +1,189 @@
 # Workflows
 
+This document describes the main end-to-end workflows for CineSolve using Mermaid diagrams.
+
 ## 1) Curate Content From Notion (Newsletter App)
 
-1. User opens the newsletter UI (`newsletter/src/pages/index.tsx`).
-2. UI calls `POST /api/fetch-content` with either:
-   - `{}` to fetch all items, or
-   - `{ fromDate, toDate }` to fetch a date-bounded set.
-3. Server queries Notion and returns:
-   - a flattened `movies` list
-   - categorized lists (`cinema`, `movies`, `tvShows`)
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as Newsletter UI
+  participant API as newsletter /api/fetch-content
+  participant Notion as Notion API
 
-Endpoints and code:
+  User->>UI: Select optional date range
+  UI->>API: POST { fromDate?, toDate? }
+  API->>Notion: Query database entries
+  Notion-->>API: Paged results
+  API-->>UI: movies + categories (cinema/movies/tvShows)
+```
+
+Implementation:
 - `newsletter/src/pages/api/fetch-content.ts`
 - `newsletter/src/lib/notion.ts`
 
-## 2) Preview Newsletter (Newsletter App)
+## 2) Persist Draft (Newsletter App → Watch App)
 
-1. UI stores selection + introduction in localStorage (`previewData`).
-2. Preview page calls `POST /api/send-newsletter` with header `Preview-Only: true`.
-3. Server returns `{ html, subject }` without sending anything.
+```mermaid
+sequenceDiagram
+  autonumber
+  participant UI as Newsletter UI
+  participant NAPI as newsletter /api/draft
+  participant WAPI as watch /api/draft
+  participant DB as SQLite (watch)
 
-Endpoints and code:
+  UI->>NAPI: GET
+  NAPI->>WAPI: GET (x-api-key)
+  WAPI->>DB: Read DraftNewsletter("current")
+  DB-->>WAPI: Draft or null
+  WAPI-->>NAPI: Draft JSON
+  NAPI-->>UI: Draft JSON
+
+  UI->>NAPI: PUT { subject, introduction, movies[] }
+  NAPI->>WAPI: PUT (x-api-key)
+  WAPI->>DB: Upsert DraftNewsletter("current")
+  DB-->>WAPI: Saved draft
+  WAPI-->>NAPI: Saved draft JSON
+  NAPI-->>UI: Saved draft JSON
+
+  UI->>NAPI: DELETE (after successful send)
+  NAPI->>WAPI: DELETE (x-api-key)
+  WAPI->>DB: Delete DraftNewsletter("current")
+  WAPI-->>NAPI: { success: true }
+  NAPI-->>UI: { success: true }
+```
+
+Implementation:
+- `newsletter/src/pages/api/draft.ts` (proxy)
+- `cinesolve-watch/app/api/draft/route.ts` (storage)
+- `cinesolve-watch/prisma/schema.prisma` (`DraftNewsletter`)
+
+## 3) Preview Newsletter (No Send)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant UI as Newsletter UI
+  participant Preview as newsletter /preview
+  participant API as newsletter /api/send-newsletter
+
+  UI->>Preview: Open preview page
+  Preview->>API: POST (Preview-Only=true)
+  API-->>Preview: { subject, html }
+  Preview-->>UI: Render preview HTML
+```
+
+Implementation:
 - `newsletter/src/pages/preview.tsx`
 - `newsletter/src/pages/api/send-newsletter.ts`
 
-## 3) Send Newsletter (Archive → Listmonk)
+## 4) Send Newsletter (Archive → Listmonk)
 
-This is the “send” happy-path:
+```mermaid
+sequenceDiagram
+  autonumber
+  participant UI as Newsletter UI
+  participant API as newsletter /api/send-newsletter
+  participant Watch as watch /api/newsletters
+  participant Listmonk as Listmonk API
 
-1. Newsletter app generates HTML from selected movies.
-2. Newsletter app archives the HTML in the watch app by calling `POST {WATCH}/api/newsletters` (authenticated via `x-api-key`).
-3. Newsletter app inserts an “online view” banner into the HTML using the returned `canonicalUrl`.
-4. Newsletter app creates + starts a Listmonk campaign.
+  UI->>API: POST { subject, introduction, movies[] }
+  API->>API: Generate HTML from template
+  API->>Watch: POST /api/newsletters (x-api-key)
+  Watch-->>API: { id, canonicalUrl }
+  API->>API: Insert "view online" link using canonicalUrl
+  API->>Listmonk: POST /campaigns
+  Listmonk-->>API: { campaignId }
+  API->>Listmonk: PUT /campaigns/{id}/status running
+  Listmonk-->>API: OK
+  API-->>UI: { success: true, campaignId, canonicalUrl }
 
-Rollback behavior:
-- If Listmonk send fails after archiving, the newsletter app attempts to delete the archived newsletter by calling `DELETE {WATCH}/api/newsletters/:id` (also authenticated via `x-api-key`).
+  alt Listmonk send fails after archive
+    API->>Watch: DELETE /api/newsletters/{id} (x-api-key)
+    Watch-->>API: { success: true }
+    API-->>UI: { success: false, error }
+  end
+```
 
-Endpoints and code:
+Implementation:
 - `newsletter/src/pages/api/send-newsletter.ts`
+- `newsletter/src/lib/template.ts`
 - `newsletter/src/lib/archive.ts`
-- `newsletter/src/lib/template.ts` (online banner)
 - `newsletter/src/lib/listmonk.ts`
 - `cinesolve-watch/app/api/newsletters/route.ts`
 - `cinesolve-watch/app/api/newsletters/[id]/route.ts`
 
-## 4) Public Archive Browsing (Watch App)
+## 5) Public Archive Browsing (Watch App)
 
-1. User visits `/newsletters` which queries the database server-side.
-2. User clicks a newsletter to view `/newsletters/[id]`.
-3. The watch app renders stored HTML (with some layout transformations) server-side.
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Reader
+  participant WatchUI as Watch UI
+  participant API as watch /api/newsletters
+  participant DB as SQLite (watch)
 
-Code:
+  Reader->>WatchUI: GET /newsletters
+  WatchUI->>API: GET /api/newsletters?page&limit
+  API->>DB: Query newsletter metadata (paged)
+  DB-->>API: List + pagination
+  API-->>WatchUI: JSON response
+  WatchUI-->>Reader: Render list
+
+  Reader->>WatchUI: GET /newsletters/{id}
+  WatchUI->>API: GET /api/newsletters/{id}
+  API->>DB: Fetch newsletter HTML
+  DB-->>API: Newsletter record
+  API-->>WatchUI: Newsletter JSON
+  WatchUI-->>Reader: Render stored HTML
+```
+
+Implementation:
 - `cinesolve-watch/app/newsletters/page.tsx`
 - `cinesolve-watch/app/newsletters/[id]/page.tsx`
-- `cinesolve-watch/prisma/schema.prisma`
+- `cinesolve-watch/app/api/newsletters/route.ts`
+- `cinesolve-watch/app/api/newsletters/[id]/route.ts`
 
-## 5) “Where To Watch” Lookup (Watch App)
+## 6) “Where To Watch” Lookup (Watch App)
 
-1. User visits `/watch/[imdbId]`.
-2. Server validates IMDb ID format.
-3. Server checks cache (`StreamingCache`).
-4. If not cached, server rate-limits and calls the Movie of the Night API.
-5. Server transforms the response, stores it in cache (30 days), and renders a country-grouped view.
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Reader
+  participant WatchUI as Watch UI
+  participant Cache as SQLite (StreamingCache)
+  participant API as Movie of the Night API
 
-Code:
+  Reader->>WatchUI: GET /watch/{imdbId}
+  WatchUI->>WatchUI: Validate imdbId format
+  WatchUI->>Cache: Lookup cached streaming info
+  alt Cache hit
+    Cache-->>WatchUI: Cached data
+    WatchUI-->>Reader: Render result
+  else Cache miss
+    WatchUI->>API: Fetch availability (rate-limited)
+    API-->>WatchUI: Availability payload
+    WatchUI->>Cache: Store result with expiresAt
+    WatchUI-->>Reader: Render result
+  end
+```
+
+Implementation:
 - `cinesolve-watch/app/watch/[imdbId]/page.tsx`
 - `cinesolve-watch/lib/streaming.ts`
 - `cinesolve-watch/lib/cache.ts`
 
+## Observability (Logs)
+
+```mermaid
+  flowchart TD
+	  A[Container stdout/stderr] --> W[[WATCH logs]]
+	  A --> N[[NEWSLETTER logs]]
+	  W --> P1["Prefix: [WATCH]"]
+	  N --> P2["Prefix: [NEWSLETTER]"]
+	  W --> R1[x-request-id response header]
+	  N --> R2[x-request-id response header]
+	  R1 --> V1[Logged only when CINESOLVE_WATCH_LOG_VERBOSE=1]
+	  R2 --> V2[Logged only when NEWSLETTER_LOG_VERBOSE=1]
+```

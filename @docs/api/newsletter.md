@@ -14,6 +14,18 @@ This app uses the Next.js **Pages Router** (`newsletter/src/pages`).
 
 ## API Routes
 
+### `GET|PUT|DELETE /api/draft`
+
+Persists the current newsletter draft (subject, introduction, selected items).
+
+This API route is a proxy to the watch app (`{WATCH}/api/draft`) and includes the `x-api-key` header.
+
+Auth / hardening:
+- Requires internal access checks (same-origin; optional `NEWSLETTER_INTERNAL_TOKEN`).
+
+Implementation:
+- `newsletter/src/pages/api/draft.ts`
+
 ### `POST /api/fetch-content`
 
 Fetches Notion content, optionally filtered by date.
@@ -100,3 +112,13 @@ Implementation:
 - Listmonk API: campaign creation + sending (`LISTMONK_*`)
 - Watch app API: archive storage (`CINESOLVE_WATCH_URL` + `NEWSLETTER_API_KEY`)
 
+## Internal Access Controls (Local App Hardening)
+
+Sensitive API routes use a lightweight internal-access guard:
+- Browser requests must be same-origin (CSRF-style protection).
+- Optional token gate via `NEWSLETTER_INTERNAL_TOKEN`:
+  - `x-internal-token: <token>` or
+  - `Authorization: Bearer <token>`
+
+Implementation:
+- `newsletter/src/lib/internal-auth.ts`
