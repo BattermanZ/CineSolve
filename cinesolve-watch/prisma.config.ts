@@ -1,15 +1,12 @@
 import { defineConfig } from 'prisma/config';
+import path from 'node:path';
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl =
+  process.env.DATABASE_URL ?? `file:${path.join(process.cwd(), 'prisma', 'database', 'dev.db')}`;
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  ...(databaseUrl
-    ? {
-        datasource: {
-          url: databaseUrl,
-        },
-      }
-    : {}),
+  datasource: {
+    url: databaseUrl,
+  },
 });
-

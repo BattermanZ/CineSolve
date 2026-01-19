@@ -10,6 +10,7 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   reactStrictMode: true,
   poweredByHeader: false,
+  serverExternalPackages: ['@prisma/adapter-libsql', '@libsql/client'],
   
   // Security headers
   async headers() {

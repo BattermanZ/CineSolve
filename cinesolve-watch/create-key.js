@@ -1,6 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
 const { PrismaLibSql } = require('@prisma/adapter-libsql');
-const { createClient } = require('@libsql/client');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
 const fs = require('fs');
@@ -33,8 +32,7 @@ if (databaseUrl.startsWith('file:')) {
   fs.mkdirSync(path.dirname(databaseUrl.slice('file:'.length)), { recursive: true });
 }
 
-const libsql = createClient({ url: databaseUrl });
-const adapter = new PrismaLibSql(libsql);
+const adapter = new PrismaLibSql({ url: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 
 function getArgValue(flag) {

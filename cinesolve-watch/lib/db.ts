@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaLibSql } from '@prisma/adapter-libsql';
-import { createClient } from '@libsql/client';
 import fs from 'fs';
 import path from 'path';
 
@@ -16,7 +15,7 @@ const findCinesolveWatchRoot = (startDir: string) => {
   if (fs.existsSync(nested)) return path.join(startDir, 'cinesolve-watch');
 
   let current = startDir;
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 32; i += 1) {
     const candidate = path.join(current, 'prisma', 'schema.prisma');
     if (fs.existsSync(candidate)) return current;
     const parent = path.dirname(current);
@@ -58,8 +57,9 @@ const prismaClientSingleton = () => {
     if (dbPath) fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
 
-  const libsql = createClient({ url: databaseUrl });
-  const adapter = new PrismaLibSql(libsql);
+  process.env.DATABASE_URL = databaseUrl;
+
+  const adapter = new PrismaLibSql({ url: databaseUrl });
   return new PrismaClient({
     log: ['error', 'warn'],
     adapter,
