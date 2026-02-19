@@ -3,6 +3,65 @@ import { convertRatingToMoons } from './utils';
 
 const STREAMING_BASE_URL = process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL || 'http://localhost:2356';
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function looksLikeHtml(input: string): boolean {
+  // We treat the introduction as HTML only if it contains common rich-text tags.
+  // This avoids misclassifying plain text like "<not-a-tag>" as HTML.
+  return /<(p|br|h[1-6]|ul|ol|li|blockquote|a|strong|em|code|pre|span|div)\b/i.test(input);
+}
+
+function styleIntroductionHtml(html: string): string {
+  // We treat introductions as "line break driven" rather than paragraph driven.
+  // TipTap uses <p> blocks by default, but the newsletter intro should not add extra spacing per <p>.
+  const basePStyle = 'margin: 0; font-size: 16px !important; line-height: 1.6 !important;';
+
+  // Drop empty paragraphs created by editors (<p></p> or <p><br></p>).
+  const withoutEmptyParagraphs = html.replace(/<p\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
+
+  // If there is already a style attribute, prepend our base style (so later rules can still override).
+  return withoutEmptyParagraphs.replace(/<p\b([^>]*)>/gi, (match, attrs: string) => {
+    const hasStyle = /\sstyle\s*=/.test(attrs);
+    if (!hasStyle) {
+      return `<p style="${basePStyle}"${attrs}>`;
+    }
+
+    return match.replace(/style\s*=\s*(['"])([\s\S]*?)\1/i, (_m, q: string, existing: string) => {
+      const combined = `${basePStyle} ${existing}`.trim();
+      return `style=${q}${combined}${q}`;
+    });
+  });
+}
+
+function renderIntroduction(introduction: string): string {
+  const trimmed = introduction.trim();
+  if (!trimmed) return '';
+
+  if (looksLikeHtml(trimmed)) {
+    return styleIntroductionHtml(trimmed);
+  }
+
+  return trimmed
+    .split('\n')
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map(
+      (paragraph) => `
+                <p style="margin: 0 0 16px 0; font-size: 16px !important; line-height: 1.6 !important;">
+                  ${escapeHtml(paragraph)}
+                </p>
+              `
+    )
+    .join('');
+}
+
 export function generateHtml(introduction: string, movies: NotionMovie[]) {
   const cinemaMovies = movies.filter((movie) => movie.type === 'Movie' && movie.watchedInCinema);
   const otherMovies = movies.filter((movie) => movie.type === 'Movie' && !movie.watchedInCinema);
@@ -264,11 +323,7 @@ export function generateHtml(introduction: string, movies: NotionMovie[]) {
           <div class="content" style="padding: 40px;">
             <!-- Introduction text -->
             <div style="font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.6; color: #000000; margin-bottom: 40px; padding: 0 16px;">
-              ${introduction.split('\n').map(paragraph => `
-                <p style="margin: 0 0 16px 0; font-size: 16px !important; line-height: 1.6 !important;">
-                  ${paragraph}
-                </p>
-              `).join('')}
+              ${renderIntroduction(introduction)}
             </div>
 
             <!-- Separator after introduction -->
@@ -330,15 +385,32 @@ export function prependOnlineBanner(html: string, canonicalUrl?: string) {
     return html;
   }
 
-  const bannerContent = canonicalUrl
-    ? `<a href="${canonicalUrl}" style="color: #c2542d; text-decoration: none; font-weight: 600;">View this newsletter online</a>`
-    : '<span style="color: #444444;">View this newsletter online (link will be included when sent)</span>';
+  const title = 'View this newsletter online';
+  const cta = canonicalUrl
+    ? `
+        <a
+          href="${canonicalUrl}"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: inline-block; background-color: #c2542d; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 16px; line-height: 1; padding: 12px 18px; border-radius: 999px;"
+        >
+          🌐 ${title} →
+        </a>
+      `
+    : `
+        <span style="display: inline-block; background-color: #e8ded7; color: #6b5a52; font-weight: 700; font-size: 16px; line-height: 1; padding: 12px 18px; border-radius: 999px;">
+          🌐 ${title}
+        </span>
+        <div style="margin-top: 8px; font-size: 13px; color: #6b5a52;">
+          Link will be included when sent
+        </div>
+      `;
 
   const banner = `
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #F6EFE9; border-bottom: 1px solid #E0D5CC;" data-online-banner="true">
           <tr>
-            <td align="center" style="padding: 12px 16px; font-size: 14px; color: #444444; font-family: Helvetica, Arial, sans-serif;">
-              ${bannerContent}
+            <td align="center" style="padding: 18px 16px; font-family: Helvetica, Arial, sans-serif;">
+              ${cta}
             </td>
           </tr>
         </table>

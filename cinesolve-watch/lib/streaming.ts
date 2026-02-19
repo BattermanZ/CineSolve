@@ -157,6 +157,8 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
     await checkRateLimit();
 
     // Fetch from API without country parameter to get all countries
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
     const response = await fetch(
       `https://${process.env.MOVIE_OF_NIGHT_API_HOST}/shows/${imdbId}?output_language=en`,
       {
@@ -164,8 +166,11 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
           'X-RapidAPI-Key': process.env.MOVIE_OF_NIGHT_API_KEY || '',
           'X-RapidAPI-Host': process.env.MOVIE_OF_NIGHT_API_HOST || '',
         },
+        signal: controller.signal,
       }
-    );
+    ).finally(() => {
+      clearTimeout(timeout);
+    });
 
     if (!response.ok) {
       if (response.status === 404) {
@@ -230,6 +235,10 @@ export async function getStreamingInfo(imdbId: string): Promise<StreamingInfo> {
 
     return streamingInfo;
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      logger.error('Movie of the Night API request timed out', { imdbId });
+      throw new Error('Streaming provider request timed out. Please try again.');
+    }
     logger.error('Failed to fetch streaming info:', { error, imdbId });
     throw error;
   }

@@ -34,6 +34,17 @@
 **/coverage
 **/.nyc_output
 
+# TypeScript incremental build info
+**/*.tsbuildinfo
+
+# Next/Turbo caches
+**/.turbo
+**/.swc
+**/.eslintcache
+
+# Local SQLite DBs (dev)
+**/prisma/database/*.db
+
 # Misc
 .DS_Store
 *.pem 

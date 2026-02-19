@@ -8,9 +8,7 @@ const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
 if (typeof window === 'undefined') {
   logger.info('Environment variables loaded', {
     hasWatchUrl: !!CINESOLVE_WATCH_URL,
-    hasApiKey: !!NEWSLETTER_API_KEY,
-    watchUrl: CINESOLVE_WATCH_URL,
-    apiKey: NEWSLETTER_API_KEY
+    hasApiKey: !!NEWSLETTER_API_KEY
   });
 }
 
@@ -23,7 +21,16 @@ interface Newsletter {
   canonicalUrl?: string;
 }
 
-export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newsletter[], total: number }> {
+interface NewsletterPagination {
+  total: number;
+  pages: number;
+  current: number;
+  limit: number;
+}
+
+export async function fetchNewsletters(
+  page = 1
+): Promise<{ newsletters: Newsletter[]; pagination: NewsletterPagination }> {
   if (!CINESOLVE_WATCH_URL) {
     throw new Error('CINESOLVE_WATCH_URL is not set');
   }
@@ -50,7 +57,12 @@ export async function fetchNewsletters(page = 1): Promise<{ newsletters: Newslet
 
   return {
     newsletters: data.newsletters,
-    total: data.pagination?.total || data.newsletters.length
+    pagination: {
+      total: data.pagination?.total ?? data.newsletters.length,
+      pages: data.pagination?.pages ?? 1,
+      current: data.pagination?.current ?? page,
+      limit: data.pagination?.limit ?? 10,
+    },
   };
 }
 

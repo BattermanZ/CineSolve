@@ -1,11 +1,28 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
-import { Container, Typography, Button, Box, Paper, TextField, List, ListItem, ListItemText, ToggleButtonGroup, ToggleButton } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Divider,
+  LinearProgress,
+  Paper,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material';
 import PreviewIcon from '@mui/icons-material/Preview';
 import SendIcon from '@mui/icons-material/Send';
 import SearchIcon from '@mui/icons-material/Search';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
 import RichTextEditor from '@/components/RichTextEditor';
 import MovieSelector from '@/components/MovieSelector';
+import SelectableMovieList from '@/components/SelectableMovieList';
 import { logger } from '@/lib/logger';
 import { NotionMovie } from '@/types/notion';
 import ArchiveIcon from '@mui/icons-material/Archive';
@@ -13,8 +30,17 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import Link from 'next/link';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import StarIcon from '@mui/icons-material/Star';
-import DiamondIcon from '@mui/icons-material/Diamond';
+import { formatDistanceToNow } from 'date-fns';
+import {
+  getSelectedMovies,
+  markSeen,
+  mergeAutoSelection,
+  pruneSelection,
+  setMany,
+  toggleSelection,
+  type SeenById,
+  type SelectionById,
+} from '@/lib/selection';
 
 interface HomeProps {
   movies?: NotionMovie[];
@@ -27,6 +53,12 @@ interface HomeProps {
 
 type SelectionMode = 'date' | 'manual';
 
+const SELECTION_PRUNE_AFTER_FETCHES = 10;
+
+type DraftStatus =
+  | { state: 'empty' }
+  | { state: 'saved'; updatedAt?: string };
+
 export default function Home({ movies }: HomeProps) {
   const initialMovies = movies ?? [];
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('date');
@@ -35,10 +67,24 @@ export default function Home({ movies }: HomeProps) {
   const [dateError, setDateError] = useState('');
   const [introduction, setIntroduction] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [fetchedData, setFetchedData] = useState<HomeProps | null>(null);
   const [subject, setSubject] = useState('');
   const [selectedMovies, setSelectedMovies] = useState<NotionMovie[]>([]);
   const [allMovies, setAllMovies] = useState<NotionMovie[]>(initialMovies);
+  const [dateSelection, setDateSelection] = useState<SelectionById>({});
+  const [dateSeen, setDateSeen] = useState<SeenById>({});
+  const [fetchSeq, setFetchSeq] = useState(0);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftStatus, setDraftStatus] = useState<DraftStatus>({ state: 'empty' });
+
+  const fetchedMovies = useMemo(() => fetchedData?.movies ?? [], [fetchedData]);
+  const selectedFetchedMovies = useMemo(
+    () => getSelectedMovies(fetchedMovies, dateSelection),
+    [fetchedMovies, dateSelection]
+  );
 
   const validateDates = () => {
     if (!fromDate) {
@@ -58,6 +104,9 @@ export default function Home({ movies }: HomeProps) {
 
     try {
       setLoading(true);
+      setFetchError(null);
+      const nextSeq = fetchSeq + 1;
+      setFetchSeq(nextSeq);
       const response = await fetch('/api/fetch-content', {
         method: 'POST',
         headers: {
@@ -74,8 +123,15 @@ export default function Home({ movies }: HomeProps) {
 
       const data = await response.json();
       setFetchedData(data);
+      const fetched = (data.movies ?? []) as NotionMovie[];
+      const mergedSelection = mergeAutoSelection(dateSelection, fetched);
+      const mergedSeen = markSeen(dateSeen, nextSeq, fetched);
+      const pruned = pruneSelection(mergedSelection, mergedSeen, nextSeq, SELECTION_PRUNE_AFTER_FETCHES);
+      setDateSelection(pruned.selection);
+      setDateSeen(pruned.seen);
     } catch (error) {
       logger.error('Failed to fetch content', { error });
+      setFetchError(error instanceof Error ? error.message : 'Failed to fetch content');
     } finally {
       setLoading(false);
     }
@@ -84,6 +140,7 @@ export default function Home({ movies }: HomeProps) {
   const handleLoadAllMovies = async () => {
     try {
       setLoading(true);
+      setFetchError(null);
       const response = await fetch('/api/fetch-content', {
         method: 'POST',
         headers: {
@@ -100,15 +157,120 @@ export default function Home({ movies }: HomeProps) {
       setAllMovies(data.movies || []);
     } catch (error) {
       logger.error('Failed to fetch all movies', { error });
+      setFetchError(error instanceof Error ? error.message : 'Failed to fetch content');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const moviesForNewsletter = selectionMode === 'date' ? selectedFetchedMovies : selectedMovies;
+  const canProceed = moviesForNewsletter.length > 0;
+
+  const refreshDraftStatus = useCallback(async () => {
+    try {
+      const response = await fetch('/api/draft', { method: 'GET' });
+      if (response.status === 404) {
+        setDraftStatus({ state: 'empty' });
+        return;
+      }
+      if (!response.ok) {
+        setDraftStatus({ state: 'empty' });
+        return;
+      }
+
+      const draft = await response.json();
+      const updatedAt = typeof draft?.updatedAt === 'string' ? draft.updatedAt : undefined;
+      setDraftStatus({ state: 'saved', updatedAt });
+    } catch {
+      setDraftStatus({ state: 'empty' });
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshDraftStatus();
+  }, [refreshDraftStatus]);
+
+  const handleSaveDraft = async () => {
+    if (!subject.trim() || !canProceed) return;
+
+    try {
+      setDraftBusy(true);
+      setDraftNotice(null);
+      setDraftError(null);
+
+      const response = await fetch('/api/draft', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          subject: subject.trim(),
+          introduction,
+          movies: moviesForNewsletter,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(body || 'Failed to save draft');
+      }
+
+      const draft = await response.json().catch(() => null);
+      const updatedAt = typeof draft?.updatedAt === 'string' ? draft.updatedAt : undefined;
+      setDraftStatus({ state: 'saved', updatedAt });
+      setDraftNotice('Draft saved.');
+    } catch (error) {
+      logger.error('Failed to save draft', { error });
+      setDraftError(error instanceof Error ? error.message : 'Failed to save draft');
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  const handleLoadDraft = async () => {
+    try {
+      setDraftBusy(true);
+      setDraftNotice(null);
+      setDraftError(null);
+
+      const response = await fetch('/api/draft', { method: 'GET' });
+      if (response.status === 404) {
+        setDraftNotice('No saved draft found.');
+        setDraftStatus({ state: 'empty' });
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(body || 'Failed to load draft');
+      }
+
+      const draft = await response.json();
+      const draftMovies = (draft?.movies ?? []) as NotionMovie[];
+
+      setSelectionMode('manual');
+      setSubject((draft?.subject ?? '').toString());
+      setIntroduction((draft?.introduction ?? '').toString());
+      setSelectedMovies(draftMovies);
+
+      if (allMovies.length === 0 && draftMovies.length > 0) {
+        setAllMovies(draftMovies);
+      }
+
+      const updatedAt = typeof draft?.updatedAt === 'string' ? draft.updatedAt : undefined;
+      setDraftStatus({ state: 'saved', updatedAt });
+      setDraftNotice('Draft loaded.');
+    } catch (error) {
+      logger.error('Failed to load draft', { error });
+      setDraftError(error instanceof Error ? error.message : 'Failed to load draft');
+    } finally {
+      setDraftBusy(false);
     }
   };
 
   const handlePreview = () => {
     const data = {
       introduction,
-      movies: selectionMode === 'date' ? fetchedData?.movies : selectedMovies,
+      movies: moviesForNewsletter,
       subject: `CineSolve - ${subject}`
     };
     
@@ -117,8 +279,7 @@ export default function Home({ movies }: HomeProps) {
   };
 
   const handleSend = async () => {
-    const movies = selectionMode === 'date' ? fetchedData?.movies : selectedMovies;
-    if (!movies) return;
+    if (!canProceed) return;
     
     try {
       const response = await fetch('/api/send-newsletter', {
@@ -128,7 +289,7 @@ export default function Home({ movies }: HomeProps) {
         },
         body: JSON.stringify({
           introduction,
-          movies,
+          movies: moviesForNewsletter,
           subject: `CineSolve - ${subject}`
         }),
       });
@@ -138,6 +299,7 @@ export default function Home({ movies }: HomeProps) {
       }
 
       logger.info('Newsletter sent successfully');
+      setDraftStatus({ state: 'empty' });
     } catch (error) {
       logger.error('Failed to send newsletter', { error });
     }
@@ -152,105 +314,138 @@ export default function Home({ movies }: HomeProps) {
     }
   };
 
-  const renderMovieList = (movies: NotionMovie[]) => (
-    <List dense>
-      {movies.map((movie) => (
-        <ListItem key={movie.id}>
-          <ListItemText
-            primary={
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <span>{movie.title}</span>
-                {movie.top && (
-                  <StarIcon sx={{ color: '#2196f3', width: 18, height: 18 }} />
-                )}
-                {movie.hiddenGem && (
-                  <DiamondIcon sx={{ color: '#9c27b0', width: 18, height: 18 }} />
-                )}
-              </Box>
-            }
-            secondary={
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="caption" sx={{ color: '#666' }}>
-                    {movie.watchDate ? new Date(movie.watchDate).toLocaleDateString() : 'No date'}
-                  </Typography>
-                  {movie.aurelRating && (
-                    <Typography variant="caption" sx={{ color: '#1976d2' }}>
-                      Aurel: {movie.aurelRating}
-                    </Typography>
-                  )}
-                  {movie.nadineRating && (
-                    <Typography variant="caption" sx={{ color: '#e91e63' }}>
-                      Nadine: {movie.nadineRating}
-                    </Typography>
-                  )}
-                </Box>
-              </Box>
-            }
-            sx={{ 
-              '& .MuiListItemText-primary': { 
-                fontWeight: 500,
-                color: '#2c3e50'
-              }
-            }}
-          />
-        </ListItem>
-      ))}
-    </List>
-  );
-
   return (
     <>
       <Head>
-        <title>Send Newsletter</title>
+        <title>CineSolve Newsletter</title>
       </Head>
-      <Container maxWidth="md" sx={{ py: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Typography variant="h4" component="h1">
-            Send Newsletter
-          </Typography>
-          <Link href="/archive" passHref>
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<ArchiveIcon />}
-            >
-              View Archive
-            </Button>
-          </Link>
-        </Box>
-        <Paper sx={{ p: 4, mb: 4 }}>
-          <Typography variant="h2" component="h1" gutterBottom sx={{ color: '#1976d2', fontWeight: 'bold', mb: 3 }}>
-            CineSolve
-          </Typography>
 
-          <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" gutterBottom>
-              Selection Mode
+      <Box
+        component="header"
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          color: 'common.white',
+          borderBottom: '1px solid',
+          borderColor: 'rgba(255,255,255,0.12)',
+          background:
+            'linear-gradient(135deg, rgba(15,118,110,1) 0%, rgba(79,70,229,1) 100%)',
+        }}
+      >
+        <Box sx={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.16)' }} />
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: "url('/newsletter-pattern.svg')",
+            opacity: 0.22,
+          }}
+        />
+        <Container maxWidth="lg" sx={{ position: 'relative', py: { xs: 3, sm: 6 } }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
+                CineSolve Newsletter
+              </Typography>
+              <Chip
+                size="small"
+                label="Internal"
+                sx={{
+                  color: 'common.white',
+                  borderColor: 'rgba(255,255,255,0.35)',
+                  backgroundColor: 'rgba(255,255,255,0.10)',
+                }}
+                variant="outlined"
+              />
+            </Stack>
+
+            <Link href="/archive" passHref>
+              <Button
+                variant="contained"
+                startIcon={<ArchiveIcon />}
+                sx={{
+                  backgroundImage: 'none',
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
+                }}
+              >
+                Archive
+              </Button>
+            </Link>
+          </Stack>
+
+          <Stack spacing={1} sx={{ mt: { xs: 2.5, sm: 4 } }}>
+            <Typography variant="h3" sx={{ fontWeight: 900, letterSpacing: -0.8, lineHeight: 1.05 }}>
+              Build tonight&apos;s newsletter
+            </Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,0.86)', maxWidth: 720 }}>
+              Fetch reviews from Notion, curate the selection, write a short intro, then preview or send.
+            </Typography>
+          </Stack>
+
+          {loading ? <LinearProgress sx={{ mt: 3, backgroundColor: 'rgba(255,255,255,0.18)' }} /> : null}
+        </Container>
+      </Box>
+
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 4 } }}>
+        <Stack spacing={{ xs: 2, sm: 3 }} sx={{ mt: { xs: -3, sm: -5 } }}>
+          <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} justifyContent="space-between" gap={1.5} sx={{ mb: 2 }}>
+              <Box>
+                <Typography variant="h5" sx={{ fontWeight: 900, letterSpacing: -0.4 }}>
+                  Builder
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Step 1: choose mode and pick items. Step 2: compose and send.
+                </Typography>
+              </Box>
+              <Chip
+                size="small"
+                label={`${moviesForNewsletter.length} selected`}
+                color={canProceed ? 'primary' : 'default'}
+                variant={canProceed ? 'filled' : 'outlined'}
+              />
+              <Chip
+                size="small"
+                label={
+                  draftStatus.state === 'saved'
+                    ? `Draft: saved${draftStatus.updatedAt ? ` • ${formatDistanceToNow(new Date(draftStatus.updatedAt), { addSuffix: true })}` : ''}`
+                    : 'Draft: empty'
+                }
+                variant="outlined"
+                sx={{ fontWeight: 600 }}
+              />
+            </Stack>
+
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+              Selection mode
             </Typography>
             <ToggleButtonGroup
               value={selectionMode}
               exclusive
               onChange={handleSelectionModeChange}
               aria-label="selection mode"
-              sx={{ mb: 3 }}
+              sx={{ mb: 2, flexWrap: 'wrap' }}
             >
               <ToggleButton value="date" aria-label="date based">
                 <CalendarMonthIcon sx={{ mr: 1 }} />
-                Date Based
+                Date based
               </ToggleButton>
               <ToggleButton value="manual" aria-label="manual selection">
                 <FormatListBulletedIcon sx={{ mr: 1 }} />
-                Manual Selection
+                Manual
               </ToggleButton>
             </ToggleButtonGroup>
 
+            {fetchError ? <Alert severity="error" sx={{ mb: 2 }}>{fetchError}</Alert> : null}
+
             {selectionMode === 'date' ? (
-              <Box sx={{ display: 'flex', gap: 2, flexDirection: 'column' }}>
-                <Box sx={{ display: 'flex', gap: 2, width: '100%' }}>
+              <Stack spacing={2}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <TextField
                     type="date"
-                    label="From Date"
+                    label="From date"
                     value={fromDate}
                     onChange={(e) => {
                       setFromDate(e.target.value);
@@ -262,7 +457,7 @@ export default function Home({ movies }: HomeProps) {
                   />
                   <TextField
                     type="date"
-                    label="To Date (optional)"
+                    label="To date (optional)"
                     value={toDate}
                     onChange={(e) => {
                       setToDate(e.target.value);
@@ -270,57 +465,74 @@ export default function Home({ movies }: HomeProps) {
                     }}
                     InputLabelProps={{ shrink: true }}
                     fullWidth
-                  error={Boolean(dateError) && Boolean(toDate) && new Date(toDate) < new Date(fromDate)}
+                    error={Boolean(dateError) && Boolean(toDate) && new Date(toDate) < new Date(fromDate)}
                   />
-                </Box>
+                </Stack>
                 {dateError && (
                   <Typography color="error" variant="caption" sx={{ pl: 1 }}>
                     {dateError}
                   </Typography>
                 )}
-                <Button
-                  variant="contained"
-                  startIcon={<SearchIcon />}
-                  onClick={handleFetch}
-                  disabled={loading || !fromDate || !!dateError}
-                >
-                  Fetch Content
-                </Button>
+                <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ sm: 'center' }}>
+                  <Button
+                    variant="contained"
+                    startIcon={<SearchIcon />}
+                    onClick={handleFetch}
+                    disabled={loading || !fromDate || !!dateError}
+                  >
+                    Fetch content
+                  </Button>
+                  {fetchedMovies.length ? (
+                    <Typography variant="caption" color="text.secondary">
+                      Selected {selectedFetchedMovies.length} / {fetchedMovies.length}
+                    </Typography>
+                  ) : null}
+                </Stack>
 
                 {/* Display fetched movies in date mode */}
                 {fetchedData && fetchedData.movies && (
-                  <Paper sx={{ p: 3, mt: 2 }}>
-                    <Typography variant="h6" gutterBottom>
-                      Fetched Content ({fetchedData.movies.length} items)
-                    </Typography>
+                  <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mt: 1 }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                      <Typography variant="h6">Fetched content</Typography>
+                      <Chip size="small" label={`${selectedFetchedMovies.length} selected`} />
+                    </Stack>
                     
                     {/* Cinema Movies */}
                     {fetchedData.categories?.cinema.length ? (
                       <Box sx={{ mb: 3 }}>
-                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
-                          🎬 Seen in Cinema ({fetchedData.categories.cinema.length})
-                        </Typography>
-                        {renderMovieList(fetchedData.categories.cinema)}
+                        <SelectableMovieList
+                          title={`Seen in cinema (${fetchedData.categories.cinema.length})`}
+                          movies={fetchedData.categories.cinema}
+                          selection={dateSelection}
+                          onToggle={(id) => setDateSelection((prev) => toggleSelection(prev, id))}
+                          onSetAll={(ids, value) => setDateSelection((prev) => setMany(prev, ids, value))}
+                        />
                       </Box>
                     ) : null}
 
                     {/* Other Movies */}
                     {fetchedData.categories?.movies.length ? (
                       <Box sx={{ mb: 3 }}>
-                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
-                          Movies ({fetchedData.categories.movies.length})
-                        </Typography>
-                        {renderMovieList(fetchedData.categories.movies)}
+                        <SelectableMovieList
+                          title={`Movies (${fetchedData.categories.movies.length})`}
+                          movies={fetchedData.categories.movies}
+                          selection={dateSelection}
+                          onToggle={(id) => setDateSelection((prev) => toggleSelection(prev, id))}
+                          onSetAll={(ids, value) => setDateSelection((prev) => setMany(prev, ids, value))}
+                        />
                       </Box>
                     ) : null}
 
                     {/* TV Shows */}
                     {fetchedData.categories?.tvShows.length ? (
                       <Box sx={{ mb: 3 }}>
-                        <Typography variant="subtitle1" sx={{ color: '#2c3e50', mb: 1 }}>
-                          TV Series ({fetchedData.categories.tvShows.length})
-                        </Typography>
-                        {renderMovieList(fetchedData.categories.tvShows)}
+                        <SelectableMovieList
+                          title={`TV series (${fetchedData.categories.tvShows.length})`}
+                          movies={fetchedData.categories.tvShows}
+                          selection={dateSelection}
+                          onToggle={(id) => setDateSelection((prev) => toggleSelection(prev, id))}
+                          onSetAll={(ids, value) => setDateSelection((prev) => setMany(prev, ids, value))}
+                        />
                       </Box>
                     ) : null}
 
@@ -331,20 +543,22 @@ export default function Home({ movies }: HomeProps) {
                     )}
                   </Paper>
                 )}
-              </Box>
+              </Stack>
             ) : (
-              <>
-                <Box sx={{ mb: 3 }}>
+              <Stack spacing={2}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ sm: 'center' }}>
                   <Button
                     variant="contained"
                     onClick={handleLoadAllMovies}
                     disabled={loading}
                     startIcon={<RefreshIcon />}
-                    sx={{ ml: 2 }}
                   >
-                    {loading ? 'Loading...' : 'Fetch All Content'}
+                    Fetch all content
                   </Button>
-                </Box>
+                  <Typography variant="caption" color="text.secondary">
+                    Use this to curate manually across the whole database.
+                  </Typography>
+                </Stack>
                 {allMovies.length > 0 ? (
                   <MovieSelector
                     movies={allMovies}
@@ -356,52 +570,85 @@ export default function Home({ movies }: HomeProps) {
                     Click the button above to load all movies
                   </Typography>
                 )}
-              </>
+              </Stack>
             )}
-          </Box>
 
-          {((selectionMode === 'date' && fetchedData) || (selectionMode === 'manual' && selectedMovies.length > 0)) && (
-            <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
-                Newsletter Subject
-              </Typography>
+            <Divider sx={{ my: 3 }} />
+
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+              Compose
+            </Typography>
+
+            <Stack spacing={2}>
               <TextField
+                label="Newsletter subject"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Enter newsletter subject"
-                helperText="'CineSolve - ' will be automatically added before your subject"
+                placeholder="e.g. January picks"
+                helperText="“CineSolve - ” is added automatically."
                 fullWidth
-                sx={{ mb: 4 }}
               />
 
-              <Typography variant="h6" sx={{ color: '#2c3e50', mb: 2 }}>
-                Newsletter Introduction
-              </Typography>
-              <RichTextEditor value={introduction} onChange={setIntroduction} />
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                  Introduction
+                </Typography>
+                <RichTextEditor value={introduction} onChange={setIntroduction} />
+              </Box>
 
-              <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 4 }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent="center">
+                <Button
+                  variant="outlined"
+                  startIcon={<DownloadOutlinedIcon />}
+                  onClick={handleLoadDraft}
+                  disabled={draftBusy}
+                >
+                  Load draft
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<SaveOutlinedIcon />}
+                  onClick={handleSaveDraft}
+                  disabled={draftBusy || !subject.trim() || !canProceed}
+                >
+                  Save draft
+                </Button>
+              </Stack>
+
+              {draftNotice || draftError ? (
+                <Alert severity={draftError ? 'error' : 'success'} sx={{ maxWidth: 520, mx: 'auto' }}>
+                  {draftError ?? draftNotice}
+                </Alert>
+              ) : null}
+
+              <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent="center">
                 <Button
                   variant="contained"
                   startIcon={<PreviewIcon />}
                   onClick={handlePreview}
-                  disabled={!subject.trim()}
+                  disabled={!subject.trim() || !canProceed}
                 >
-                  Preview Newsletter
+                  Preview
                 </Button>
                 <Button
                   variant="contained"
                   startIcon={<SendIcon />}
                   onClick={handleSend}
-                  disabled={!subject.trim()}
+                  disabled={!subject.trim() || !canProceed}
                   color="success"
                 >
-                  Send Newsletter
+                  Send
                 </Button>
-              </Box>
-            </Box>
-          )}
-        </Paper>
+              </Stack>
+              {!canProceed ? (
+                <Typography variant="caption" color="text.secondary" textAlign="center">
+                  Select at least one item to preview or send.
+                </Typography>
+              ) : null}
+            </Stack>
+          </Paper>
+        </Stack>
       </Container>
     </>
   );
-} 
+}

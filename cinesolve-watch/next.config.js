@@ -10,6 +10,7 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   reactStrictMode: true,
   poweredByHeader: false,
+  serverExternalPackages: ['@prisma/adapter-libsql', '@libsql/client'],
   
   // Security headers
   async headers() {
@@ -64,7 +65,15 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'cdn.movieofthenight.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'media.movieofthenight.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.movieofthenight.com',
       }
     ],
     minimumCacheTTL: 3600,

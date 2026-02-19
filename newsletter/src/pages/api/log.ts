@@ -1,6 +1,8 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import fs from 'fs';
 import path from 'path';
+import { requireInternalAccess } from '@/lib/internal-auth';
+import { withRequestContext } from '@/lib/request-context';
 
 // Ensure logs directory exists
 const logDir = path.join(process.cwd(), 'logs');
@@ -22,26 +24,46 @@ export default async function handler(
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
-  try {
-    const { level, message } = req.body;
-    
-    if (!level || !message) {
-      return res.status(400).json({ message: 'Missing required fields' });
+  return withRequestContext(req, res, async () => {
+    try {
+      if (!requireInternalAccess(req, res)) {
+        return;
+      }
+
+      const { level, message } = req.body;
+      
+      if (!level || !message) {
+        res.status(400).json({ message: 'Missing required fields' });
+        return;
+      }
+
+      if (typeof level !== 'string' || typeof message !== 'string') {
+        res.status(400).json({ message: 'Invalid payload' });
+        return;
+      }
+
+      const normalizedLevel = level.toUpperCase();
+      const allowed = new Set(['INFO', 'WARN', 'ERROR']);
+      if (!allowed.has(normalizedLevel)) {
+        res.status(400).json({ message: 'Invalid log level' });
+        return;
+      }
+
+      const trimmedMessage = message.length > 10_000 ? `${message.slice(0, 10_000)}…` : message;
+
+      const timestamp = new Date().toISOString();
+      const logEntry = `${timestamp} ${normalizedLevel} CLIENT ${trimmedMessage}\n`;
+
+      await fs.promises.appendFile(logFile, logEntry);
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log(logEntry.trimEnd());
+      }
+
+      res.status(200).json({ message: 'Log entry created' });
+    } catch (error) {
+      console.error('Error writing to log:', error);
+      res.status(500).json({ message: 'Failed to write log entry' });
     }
-
-    const timestamp = new Date().toISOString();
-    const logEntry = `[${timestamp}] ${level}: ${message}\n`;
-
-    fs.appendFileSync(logFile, logEntry);
-
-    // Also log to console in development
-    if (process.env.NODE_ENV === 'development') {
-      console.log(logEntry);
-    }
-
-    res.status(200).json({ message: 'Log entry created' });
-  } catch (error) {
-    console.error('Error writing to log:', error);
-    res.status(500).json({ message: 'Failed to write log entry' });
-  }
+  });
 } 

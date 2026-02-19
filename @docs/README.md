@@ -11,7 +11,7 @@ CineSolve is a two-app Node/Next.js project:
 - [`workflows.md`](workflows.md): end-to-end workflows (send newsletter, archive, streaming lookup)
 - [`api/newsletter.md`](api/newsletter.md): all `newsletter/` routes (UI + API)
 - [`api/cinesolve-watch.md`](api/cinesolve-watch.md): all `cinesolve-watch/` routes (UI + API)
-- [`deployment.md`](deployment.md): dev and Docker/PM2 orchestration
+- [`deployment.md`](deployment.md): dev and Docker/container orchestration
 
 ## Ports (Dev Defaults)
 

@@ -1,5 +1,6 @@
 import { getStreamingInfo, organizeStreamingServices, COUNTRY_NAMES } from '@/lib/streaming';
 import { validateImdbId } from '@/lib/validation';
+import { logger } from '@/lib/logger';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -168,8 +169,7 @@ export default async function Page({ params }: { params: Promise<{ imdbId: strin
     );
   }
 
-  // Debug the posterUrl
-  console.log('Movie info:', {
+  logger.debug('Movie info', {
     title: info.title,
     year: info.year,
     posterUrl: info.posterUrl,

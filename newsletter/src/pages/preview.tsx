@@ -137,17 +137,24 @@ export default function Preview() {
 
       <Box p={3} sx={{ backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
         {previewHtml ? (
-          <Box 
-            sx={{ 
-              maxWidth: '600px', 
+          <Box
+            sx={{
+              maxWidth: '800px',
               margin: '0 auto',
               backgroundColor: '#ffffff',
               boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
               borderRadius: '4px',
-              overflow: 'hidden'
+              overflow: 'hidden',
             }}
-            dangerouslySetInnerHTML={{ __html: previewHtml }}
-          />
+          >
+            <iframe
+              title="Newsletter preview"
+              sandbox="allow-popups allow-popups-to-escape-sandbox"
+              referrerPolicy="no-referrer"
+              srcDoc={previewHtml}
+              style={{ width: '100%', height: '85vh', border: '0' }}
+            />
+          </Box>
         ) : (
           <Box 
             sx={{ 

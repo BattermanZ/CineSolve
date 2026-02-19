@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model StreamingCache {
@@ -40,4 +39,13 @@ model Newsletter {
   updatedAt DateTime @updatedAt
 
   @@index([sentAt])
+}
+
+model DraftNewsletter {
+  id           String   @id
+  subject      String
+  introduction String
+  movies       String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

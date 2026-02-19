@@ -17,10 +17,6 @@ interface NotionMultiSelectOption {
   color: string;
 }
 
-interface NotionPageInfo extends Omit<PageObjectResponse, 'public_url'> {
-  public_url: string | null;
-}
-
 function getRichTextContent(property: NotionProperty): string | null {
   if (property?.type !== 'rich_text' || !property.rich_text?.length) {
     return null;
@@ -49,6 +45,13 @@ function getMultiSelectContent(property: NotionProperty): string[] {
   return property.multi_select.map((option: NotionMultiSelectOption) => option.name);
 }
 
+function getUrlContent(property: NotionProperty): string | null {
+  if (property?.type !== 'url' || !property.url) {
+    return null;
+  }
+  return property.url;
+}
+
 function getImageUrl(property: NotionProperty): string | null {
   if (property?.type !== 'files' || !property.files?.length) {
     return null;
@@ -63,12 +66,19 @@ function getImageUrl(property: NotionProperty): string | null {
   return null;
 }
 
+function extractImdbIdFromImdbUrl(input: string | null): string | null {
+  if (!input) return null;
+  const match = input.match(/\/title\/(tt\d{7,8})/i);
+  return match?.[1] ?? null;
+}
+
 type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
 
 export async function getDatabaseProperties(fromDate?: string, toDate?: string) {
   try {
     const notion = getNotionClient();
-    logger.info('Starting to fetch database entries...', { fromDate, toDate });
+    const startedAt = Date.now();
+    logger.info('Notion fetch started', { fromDate: fromDate || null, toDate: toDate || null });
 
     let allResults: NotionPageWithUrl[] = [];
     let hasMore = true;
@@ -122,28 +132,23 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
 
       const pageResults = response.results;
       
-      // Fetch public URL for each page
-      const pagesWithUrls = await Promise.all(pageResults.filter(isFullPage).map(async (page) => {
-        try {
-          const pageInfo = await notion.pages.retrieve({ page_id: page.id }) as NotionPageInfo;
-          return {
-            ...page,
-            publicUrl: pageInfo.public_url
-          };
-        } catch (error) {
-          logger.error('Failed to fetch page info', { pageId: page.id, error });
-          return page;
-        }
-      })) as NotionPageWithUrl[];
+      // Avoid per-page `pages.retrieve` calls for public_url (major performance win).
+      // We rely on fallback URLs in the template where needed.
+      const pagesWithUrls = pageResults
+        .filter(isFullPage)
+        .map((page) => ({ ...page, publicUrl: null })) as NotionPageWithUrl[];
 
       allResults = [...allResults, ...pagesWithUrls];
-      logger.info(`Fetched batch of ${pageResults.length} entries...`);
+      logger.debug('Notion batch fetched', { batchSize: pageResults.length, totalSoFar: allResults.length });
 
       hasMore = response.has_more;
       startCursor = response.next_cursor ?? undefined;
     }
 
-    logger.info(`Processing ${allResults.length} total entries...`);
+    logger.info('Notion fetch completed', {
+      totalEntries: allResults.length,
+      durationMs: Date.now() - startedAt,
+    });
 
     const extractedData = allResults
       .map((page) => {
@@ -158,7 +163,9 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
           cast: getRichTextContent(props['Cast']),
           aurelReview: getRichTextContent(props["Aurel's review"]),
           nadineInsight: getRichTextContent(props["Nadine's insight"]),
-          imdbId: getRichTextContent(props['IMDb ID']),
+          imdbId:
+            extractImdbIdFromImdbUrl(getUrlContent(props['IMDb Page'])) ||
+            getRichTextContent(props['IMDb ID']),
           trailer: props['Trailer']?.type === 'url' ? props['Trailer'].url : null,
           imageUrl: getImageUrl(props['IMG']),
           type: getSelectContent(props['Type']),
@@ -190,7 +197,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
     // Get movies by category
     const cinemaMovies = sortedData.filter(item => item.type === 'Movie' && item.watchedInCinema);
     const otherMovies = sortedData.filter(item => item.type === 'Movie' && !item.watchedInCinema);
-    const tvShows = sortedData.filter(item => item.type === 'TV Series');
+    const tvShows = sortedData.filter(item => item.type === 'TV Series').reverse();
 
     return {
       movies: [...cinemaMovies, ...otherMovies, ...tvShows],

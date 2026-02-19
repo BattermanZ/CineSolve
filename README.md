@@ -1,108 +1,192 @@
-# 🎬 CineSolve
+# CineSolve
 
-A comprehensive movie review and streaming platform that combines newsletter automation with a streaming interface.
+A two-app Next.js monorepo for publishing movie/TV newsletters and helping readers find where to watch titles online.
 
-**Version**: v102.3.0
+**Version:** `v2.3.0`
 
-## 🌟 Features
+## Overview
 
-### 📧 CineSolve Newsletter
-- Automated newsletter generation from Notion database
-- Rich text editor for custom introductions
-- Preview functionality before sending
-- Categorized movie listings (Cinema, Movies, TV Shows)
-- Beautiful email templates using React Email
-- Integration with Listmonk for subscriber management
+CineSolve is split into two applications:
 
-### 🎥 CineSolve Watch
-- Modern streaming interface
-- Movie streaming powered by Movie of the Night API
-- Newsletter subscription portal
-- Beautiful, responsive design
-- Seamless user experience
+- `newsletter/` (internal app, Next.js Pages Router)
+  - Fetches content from Notion
+  - Curates selections and introduction text
+  - Generates newsletter HTML
+  - Archives newsletters into the watch app
+  - Sends campaigns through Listmonk
+- `cinesolve-watch/` (public app, Next.js App Router)
+  - Subscription page
+  - Public newsletter archive
+  - "Where to watch" pages by IMDb ID
+  - SQLite/Prisma storage for archives, drafts, and streaming cache
 
-## 🛠 Tech Stack
+## Core Features
 
-- **Framework**: Next.js (App Router for Watch, Pages Router for Newsletter)
-- **UI Libraries**: 
-  - Material-UI (Newsletter)
-  - Tailwind CSS (Watch)
-- **APIs & Services**:
-  - Notion API for content management
-  - Listmonk for newsletter delivery
-  - React Email for email templates
-  - Movie of the Night API for streaming sources
-- **Development**:
-  - TypeScript
-  - ESLint
-  - Prettier
+### Newsletter App (`newsletter`)
+- Notion content ingestion with optional date-range filtering
+- Internal builder UI with date-based and manual selection modes
+- Draft persistence (stored in watch app)
+- Preview-only generation before sending
+- Send flow with archive-first strategy and rollback on send failure
 
-## 🚀 Getting Started
+### Watch App (`cinesolve-watch`)
+- Public subscribe form forwarding to Listmonk form endpoint
+- Public archive index and newsletter detail pages
+- Streaming availability lookup via Movie of the Night API (RapidAPI)
+- 30-day SQLite cache for streaming results
 
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install
-   cd cinesolve-watch && npm install
-   ```
+## Tech Stack
 
-3. Set up environment variables:
-   ```env
-   # Root .env.local
-   NOTION_API_KEY=your_notion_api_key
-   NOTION_DATABASE_ID=your_database_id
-   LISTMONK_API_KEY=your_listmonk_api_key
-   LISTMONK_API_URL=your_listmonk_url
+- Next.js 16
+- TypeScript
+- React 19
+- Prisma + SQLite (`cinesolve-watch`)
+- Notion API
+- Listmonk API
+- Tailwind CSS (`cinesolve-watch`)
+- Material UI (`newsletter`)
+- Vitest
 
-   # cinesolve-watch/.env.local
-   NEXT_PUBLIC_API_URL=your_api_url
-   MOVIE_OF_THE_NIGHT_API_KEY=your_motn_api_key
-   ```
+## Repository Structure
 
-4. Run the development servers:
-   ```bash
-   # Newsletter system (Port 2355)
-   npm run dev
-
-   # Watch platform (Port 2356)
-   cd cinesolve-watch && npm run dev
-   ```
-
-## 📁 Project Structure
-
-```
+```text
 .
-├── src/                      # Newsletter system
-│   ├── pages/               # Next.js pages
-│   ├── components/          # React components
-│   ├── lib/                 # Utility functions
-│   ├── config/             # Configuration
-│   └── types/              # TypeScript types
-│
-└── cinesolve-watch/        # CineSolve Watch platform
-    └── app/                # Next.js 13+ app directory
+├── newsletter/              # Internal newsletter app (Pages Router)
+├── cinesolve-watch/         # Public watch + archive app (App Router)
+├── @docs/                   # Architecture, API and deployment docs
+├── Dockerfile
+├── docker_compose.yaml
+└── entrypoint.mjs           # Container startup (migrations + both apps)
 ```
 
-## 🔄 Workflow
+## Local Development
 
-1. Content is managed in Notion
-2. Newsletter system fetches and formats content
-3. Previews are generated using React Email
-4. Newsletters are sent via Listmonk
-5. Users can subscribe through CineSolve Watch
-6. Streaming sources are fetched from Movie of the Night API
+### Prerequisites
+- Node.js `>=24`
+- npm
 
-## 🙏 Acknowledgments
+### Install
 
-- [Movie of the Night](https://movieofthenight.com/) - For their excellent API providing streaming availability data
-- [Notion](https://notion.so) - For their powerful content management system
-- [Listmonk](https://listmonk.app/) - For their open-source newsletter management system
-- [React Email](https://react.email/) - For their modern email template system
+```bash
+npm install
+npm run install-deps
+```
 
-## 📝 License
+### Run both apps
 
-GNU Affero General Public License (AGPL) - This project is free software with a strong copyleft license, ensuring that derivatives of this software remain free and open source.
+```bash
+npm run dev
+```
 
-## 🤝 Contributing
+Dev URLs:
+- Newsletter app: `http://localhost:2355`
+- Watch app: `http://localhost:2356`
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+### Run apps individually
+
+```bash
+cd newsletter && npm run dev
+cd cinesolve-watch && npm run dev
+```
+
+## Environment Variables
+
+Create a root `.env` (or `.env.local` for local usage) with required values.
+
+### Required for newsletter flow
+
+```env
+NOTION_DATABASE_ID=
+NOTION_API_KEY=
+NEWSLETTER_API_KEY=
+
+LISTMONK_API_URL=
+LISTMONK_API_USER=
+LISTMONK_API_KEY=
+LISTMONK_LIST_ID=
+LISTMONK_FROM_EMAIL=
+```
+
+### Required for watch flow
+
+```env
+MOVIE_OF_NIGHT_API_KEY=
+SETUP_TOKEN=
+```
+
+### Optional/shared
+
+```env
+NEXT_PUBLIC_CINESOLVE_WATCH_URL=http://localhost:2356
+CINESOLVE_WATCH_URL=http://localhost:2356
+MOVIE_OF_NIGHT_API_HOST=streaming-availability.p.rapidapi.com
+DATABASE_URL=file:./prisma/database/dev.db
+
+# Optional logging controls
+NEWSLETTER_LOG_VERBOSE=0
+NEWSLETTER_LOG_FORMAT=human
+CINESOLVE_WATCH_LOG_VERBOSE=0
+CINESOLVE_WATCH_LOG_FORMAT=human
+```
+
+## Main Workflows
+
+1. Fetch reviews from Notion (`newsletter`)
+2. Curate content and save/load draft (`newsletter` -> `cinesolve-watch` draft API)
+3. Preview generated HTML (`newsletter`)
+4. Send newsletter:
+   - generate HTML
+   - archive in `cinesolve-watch`
+   - inject canonical "view online" link
+   - create/start Listmonk campaign
+   - rollback archive if send fails
+5. Readers browse archive/subscribe/watch on `cinesolve-watch`
+
+## Data Model (`cinesolve-watch`)
+
+Prisma models in `cinesolve-watch/prisma/schema.prisma`:
+- `Newsletter`
+- `DraftNewsletter`
+- `StreamingCache`
+- `ApiKey`
+
+## Tests
+
+Run per app:
+
+```bash
+cd newsletter && npm test
+cd cinesolve-watch && npm test
+```
+
+## Docker / Production
+
+The project includes a multi-stage `Dockerfile` that builds both apps and runs them in one distroless container.
+
+Container startup (`entrypoint.mjs`) does:
+1. Load `/app/.env` (if present)
+2. Validate required env vars
+3. Run Prisma migrations/generate for `cinesolve-watch`
+4. Start:
+   - newsletter on `2355`
+   - cinesolve-watch on `2356`
+
+Use the included compose file:
+
+```bash
+docker compose -f docker_compose.yaml up -d
+```
+
+## Additional Documentation
+
+See `@docs/`:
+- `@docs/README.md`
+- `@docs/architecture.md`
+- `@docs/workflows.md`
+- `@docs/api/newsletter.md`
+- `@docs/api/cinesolve-watch.md`
+- `@docs/deployment.md`
+
+## License
+
+GNU Affero General Public License (AGPL).

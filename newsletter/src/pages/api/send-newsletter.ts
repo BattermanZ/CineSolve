@@ -4,11 +4,42 @@ import { generateHtml, prependOnlineBanner } from '@/lib/template';
 import { sendNewsletter } from '@/lib/listmonk';
 import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
 import { NotionMovie } from '@/types/notion';
+import { requireInternalAccess } from '@/lib/internal-auth';
+import { withRequestContext } from '@/lib/request-context';
 
 interface NotionData {
   introduction?: string;
   movies: NotionMovie[];
   subject?: string;
+}
+
+function getWatchBaseUrl(): string {
+  const base = process.env.CINESOLVE_WATCH_URL || process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
+  if (!base) {
+    throw new Error('CINESOLVE_WATCH_URL is not set');
+  }
+  return base.endsWith('/') ? base.slice(0, -1) : base;
+}
+
+function getApiKey(): string {
+  const key = process.env.NEWSLETTER_API_KEY;
+  if (!key) {
+    throw new Error('NEWSLETTER_API_KEY is not set');
+  }
+  return key;
+}
+
+async function deleteCurrentDraft(): Promise<void> {
+  const response = await fetch(`${getWatchBaseUrl()}/api/draft`, {
+    method: 'DELETE',
+    headers: {
+      'x-api-key': getApiKey(),
+    },
+  });
+
+  if (response.ok || response.status === 404) return;
+  const errorText = await response.text();
+  throw new Error(`Failed to delete draft: ${response.status} ${response.statusText}. ${errorText}`);
 }
 
 export default async function handler(
@@ -19,61 +50,92 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  try {
-    const { introduction, movies, subject } = req.body as NotionData;
-
-    // Validate required fields
-    if (!movies || !Array.isArray(movies)) {
-      return res.status(400).json({ error: 'Movies array is required' });
-    }
-
-    if (!subject) {
-      return res.status(400).json({ error: 'Subject is required' });
-    }
-
-    // Generate HTML content
-    const htmlContent = generateHtml(introduction || '', movies);
-
-    // Check if this is a preview request
-    if (req.headers['preview-only'] === 'true') {
-      logger.info('Preview requested, returning HTML content');
-      return res.json({ html: prependOnlineBanner(htmlContent), subject });
-    }
-
-    // Archive newsletter first to obtain the canonical URL
-    logger.info('Archiving newsletter');
-    const { id: newsletterId, canonicalUrl } = await archiveNewsletter(htmlContent, subject);
-    logger.info('Newsletter archived successfully', { newsletterId, canonicalUrl });
-
-    const emailHtml = prependOnlineBanner(htmlContent, canonicalUrl);
+  return withRequestContext(req, res, async () => {
+    const startedAt = Date.now();
 
     try {
-      logger.info('Sending newsletter');
-      const campaignId = await sendNewsletter(subject, emailHtml);
-      logger.info('Newsletter sent successfully', { newsletterId, canonicalUrl });
-
-      return res.status(200).json({ 
-        success: true, 
-        message: `Newsletter sent successfully! Campaign ID: ${campaignId}`,
-        canonicalUrl,
-        campaignId
-      });
-    } catch (error) {
-      logger.error('Failed to send newsletter', { error, newsletterId });
-
-      if (newsletterId) {
-        try {
-          await deleteNewsletter(newsletterId);
-          logger.info('Rolled back archived newsletter after send failure', { newsletterId });
-        } catch (cleanupError) {
-          logger.error('Failed to rollback archived newsletter', { newsletterId, cleanupError });
-        }
+      if (!requireInternalAccess(req, res)) {
+        return;
       }
 
-      throw error;
+      const { introduction, movies, subject } = req.body as NotionData;
+
+      if (!movies || !Array.isArray(movies)) {
+        res.status(400).json({ error: 'Movies array is required' });
+        return;
+      }
+
+      if (!subject) {
+        res.status(400).json({ error: 'Subject is required' });
+        return;
+      }
+
+      logger.info('Newsletter request received', { previewOnly: req.headers['preview-only'] === 'true' });
+
+      const genStart = Date.now();
+      const htmlContent = generateHtml(introduction || '', movies);
+      const htmlDurationMs = Date.now() - genStart;
+
+      if (req.headers['preview-only'] === 'true') {
+        logger.info('Preview generated', { durationMs: Date.now() - startedAt, htmlDurationMs });
+        res.json({ html: prependOnlineBanner(htmlContent), subject });
+        return;
+      }
+
+      const archiveStart = Date.now();
+      logger.info('Archiving newsletter');
+      const { id: newsletterId, canonicalUrl } = await archiveNewsletter(htmlContent, subject);
+      const archiveDurationMs = Date.now() - archiveStart;
+      logger.info('Newsletter archived', { newsletterId, canonicalUrl, archiveDurationMs });
+
+      const emailHtml = prependOnlineBanner(htmlContent, canonicalUrl);
+
+      try {
+        const sendStart = Date.now();
+        logger.info('Sending newsletter');
+        const campaignId = await sendNewsletter(subject, emailHtml);
+        const sendDurationMs = Date.now() - sendStart;
+
+        try {
+          await deleteCurrentDraft();
+          logger.info('Draft deleted after send');
+        } catch (draftError) {
+          logger.warn('Failed to delete draft after send', { error: draftError });
+        }
+
+        logger.info('Newsletter sent', {
+          newsletterId,
+          campaignId,
+          canonicalUrl,
+          durationMs: Date.now() - startedAt,
+          htmlDurationMs,
+          archiveDurationMs,
+          sendDurationMs,
+        });
+
+        res.status(200).json({ 
+          success: true, 
+          message: `Newsletter sent successfully! Campaign ID: ${campaignId}`,
+          canonicalUrl,
+          campaignId
+        });
+      } catch (error) {
+        logger.error('Newsletter send failed', { error, newsletterId });
+
+        if (newsletterId) {
+          try {
+            await deleteNewsletter(newsletterId);
+            logger.info('Rollback succeeded', { newsletterId });
+          } catch (cleanupError) {
+            logger.error('Rollback failed', { newsletterId, cleanupError });
+          }
+        }
+
+        throw error;
+      }
+    } catch (error) {
+      logger.error('Newsletter request failed', { error, durationMs: Date.now() - startedAt });
+      res.status(500).json({ error: 'Failed to process newsletter' });
     }
-  } catch (error) {
-    logger.error('Error handling newsletter request:', { error });
-    return res.status(500).json({ error: 'Failed to process newsletter' });
-  }
+  });
 }

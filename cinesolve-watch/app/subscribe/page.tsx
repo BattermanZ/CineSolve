@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { logger } from '@/lib/logger';
 
 export default function SubscribePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,7 +22,7 @@ export default function SubscribePage() {
       const formData = new FormData(form);
       
       const apiUrl = `${window.location.origin}/api/subscribe`;
-      console.log('Submitting to:', apiUrl);
+      logger.debug('Submitting subscription request', { apiUrl });
       
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -32,17 +33,23 @@ export default function SubscribePage() {
       });
 
       const data = await response.json();
-      console.log('Server response:', data);
+      logger.debug('Subscription response received', { ok: response.ok, status: response.status });
       
       if (!response.ok) {
-        console.error('Subscription error:', data);
+        if (process.env.NODE_ENV !== 'production') {
+          logger.error('Subscription error response', { status: response.status, error: data });
+        }
         throw new Error(data.error || 'Failed to subscribe');
       }
 
       setSuccess(true);
       form.reset();
     } catch (error) {
-      console.error('Subscription failed:', error);
+      if (process.env.NODE_ENV !== 'production') {
+        logger.error('Subscription failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       setError(error instanceof Error ? error.message : 'Failed to subscribe. Please try again.');
     } finally {
       setIsSubmitting(false);
@@ -99,7 +106,9 @@ export default function SubscribePage() {
           >
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold mb-2 text-gray-900">Join CineSolve</h1>
-              <p className="text-gray-600">Get several times a month, movie/TV reviews and recommendations directly in your (spam) inbox.</p>
+              <p className="text-gray-600">Get movie/TV reviews and recommendations directly in your (spam) inbox.</p>
+              <p className="text-gray-600">Sometimes once a week, sometimes none for months ¯\_(ツ)_/¯</p>
+              
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">

@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { limit } from './lib/ratelimit';
+import { logger } from './lib/logger';
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB limit
 
-// Simple Edge-compatible logging
-function logEvent(severity: 'info' | 'warn' | 'error', message: string, data?: any) {
-  const logData = {
-    timestamp: new Date().toISOString(),
-    severity,
-    message,
-    ...data
-  };
-  console.log(JSON.stringify(logData));
+function getOrCreateRequestId(request: NextRequest): string {
+  const existing = request.headers.get('x-request-id');
+  if (existing) return existing;
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
 }
 
 function getClientIp(request: NextRequest): string {
@@ -29,18 +29,41 @@ function getClientIp(request: NextRequest): string {
   return 'unknown';
 }
 
-export async function middleware(request: NextRequest) {
+function isProtectedApiPath(pathname: string): boolean {
+  if (!pathname.startsWith('/api')) return false;
+  if (pathname === '/api/cleanup') return true;
+  if (pathname === '/api/setup') return true;
+  if (pathname.startsWith('/api/newsletters')) return true;
+  return false;
+}
+
+function normalizeRateLimitPath(pathname: string): string {
+  if (pathname.startsWith('/api/newsletters/')) {
+    return '/api/newsletters/[id]';
+  }
+  return pathname;
+}
+
+export async function proxy(request: NextRequest) {
+  const requestId = getOrCreateRequestId(request);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-request-id', requestId);
+
   // Check request size for POST/PUT/PATCH requests
   if (['POST', 'PUT', 'PATCH'].includes(request.method)) {
     const contentLength = parseInt(request.headers.get('content-length') || '0', 10);
     if (contentLength > MAX_BODY_SIZE) {
-      logEvent('warn', 'Request entity too large', {
+      logger.warn('Request entity too large', {
+        requestId,
         path: request.nextUrl.pathname,
         ip: getClientIp(request),
         contentLength,
         maxSize: MAX_BODY_SIZE
       });
-      return new NextResponse('Request entity too large', { status: 413 });
+      return new NextResponse('Request entity too large', {
+        status: 413,
+        headers: { 'x-request-id': requestId },
+      });
     }
   }
 
@@ -48,12 +71,15 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
       const ip = getClientIp(request);
-      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${request.nextUrl.pathname}`);
+      const rateLimitPath = normalizeRateLimitPath(request.nextUrl.pathname);
+      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${rateLimitPath}`);
       
       if (!success) {
-        logEvent('warn', 'Rate limit exceeded', {
+        logger.warn('Rate limit exceeded', {
+          requestId,
           ip,
           path: request.nextUrl.pathname,
+          rateLimitPath,
           limit: rateLimit,
           reset
         });
@@ -64,25 +90,37 @@ export async function middleware(request: NextRequest) {
             'X-RateLimit-Limit': rateLimit.toString(),
             'X-RateLimit-Remaining': remaining.toString(),
             'X-RateLimit-Reset': reset.toString(),
+            'x-request-id': requestId,
           },
         });
       }
     } catch (error) {
-      logEvent('error', 'Rate limiting error', { error: error instanceof Error ? error.message : String(error) });
+      logger.error('Rate limiting error', {
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+      });
       // Continue without rate limiting if there's an error
     }
   }
 
-  const response = NextResponse.next();
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   const headers = response.headers;
   const isDevelopment = process.env.NODE_ENV === 'development';
+  const pathname = request.nextUrl.pathname;
+  const allowOrigin = isProtectedApiPath(pathname) ? request.nextUrl.origin : '*';
 
   // Add CORS headers
-  headers.set('Access-Control-Allow-Origin', '*');
+  headers.set('Access-Control-Allow-Origin', allowOrigin);
   headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
+  headers.set(
+    'Access-Control-Allow-Headers',
+    isProtectedApiPath(pathname)
+      ? 'Content-Type, Authorization, x-api-key'
+      : 'Content-Type, Authorization'
+  );
   
   if (request.method === 'OPTIONS') {
+    headers.set('x-request-id', requestId);
     return new NextResponse(null, { 
       status: 204,
       headers: headers
@@ -101,15 +139,15 @@ export async function middleware(request: NextRequest) {
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+        "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
-        "img-src 'self' data: blob: https://* http://*",
-        "connect-src 'self' https://* http://*",
+        "img-src 'self' data: blob: https:",
+        "connect-src 'self'",
         "frame-ancestors 'none'",
         "base-uri 'self'",
-        "form-action 'self' https://listmonk.battercloud.cc",
-        "media-src 'self' https://* http://*",
+        "form-action 'self'",
+        "media-src 'self' https:",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
         "upgrade-insecure-requests"
@@ -135,10 +173,10 @@ export async function middleware(request: NextRequest) {
       /etc\/passwd/i
     ];
 
-    const path = request.nextUrl.pathname;
-    if (suspiciousPatterns.some(pattern => pattern.test(path))) {
-      logEvent('warn', 'Suspicious request detected', {
-        path,
+    if (suspiciousPatterns.some(pattern => pattern.test(pathname))) {
+      logger.warn('Suspicious request detected', {
+        requestId,
+        path: pathname,
         ip: getClientIp(request),
         userAgent: request.headers.get('user-agent')
       });
@@ -155,17 +193,18 @@ export async function middleware(request: NextRequest) {
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
   // Add security headers for API responses
-  if (request.nextUrl.pathname.startsWith('/api')) {
+  if (pathname.startsWith('/api')) {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     headers.set('Pragma', 'no-cache');
     headers.set('Expires', '0');
   }
 
   // Add cache headers for static assets
-  if (request.nextUrl.pathname.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg)$/)) {
+  if (pathname.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg)$/)) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
 
+  headers.set('x-request-id', requestId);
   return response;
 }
 

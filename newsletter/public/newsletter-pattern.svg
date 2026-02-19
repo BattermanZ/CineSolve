@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <pattern id="p" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M8 12h16v12H8z" stroke="white" stroke-opacity="0.22" stroke-width="1.5" />
+      <path d="M8 12l8 6 8-6" stroke="white" stroke-opacity="0.22" stroke-width="1.5" fill="none" />
+      <circle cx="6" cy="6" r="1.5" fill="white" fill-opacity="0.14" />
+      <circle cx="26" cy="26" r="1.5" fill="white" fill-opacity="0.14" />
+    </pattern>
+  </defs>
+  <rect width="160" height="160" fill="url(#p)" />
+</svg>
+
