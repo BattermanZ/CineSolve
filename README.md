@@ -65,6 +65,20 @@ CineSolve is split into two applications:
 - Node.js `>=24`
 - npm
 
+### Node version setup
+
+Use the repo-pinned Node major version:
+
+```bash
+nvm use
+```
+
+If Node 24 is not installed yet:
+
+```bash
+nvm install 24 && nvm use 24
+```
+
 ### Install
 
 ```bash
