@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { requireInternalAccess } from '@/lib/internal-auth';
 import { withRequestContext } from '@/lib/request-context';
 import { logger } from '@/lib/logger';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 function getWatchBaseUrl(): string {
   const base = process.env.CINESOLVE_WATCH_URL || process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
@@ -29,6 +30,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     try {
       if (!requireInternalAccess(req, res)) return;
+      if (
+        ['PUT', 'DELETE'].includes(req.method || '') &&
+        !consumeRateLimit(req, res, 'api-draft-write', { windowMs: 60_000, max: 20 })
+      ) {
+        return;
+      }
 
       const baseUrl = getWatchBaseUrl();
       const apiKey = getApiKey();
@@ -65,4 +72,3 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   });
 }
-

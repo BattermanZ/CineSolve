@@ -32,9 +32,12 @@ async function loadHandler() {
 }
 
 describe('POST /api/log', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    delete process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST;
     vi.resetModules();
+    const { resetRateLimitsForTests } = await import('@/lib/rate-limit');
+    resetRateLimitsForTests();
     existsSyncMock.mockReset();
     mkdirSyncMock.mockReset();
     writeFileSyncMock.mockReset();
@@ -143,6 +146,39 @@ describe('POST /api/log', () => {
     expect(entry).toContain(`${'x'.repeat(10_000)}…`);
     expect(entry).not.toContain('x'.repeat(10_001));
     expect(r.statusCode).toBe(200);
+  });
+
+  it('sanitizes newline and control characters in message', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'info', message: 'line1\nline2\tok\u0007' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    const entry = appendFileMock.mock.calls[0][1] as string;
+    expect(entry).toContain(' INFO CLIENT line1 line2 ok');
+    expect(entry).not.toContain('\nline2');
+    expect(entry).not.toContain('\u0007');
+    expect(r.statusCode).toBe(200);
+  });
+
+  it('rate-limits repeated log writes with 429', async () => {
+    process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST = '1';
+    const handler = await loadHandler();
+
+    for (let i = 0; i < 30; i += 1) {
+      const req = createMockReq({ method: 'POST', body: { level: 'info', message: `m${i}` } });
+      const r = createMockRes();
+      await handler(req, r.res);
+      expect(r.statusCode).toBe(200);
+    }
+
+    const blockedReq = createMockReq({ method: 'POST', body: { level: 'info', message: 'blocked' } });
+    const blockedRes = createMockRes();
+    await handler(blockedReq, blockedRes.res);
+
+    expect(blockedRes.statusCode).toBe(429);
+    expect(blockedRes.jsonBody).toEqual({ error: 'Too many requests' });
   });
 
   it('returns 500 when append fails', async () => {

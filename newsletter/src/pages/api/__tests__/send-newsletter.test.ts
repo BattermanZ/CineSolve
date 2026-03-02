@@ -3,6 +3,7 @@ import handler from '@/pages/api/send-newsletter';
 import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
 import { logger } from '@/lib/logger';
 import { prependOnlineBanner } from '@/lib/template';
+import { resetRateLimitsForTests } from '@/lib/rate-limit';
 
 vi.mock('@/lib/template', () => {
   return {
@@ -35,6 +36,8 @@ describe('POST /api/send-newsletter', () => {
     delete process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
     delete process.env.NEWSLETTER_API_KEY;
     delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    delete process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST;
+    resetRateLimitsForTests();
     vi.restoreAllMocks();
     archiveNewsletterMock.mockReset();
     deleteNewsletterMock.mockReset();
@@ -268,5 +271,34 @@ describe('POST /api/send-newsletter', () => {
     expect(deleteNewsletterMock).toHaveBeenCalledWith('nid4');
     expect(r.statusCode).toBe(500);
     expect(r.jsonBody).toEqual({ error: 'Failed to process newsletter' });
+  });
+
+  it('rate-limits repeated send requests with 429', async () => {
+    process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST = '1';
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const fetchMock = vi.fn(async () => new Response('', { status: 204 }));
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
+    for (let i = 0; i < 6; i += 1) {
+      const req = createMockReq({
+        method: 'POST',
+        body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+      });
+      const r = createMockRes();
+      await handler(req, r.res);
+      expect(r.statusCode).toBe(200);
+    }
+
+    const blockedReq = createMockReq({
+      method: 'POST',
+      body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+    });
+    const blockedRes = createMockRes();
+    await handler(blockedReq, blockedRes.res);
+
+    expect(blockedRes.statusCode).toBe(429);
+    expect(blockedRes.jsonBody).toEqual({ error: 'Too many requests' });
   });
 });

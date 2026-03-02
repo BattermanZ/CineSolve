@@ -6,6 +6,7 @@ import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
 import { NotionMovie } from '@/types/notion';
 import { requireInternalAccess } from '@/lib/internal-auth';
 import { withRequestContext } from '@/lib/request-context';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 interface NotionData {
   introduction?: string;
@@ -64,6 +65,9 @@ export default async function handler(
 
     try {
       if (!requireInternalAccess(req, res)) {
+        return;
+      }
+      if (!consumeRateLimit(req, res, 'api-send-newsletter', { windowMs: 60_000, max: 6 })) {
         return;
       }
 

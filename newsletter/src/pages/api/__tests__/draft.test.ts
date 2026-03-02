@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from '@/pages/api/draft';
 import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
+import { resetRateLimitsForTests } from '@/lib/rate-limit';
 
 describe('GET/PUT/DELETE /api/draft', () => {
   beforeEach(() => {
@@ -8,6 +9,8 @@ describe('GET/PUT/DELETE /api/draft', () => {
     delete process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
     delete process.env.NEWSLETTER_API_KEY;
     delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    delete process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST;
+    resetRateLimitsForTests();
     vi.restoreAllMocks();
   });
 
@@ -169,5 +172,34 @@ describe('GET/PUT/DELETE /api/draft', () => {
 
     expect(r.statusCode).toBe(500);
     expect(r.jsonBody).toEqual({ error: 'Failed to handle draft request' });
+  });
+
+  it('rate-limits repeated write requests with 429', async () => {
+    process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST = '1';
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
+    for (let i = 0; i < 20; i += 1) {
+      const req = createMockReq({ method: 'PUT', body: { subject: 'S', introduction: 'I', movies: [] } });
+      const r = createMockRes();
+      await handler(req, r.res);
+      expect(r.statusCode).toBe(200);
+    }
+
+    const blockedReq = createMockReq({ method: 'PUT', body: { subject: 'S', introduction: 'I', movies: [] } });
+    const blockedRes = createMockRes();
+    await handler(blockedReq, blockedRes.res);
+
+    expect(blockedRes.statusCode).toBe(429);
+    expect(blockedRes.jsonBody).toEqual({ error: 'Too many requests' });
   });
 });

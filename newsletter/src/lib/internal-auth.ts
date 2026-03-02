@@ -41,7 +41,13 @@ export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse)
   }
 
   const expected = getExpectedToken();
-  if (!expected) return true;
+  if (!expected) {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(503).json({ error: 'Server misconfigured: internal token is required' });
+      return false;
+    }
+    return true;
+  }
 
   const provided = getProvidedToken(req);
   if (!provided || provided !== expected) {

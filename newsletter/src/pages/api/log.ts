@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { requireInternalAccess } from '@/lib/internal-auth';
 import { withRequestContext } from '@/lib/request-context';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 // Ensure logs directory exists
 const logDir = path.join(process.cwd(), 'logs');
@@ -29,6 +30,9 @@ export default async function handler(
       if (!requireInternalAccess(req, res)) {
         return;
       }
+      if (!consumeRateLimit(req, res, 'api-log', { windowMs: 60_000, max: 30 })) {
+        return;
+      }
 
       const { level, message } = req.body;
       
@@ -49,7 +53,11 @@ export default async function handler(
         return;
       }
 
-      const trimmedMessage = message.length > 10_000 ? `${message.slice(0, 10_000)}…` : message;
+      const sanitizedMessage = message
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/[\u0000-\u001F\u007F]/g, '')
+        .trim();
+      const trimmedMessage = sanitizedMessage.length > 10_000 ? `${sanitizedMessage.slice(0, 10_000)}…` : sanitizedMessage;
 
       const timestamp = new Date().toISOString();
       const logEntry = `${timestamp} ${normalizedLevel} CLIENT ${trimmedMessage}\n`;

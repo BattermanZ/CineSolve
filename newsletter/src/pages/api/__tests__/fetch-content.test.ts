@@ -95,4 +95,29 @@ describe('POST /api/fetch-content', () => {
     expect(r.statusCode).toBe(500);
     expect(r.jsonBody).toEqual({ error: 'Failed to fetch content' });
   });
+
+  it('returns 400 for invalid fromDate format', async () => {
+    const req = createMockReq({ method: 'POST', body: { fromDate: '01-01-2026' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(400);
+    expect(r.jsonBody).toEqual({ error: 'fromDate must be in YYYY-MM-DD format' });
+    expect(getDatabasePropertiesMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when toDate is before fromDate', async () => {
+    const req = createMockReq({
+      method: 'POST',
+      body: { fromDate: '2026-01-10', toDate: '2026-01-01' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(400);
+    expect(r.jsonBody).toEqual({ error: 'toDate must be on or after fromDate' });
+    expect(getDatabasePropertiesMock).not.toHaveBeenCalled();
+  });
 });

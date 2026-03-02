@@ -5,6 +5,7 @@ import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
 describe('requireInternalAccess', () => {
   beforeEach(() => {
     delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    delete process.env.NODE_ENV;
   });
 
   it('blocks mutating requests with mismatched origin', () => {
@@ -66,5 +67,17 @@ describe('requireInternalAccess', () => {
 
     expect(allowed).toBe(true);
     expect(r.statusCode).toBe(200);
+  });
+
+  it('denies access in production when internal token is missing', () => {
+    process.env.NODE_ENV = 'production';
+    const req = createMockReq({ method: 'GET', headers: {} });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(false);
+    expect(r.statusCode).toBe(503);
+    expect(r.jsonBody).toEqual({ error: 'Server misconfigured: internal token is required' });
   });
 });
