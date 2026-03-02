@@ -1,7 +1,13 @@
 import path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { resolveSqliteDatabaseUrl } from '../db';
+vi.mock('@prisma/client', () => ({
+  PrismaClient: vi.fn(() => ({})),
+}));
+
+vi.mock('@prisma/adapter-libsql', () => ({
+  PrismaLibSql: vi.fn(() => ({})),
+}));
 
 vi.mock('fs', () => ({
   default: {
@@ -9,6 +15,8 @@ vi.mock('fs', () => ({
     mkdirSync: vi.fn(),
   },
 }));
+
+import { resolveSqliteDatabaseUrl } from '../db';
 
 describe('resolveSqliteDatabaseUrl', () => {
   afterEach(() => {
