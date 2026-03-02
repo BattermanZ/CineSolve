@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from '@/pages/api/send-newsletter';
 import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
+import { logger } from '@/lib/logger';
 import { prependOnlineBanner } from '@/lib/template';
 
 vi.mock('@/lib/template', () => {
@@ -29,23 +30,50 @@ vi.mock('@/lib/listmonk', () => {
 });
 
 describe('POST /api/send-newsletter', () => {
+  beforeEach(() => {
+    delete process.env.CINESOLVE_WATCH_URL;
+    delete process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
+    delete process.env.NEWSLETTER_API_KEY;
+    delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    vi.restoreAllMocks();
+    archiveNewsletterMock.mockReset();
+    deleteNewsletterMock.mockReset();
+    sendNewsletterMock.mockReset();
+    archiveNewsletterMock.mockResolvedValue({ id: 'nid', canonicalUrl: 'https://watch/newsletters/nid' });
+    deleteNewsletterMock.mockResolvedValue(undefined);
+    sendNewsletterMock.mockResolvedValue('campaign-123');
+    vi.mocked(prependOnlineBanner).mockReset();
+    vi.mocked(prependOnlineBanner).mockImplementation((html: string) => html);
+  });
+
   it('returns 405 for non-POST', async () => {
     const req = createMockReq({ method: 'GET' });
-    const { res, statusCode, jsonBody } = (() => {
-      const r = createMockRes();
-      return { res: r.res, statusCode: () => r.statusCode, jsonBody: () => r.jsonBody };
-    })();
+    const r = createMockRes();
 
-    await handler(req, res);
-    expect(statusCode()).toBe(405);
-    expect(jsonBody()).toEqual({ error: 'Method not allowed' });
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(405);
+    expect(r.jsonBody).toEqual({ error: 'Method not allowed' });
+  });
+
+  it('returns 401 when internal token is required and missing', async () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret';
+    const req = createMockReq({
+      method: 'POST',
+      headers: {},
+      body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(401);
+    expect(r.jsonBody).toEqual({ error: 'Unauthorized' });
+    expect(archiveNewsletterMock).not.toHaveBeenCalled();
+    expect(sendNewsletterMock).not.toHaveBeenCalled();
   });
 
   it('preview-only returns html and does not archive/send', async () => {
-    archiveNewsletterMock.mockClear();
-    sendNewsletterMock.mockClear();
-    deleteNewsletterMock.mockClear();
-
     const req = createMockReq({
       method: 'POST',
       headers: { 'preview-only': 'true' },
@@ -64,11 +92,6 @@ describe('POST /api/send-newsletter', () => {
   });
 
   it('preview-only header is case-insensitive (Preview-Only)', async () => {
-    archiveNewsletterMock.mockClear();
-    sendNewsletterMock.mockClear();
-    deleteNewsletterMock.mockClear();
-    vi.mocked(prependOnlineBanner).mockClear();
-
     const req = createMockReq({
       method: 'POST',
       headers: { 'Preview-Only': 'true' },
@@ -112,8 +135,13 @@ describe('POST /api/send-newsletter', () => {
     expect(r.jsonBody).toEqual({ error: 'Subject is required' });
   });
 
-  it('send path archives then sends, returns canonicalUrl and campaignId', async () => {
-    vi.mocked(prependOnlineBanner).mockClear();
+  it('send path archives then sends, deletes draft, and returns canonicalUrl/campaignId', async () => {
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const fetchMock = vi.fn(async () => new Response('', { status: 204 }));
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
     archiveNewsletterMock.mockResolvedValueOnce({ id: 'nid2', canonicalUrl: 'https://watch/newsletters/nid2' });
     sendNewsletterMock.mockResolvedValueOnce('campaign-999');
 
@@ -128,6 +156,10 @@ describe('POST /api/send-newsletter', () => {
 
     expect(archiveNewsletterMock).toHaveBeenCalledTimes(1);
     expect(sendNewsletterMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith('http://watch:2356/api/draft', {
+      method: 'DELETE',
+      headers: { 'x-api-key': 'secret' },
+    });
     expect(vi.mocked(prependOnlineBanner)).toHaveBeenCalledWith(
       '<html><body><div>CONTENT</div></body></html>',
       'https://watch/newsletters/nid2'
@@ -140,8 +172,51 @@ describe('POST /api/send-newsletter', () => {
     });
   });
 
+  it('tolerates 404 while deleting draft after successful send', async () => {
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const fetchMock = vi.fn(async () => new Response('Not found', { status: 404, statusText: 'Not Found' }));
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
+    const req = createMockReq({
+      method: 'POST',
+      headers: {},
+      body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(r.statusCode).toBe(200);
+    expect(r.jsonBody).toMatchObject({ success: true, campaignId: 'campaign-123' });
+  });
+
+  it('logs warning when draft deletion fails but still returns 200', async () => {
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const fetchMock = vi.fn(async () => new Response('bad gateway', { status: 502, statusText: 'Bad Gateway' }));
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
+    const req = createMockReq({
+      method: 'POST',
+      headers: {},
+      body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(vi.mocked(logger.warn)).toHaveBeenCalledWith(
+      'Failed to delete draft after send',
+      expect.objectContaining({ error: expect.any(Error) })
+    );
+    expect(r.statusCode).toBe(200);
+  });
+
   it('rolls back archive if sending fails', async () => {
-    deleteNewsletterMock.mockResolvedValueOnce(undefined);
     archiveNewsletterMock.mockResolvedValueOnce({ id: 'nid3', canonicalUrl: 'https://watch/newsletters/nid3' });
     sendNewsletterMock.mockRejectedValueOnce(new Error('Listmonk failed'));
 

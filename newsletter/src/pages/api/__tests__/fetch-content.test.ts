@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from '@/pages/api/fetch-content';
 import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
 
@@ -14,6 +14,15 @@ vi.mock('@/lib/notion', () => {
 });
 
 describe('POST /api/fetch-content', () => {
+  beforeEach(() => {
+    delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    getDatabasePropertiesMock.mockReset();
+    getDatabasePropertiesMock.mockResolvedValue({
+      movies: [{ id: 'm1' }],
+      categories: { cinema: [], movies: [], tvShows: [] },
+    });
+  });
+
   it('returns 405 for non-POST', async () => {
     const req = createMockReq({ method: 'GET' });
     const r = createMockRes();
@@ -25,8 +34,20 @@ describe('POST /api/fetch-content', () => {
     expect(r.jsonBody).toEqual({ error: 'Method not allowed' });
   });
 
+  it('returns 401 when internal token is required and missing', async () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret';
+    const req = createMockReq({ method: 'POST', headers: {}, body: {} });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.headers['cache-control']).toBe('no-store, max-age=0');
+    expect(r.statusCode).toBe(401);
+    expect(r.jsonBody).toEqual({ error: 'Unauthorized' });
+    expect(getDatabasePropertiesMock).not.toHaveBeenCalled();
+  });
+
   it('fetches all movies when fromDate missing', async () => {
-    getDatabasePropertiesMock.mockClear();
     const req = createMockReq({ method: 'POST', body: {} });
     const r = createMockRes();
 
@@ -39,7 +60,6 @@ describe('POST /api/fetch-content', () => {
   });
 
   it('passes fromDate/toDate to Notion when provided', async () => {
-    getDatabasePropertiesMock.mockClear();
     const req = createMockReq({ method: 'POST', body: { fromDate: '2026-01-01', toDate: '2026-01-15' } });
     const r = createMockRes();
 
@@ -48,5 +68,16 @@ describe('POST /api/fetch-content', () => {
     expect(getDatabasePropertiesMock).toHaveBeenCalledTimes(1);
     expect(getDatabasePropertiesMock).toHaveBeenCalledWith('2026-01-01', '2026-01-15');
     expect(r.statusCode).toBe(200);
+  });
+
+  it('returns 500 when Notion query fails', async () => {
+    getDatabasePropertiesMock.mockRejectedValueOnce(new Error('notion timeout'));
+    const req = createMockReq({ method: 'POST', body: { fromDate: '2026-01-01' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(500);
+    expect(r.jsonBody).toEqual({ error: 'Failed to fetch content' });
   });
 });

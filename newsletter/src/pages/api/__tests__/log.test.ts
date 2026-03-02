@@ -1,0 +1,151 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
+
+const existsSyncMock = vi.fn(() => true);
+const mkdirSyncMock = vi.fn();
+const writeFileSyncMock = vi.fn();
+const appendFileMock = vi.fn(async () => undefined);
+
+vi.mock('fs', () => {
+  return {
+    default: {
+      existsSync: (...args: unknown[]) => existsSyncMock(...args),
+      mkdirSync: (...args: unknown[]) => mkdirSyncMock(...args),
+      writeFileSync: (...args: unknown[]) => writeFileSyncMock(...args),
+      promises: {
+        appendFile: (...args: unknown[]) => appendFileMock(...args),
+      },
+    },
+    existsSync: (...args: unknown[]) => existsSyncMock(...args),
+    mkdirSync: (...args: unknown[]) => mkdirSyncMock(...args),
+    writeFileSync: (...args: unknown[]) => writeFileSyncMock(...args),
+    promises: {
+      appendFile: (...args: unknown[]) => appendFileMock(...args),
+    },
+  };
+});
+
+async function loadHandler() {
+  const mod = await import('@/pages/api/log');
+  return mod.default;
+}
+
+describe('POST /api/log', () => {
+  beforeEach(() => {
+    delete process.env.NEWSLETTER_INTERNAL_TOKEN;
+    vi.resetModules();
+    existsSyncMock.mockReset();
+    mkdirSyncMock.mockReset();
+    writeFileSyncMock.mockReset();
+    appendFileMock.mockReset();
+    existsSyncMock.mockReturnValue(true);
+    appendFileMock.mockResolvedValue(undefined);
+  });
+
+  it('returns 405 for non-POST', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'GET' });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(405);
+    expect(r.jsonBody).toEqual({ message: 'Method not allowed' });
+  });
+
+  it('returns 401 when internal token is required and missing', async () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret';
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', headers: {}, body: { level: 'info', message: 'x' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(401);
+    expect(r.jsonBody).toEqual({ error: 'Unauthorized' });
+    expect(appendFileMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 for missing fields', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'info' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(400);
+    expect(r.jsonBody).toEqual({ message: 'Missing required fields' });
+  });
+
+  it('returns 400 for invalid payload types', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'info', message: 42 } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(400);
+    expect(r.jsonBody).toEqual({ message: 'Invalid payload' });
+  });
+
+  it('returns 400 for invalid log level', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'debug', message: 'msg' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(400);
+    expect(r.jsonBody).toEqual({ message: 'Invalid log level' });
+  });
+
+  it('creates log entry on success', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'warn', message: 'hello world' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(appendFileMock).toHaveBeenCalledTimes(1);
+    expect(String(appendFileMock.mock.calls[0][0])).toContain('logs/cinesolve.log');
+    const entry = appendFileMock.mock.calls[0][1] as string;
+    expect(entry).toContain(' WARN CLIENT hello world');
+    expect(r.statusCode).toBe(200);
+    expect(r.jsonBody).toEqual({ message: 'Log entry created' });
+  });
+
+  it('truncates oversized messages', async () => {
+    const handler = await loadHandler();
+    const msg = 'x'.repeat(10_005);
+    const req = createMockReq({ method: 'POST', body: { level: 'info', message: msg } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    const entry = appendFileMock.mock.calls[0][1] as string;
+    expect(entry).toContain(`${'x'.repeat(10_000)}…`);
+    expect(entry).not.toContain('x'.repeat(10_001));
+    expect(r.statusCode).toBe(200);
+  });
+
+  it('returns 500 when append fails', async () => {
+    appendFileMock.mockRejectedValueOnce(new Error('disk full'));
+    const handler = await loadHandler();
+    const req = createMockReq({ method: 'POST', body: { level: 'error', message: 'boom' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(500);
+    expect(r.jsonBody).toEqual({ message: 'Failed to write log entry' });
+  });
+
+  it('creates log directory and file on cold start', async () => {
+    existsSyncMock.mockReturnValueOnce(false).mockReturnValueOnce(false);
+
+    await loadHandler();
+
+    expect(mkdirSyncMock).toHaveBeenCalledTimes(1);
+    expect(writeFileSyncMock).toHaveBeenCalledTimes(1);
+  });
+});
