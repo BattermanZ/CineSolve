@@ -140,11 +140,13 @@ export async function proxy(request: NextRequest) {
       [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline'",
+        "script-src-attr 'none'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
         "img-src 'self' data: blob: https:",
         "connect-src 'self'",
         "frame-ancestors 'none'",
+        "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
         "media-src 'self' https:",

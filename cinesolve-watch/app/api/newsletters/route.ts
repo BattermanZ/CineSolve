@@ -3,13 +3,7 @@ import { validateApiKey } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { withRouteContext } from '@/lib/route-context';
-import { z } from 'zod';
-
-const newsletterSchema = z.object({
-  title: z.string().min(1),
-  html: z.string().min(1),
-  sentAt: z.string().datetime(),
-});
+import { newsletterSchema } from '@/lib/validation';
 
 export async function POST(request: NextRequest) {
   return withRouteContext(request, async () => {

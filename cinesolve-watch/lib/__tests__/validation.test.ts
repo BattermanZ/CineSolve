@@ -52,33 +52,33 @@ describe('newsletterSchema', () => {
   });
 
   it('rejects disallowed HTML tags', () => {
-    expect(() =>
-      newsletterSchema.parse({
-        title: 'CineSolve',
-        html: '<div><script>alert(1)</script></div>',
-        sentAt: '2026-03-02T10:00:00.000Z',
-      })
-    ).toThrow('Invalid HTML content');
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<div><script>alert(1)</script></div>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
   });
 
   it('rejects disallowed attributes', () => {
-    expect(() =>
-      newsletterSchema.parse({
-        title: 'CineSolve',
-        html: '<div><a href="https://example.com" onclick="evil()">x</a></div>',
-        sentAt: '2026-03-02T10:00:00.000Z',
-      })
-    ).toThrow('Invalid HTML content');
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<div><a href="https://example.com" onclick="evil()">x</a></div>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
   });
 
   it('rejects disallowed URL protocols', () => {
-    expect(() =>
-      newsletterSchema.parse({
-        title: 'CineSolve',
-        html: '<div><a href="javascript:alert(1)">x</a></div>',
-        sentAt: '2026-03-02T10:00:00.000Z',
-      })
-    ).toThrow('Invalid HTML content');
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<div><a href="javascript:alert(1)">x</a></div>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
   });
 });
 

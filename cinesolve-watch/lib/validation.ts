@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DOMParser as XmlDomParser } from '@xmldom/xmldom';
 import { logger } from './logger';
 
 // IMDB ID format: tt followed by 7-8 digits
@@ -21,7 +22,9 @@ export const newsletterSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   html: z.string()
     .min(1, 'HTML content is required')
-    .transform((html) => validateHtml(html)),
+    .refine((html) => validateHtml(html), {
+      message: 'Invalid HTML content',
+    }),
   sentAt: z.string().datetime('Invalid date format'),
 });
 
@@ -33,6 +36,7 @@ export const apiKeySchema = z.object({
 
 // List of allowed HTML tags and their allowed attributes
 const ALLOWED_TAGS = new Set([
+  'html', 'head', 'body',
   'div', 'p', 'span', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'strong', 'em', 'i', 'b', 'img', 'br', 'ul', 'ol', 'li'
 ]);
@@ -46,19 +50,26 @@ const ALLOWED_PROTOCOLS = new Set([
   'http:', 'https:', 'mailto:', 'tel:'
 ]);
 
-function validateHtml(html: string): string {
+function createDomParser(): { parseFromString: (input: string, mimeType: string) => Document } {
+  if (typeof DOMParser !== 'undefined') {
+    return new DOMParser();
+  }
+  return new XmlDomParser() as unknown as { parseFromString: (input: string, mimeType: string) => Document };
+}
+
+function validateHtml(html: string): boolean {
   try {
-    const dom = new DOMParser().parseFromString(html, 'text/html');
+    const dom = createDomParser().parseFromString(html, 'text/html');
 
     if (!dom || !dom.documentElement) {
       throw new Error('Invalid HTML structure');
     }
 
     validateNode(dom.documentElement);
-    return html;
+    return true;
   } catch (error) {
     logger.error('HTML validation failed:', { error });
-    throw new Error('Invalid HTML content');
+    return false;
   }
 }
 
@@ -74,12 +85,13 @@ function validateNode(node: Node) {
 
     for (let i = 0; i < element.attributes.length; i++) {
       const attr = element.attributes[i];
-      if (!ALLOWED_ATTRIBUTES.has(attr.name.toLowerCase())) {
-        logger.warn('Disallowed attribute found:', { attribute: attr.name, tag: tagName });
-        throw new Error(`Disallowed attribute: ${attr.name} on ${tagName}`);
+      const attrName = attr.name.toLowerCase();
+      if (!ALLOWED_ATTRIBUTES.has(attrName)) {
+        logger.warn('Disallowed attribute found:', { attribute: attrName, tag: tagName });
+        throw new Error(`Disallowed attribute: ${attrName} on ${tagName}`);
       }
 
-      if (attr.name === 'href' || attr.name === 'src') {
+      if (attrName === 'href' || attrName === 'src') {
         const url = attr.value.toLowerCase();
         const protocol = url.split(':')[0] + ':';
         if (!ALLOWED_PROTOCOLS.has(protocol)) {

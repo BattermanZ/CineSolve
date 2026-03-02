@@ -31,6 +31,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { GET, POST } from '../newsletters/route';
+import { newsletterSchema } from '@/lib/validation';
 
 function jsonReq(url: string, method: 'GET' | 'POST', body?: unknown) {
   return new NextRequest(url, {
@@ -59,7 +60,7 @@ describe('api/newsletters route', () => {
     const response = await POST(
       jsonReq('http://localhost:2356/api/newsletters', 'POST', {
         title: 'CineSolve - T',
-        html: '<p>x</p>',
+        html: '<div><p>Hello <a href="https://example.com">world</a></p><img src="https://example.com/poster.jpg" alt="Poster" /></div>',
         sentAt: '2026-03-02T10:00:00.000Z',
       })
     );
@@ -73,7 +74,7 @@ describe('api/newsletters route', () => {
     const response = await POST(
       jsonReq('http://localhost:2356/api/newsletters', 'POST', {
         title: '',
-        html: '',
+        html: '<div></div>',
         sentAt: 'not-a-date',
       })
     );
@@ -82,8 +83,30 @@ describe('api/newsletters route', () => {
     await expect(response.json()).resolves.toMatchObject({ error: 'Invalid request body' });
   });
 
+  it('POST returns 400 for unsafe html content', async () => {
+    const response = await POST(
+      jsonReq('http://localhost:2356/api/newsletters', 'POST', {
+        title: 'CineSolve - Unsafe',
+        html: '<div><script>alert(1)</script></div>',
+        sentAt: '2026-03-02T10:00:00.000Z',
+      })
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: 'Invalid request body' });
+    expect(prismaMock.newsletter.create).not.toHaveBeenCalled();
+  });
+
   it('POST creates newsletter and returns canonicalUrl', async () => {
     process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL = 'https://watch.example/';
+    const validPayload = {
+      title: 'CineSolve - T',
+      html: '<div><p>Hello <a href="https://example.com">world</a></p><img src="https://example.com/poster.jpg" alt="Poster" /></div>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    };
+    const parsed = newsletterSchema.safeParse(validPayload);
+    expect(parsed.success).toBe(true);
+
     prismaMock.newsletter.create.mockResolvedValueOnce({
       id: 'n1',
       title: 'CineSolve - T',
@@ -94,9 +117,7 @@ describe('api/newsletters route', () => {
 
     const response = await POST(
       jsonReq('http://localhost:2356/api/newsletters', 'POST', {
-        title: 'CineSolve - T',
-        html: '<p>x</p>',
-        sentAt: '2026-03-02T10:00:00.000Z',
+        ...validPayload,
       })
     );
 
