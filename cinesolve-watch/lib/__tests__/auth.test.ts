@@ -54,18 +54,49 @@ describe('validateApiKey', () => {
   });
 
   it('returns null and updates lastUsedAt for active db key', async () => {
-    prismaMock.apiKey.findFirst.mockResolvedValueOnce({ id: 'k1' });
+    prismaMock.apiKey.findFirst.mockResolvedValueOnce({ id: 'k1', keyHash: null, key: null });
 
     const res = await validateApiKey(createReq('db-secret'));
 
     expect(res).toBeNull();
     expect(prismaMock.apiKey.findFirst).toHaveBeenCalledWith({
-      where: { key: 'db-secret', isActive: true },
-      select: { id: true },
+      where: {
+        isActive: true,
+        OR: [{ keyHash: expect.any(String) }, { key: 'db-secret' }],
+      },
+      select: {
+        id: true,
+        keyHash: true,
+        key: true,
+      },
     });
     expect(prismaMock.apiKey.update).toHaveBeenCalledWith({
       where: { id: 'k1' },
-      data: { lastUsedAt: expect.any(Date) },
+      data: {
+        lastUsedAt: expect.any(Date),
+        keyHash: expect.any(String),
+        key: null,
+      },
+    });
+  });
+
+  it('migrates legacy plaintext db key to hash-only format', async () => {
+    prismaMock.apiKey.findFirst.mockResolvedValueOnce({
+      id: 'legacy-key',
+      keyHash: null,
+      key: 'db-secret',
+    });
+
+    const res = await validateApiKey(createReq('db-secret'));
+
+    expect(res).toBeNull();
+    expect(prismaMock.apiKey.update).toHaveBeenCalledWith({
+      where: { id: 'legacy-key' },
+      data: {
+        lastUsedAt: expect.any(Date),
+        keyHash: expect.any(String),
+        key: null,
+      },
     });
   });
 

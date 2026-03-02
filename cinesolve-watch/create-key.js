@@ -46,6 +46,14 @@ function generateKey() {
   return `cinesolve_newsletter-app_${Date.now()}_${suffix}`;
 }
 
+function hashApiKey(apiKey) {
+  return crypto.createHash('sha256').update(apiKey, 'utf8').digest('hex');
+}
+
+function getApiKeyPrefix(apiKey) {
+  return apiKey.slice(0, 12);
+}
+
 async function createApiKey() {
   try {
     const keyFromArg = getArgValue('--key');
@@ -55,7 +63,9 @@ async function createApiKey() {
 
     const key = await prisma.apiKey.create({
       data: {
-        key: keyValue,
+        key: null,
+        keyHash: hashApiKey(keyValue),
+        keyPrefix: getApiKeyPrefix(keyValue),
         name: nameValue,
         isActive: true,
       }

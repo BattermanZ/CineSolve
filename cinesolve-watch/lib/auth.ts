@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { logger } from './logger';
 import crypto from 'crypto';
 import { prisma } from './db';
+import { logger } from './logger';
+import { hashApiKey } from './api-key';
 
-// API key validation with timing-safe comparison
 function safeCompare(a: string, b: string) {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
@@ -22,24 +22,41 @@ export async function validateApiKey(
     const apiKey = req.headers.get('x-api-key');
 
     if (!apiKey) {
-      logger.error('API key missing', { hasApiKey: !!apiKey });
+      logger.error('API key missing', { hasApiKey: false });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const keyHash = hashApiKey(apiKey);
     const keyRecord = await prisma.apiKey.findFirst({
       where: {
-        key: apiKey,
         isActive: true,
+        OR: [{ keyHash }, { key: apiKey }],
       },
       select: {
         id: true,
+        keyHash: true,
+        key: true,
       },
     });
 
     if (keyRecord) {
+      const updateData: {
+        lastUsedAt: Date;
+        keyHash?: string;
+        key?: null;
+      } = {
+        lastUsedAt: new Date(),
+      };
+
+      // Legacy plaintext rows are upgraded to hash-only storage on successful auth.
+      if (keyRecord.keyHash !== keyHash || keyRecord.key !== null) {
+        updateData.keyHash = keyHash;
+        updateData.key = null;
+      }
+
       await prisma.apiKey.update({
         where: { id: keyRecord.id },
-        data: { lastUsedAt: new Date() },
+        data: updateData,
       });
       return null;
     }

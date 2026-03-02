@@ -21,13 +21,17 @@ model StreamingCache {
 
 model ApiKey {
   id         String   @id @default(cuid())
-  key        String   @unique
+  key        String?  @unique
+  keyHash    String?  @unique
+  keyPrefix  String?
   name       String
   createdAt  DateTime @default(now())
   lastUsedAt DateTime @default(now())
   isActive   Boolean  @default(true)
 
   @@index([key])
+  @@index([keyHash])
+  @@index([keyPrefix])
 }
 
 model Newsletter {

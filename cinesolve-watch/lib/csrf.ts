@@ -38,10 +38,11 @@ export async function validateToken(sessionId: string, token: string): Promise<b
       return false;
     }
 
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(token),
-      Buffer.from(storedToken.value)
-    );
+    if (token.length !== storedToken.value.length) {
+      return false;
+    }
+
+    const isValid = crypto.timingSafeEqual(Buffer.from(token), Buffer.from(storedToken.value));
 
     if (isValid) {
       tokenStore.delete(sessionId);
@@ -56,16 +57,25 @@ export async function validateToken(sessionId: string, token: string): Promise<b
 
 type CsrfHandler = (req: NextRequest, res: NextResponse) => Promise<NextResponse> | NextResponse;
 
+function isMutatingMethod(method: string | null): boolean {
+  return !['GET', 'HEAD', 'OPTIONS'].includes(method ?? '');
+}
+
 export function withCsrf(handler: CsrfHandler) {
   return async (req: NextRequest, res: NextResponse) => {
-    if (['GET', 'HEAD'].includes(req.method || '')) {
+    if (!isMutatingMethod(req.method)) {
+      return handler(req, res);
+    }
+
+    const sessionId = req.cookies.get('session_id')?.value;
+    // CSRF is only required for stateful cookie-authenticated mutating requests.
+    if (!sessionId) {
       return handler(req, res);
     }
 
     const token = req.headers.get('x-csrf-token');
-    const sessionId = req.cookies.get('session_id')?.value;
 
-    if (!token || !sessionId) {
+    if (!token) {
       return NextResponse.json(
         { error: 'CSRF token missing' },
         { status: 403 }

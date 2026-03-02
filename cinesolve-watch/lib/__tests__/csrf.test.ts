@@ -38,15 +38,11 @@ describe('csrf', () => {
     await expect(validateToken('session-b', token)).resolves.toBe(false);
   });
 
-  it('returns false for unknown session or wrong token and logs length mismatch safely', async () => {
+  it('returns false for unknown session or wrong token', async () => {
     await expect(validateToken('missing', 'token')).resolves.toBe(false);
 
     const token = await generateToken('session-c');
     await expect(validateToken('session-c', `${token}00`)).resolves.toBe(false);
-    expect(loggerMock.error).toHaveBeenCalledWith(
-      'Failed to validate CSRF token:',
-      expect.objectContaining({ error: expect.any(Error) })
-    );
   });
 
   it('returns false when token is expired', async () => {
@@ -66,11 +62,27 @@ describe('csrf', () => {
     expect(response.status).toBe(200);
   });
 
-  it('withCsrf blocks mutating requests when csrf header/cookie is missing', async () => {
+  it('withCsrf allows mutating requests without a session cookie', async () => {
     const handler = vi.fn(async () => NextResponse.json({ ok: true }));
     const wrapped = withCsrf(handler);
 
     const response = await wrapped(new NextRequest('http://localhost:2356/api/test', { method: 'POST' }), new NextResponse());
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(200);
+  });
+
+  it('withCsrf blocks stateful mutating requests when csrf header is missing', async () => {
+    const handler = vi.fn(async () => NextResponse.json({ ok: true }));
+    const wrapped = withCsrf(handler);
+
+    const response = await wrapped(
+      new NextRequest('http://localhost:2356/api/test', {
+        method: 'POST',
+        headers: { cookie: 'session_id=session-e' },
+      }),
+      new NextResponse()
+    );
 
     expect(handler).not.toHaveBeenCalled();
     expect(response.status).toBe(403);

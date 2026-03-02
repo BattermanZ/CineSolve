@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { validateApiKey } from '@/lib/auth';
 import { withRouteContext } from '@/lib/route-context';
+import { getApiKeyPrefix, hashApiKey } from '@/lib/api-key';
 
 export const runtime = 'nodejs';
 
@@ -19,32 +20,40 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'API key not configured' }, { status: 500 });
       }
 
-      // Check if the API key already exists
-      const existingKey = await prisma.apiKey.findUnique({
-        where: { key: NEWSLETTER_API_KEY },
+      const keyHash = hashApiKey(NEWSLETTER_API_KEY);
+      const keyPrefix = getApiKeyPrefix(NEWSLETTER_API_KEY);
+      const existingKey = await prisma.apiKey.findFirst({
+        where: {
+          name: 'newsletter-app',
+          OR: [{ keyHash }, { key: NEWSLETTER_API_KEY }],
+        },
       });
 
       if (existingKey) {
-        // Update lastUsedAt if the key exists but is inactive
-        if (!existingKey.isActive) {
-          await prisma.apiKey.update({
-            where: { id: existingKey.id },
-            data: { isActive: true, lastUsedAt: new Date() },
-          });
-          logger.info('Reactivated existing API key');
-        }
+        await prisma.apiKey.update({
+          where: { id: existingKey.id },
+          data: {
+            isActive: true,
+            lastUsedAt: new Date(),
+            keyHash,
+            keyPrefix,
+            key: null,
+          },
+        });
+        logger.info('Ensured existing API key in hash-only storage');
         return NextResponse.json({ status: 'active', message: 'API key is ready' });
       }
 
-      // Create new API key if it doesn't exist
       await prisma.apiKey.create({
         data: {
-          key: NEWSLETTER_API_KEY,
+          key: null,
+          keyHash,
+          keyPrefix,
           name: 'newsletter-app',
           isActive: true,
         },
       });
-      logger.info('Created new API key');
+      logger.info('Created new API key in hash-only storage');
 
       return NextResponse.json({ status: 'created', message: 'API key created successfully' });
     } catch (error) {

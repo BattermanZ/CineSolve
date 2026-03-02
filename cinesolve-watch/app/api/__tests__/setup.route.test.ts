@@ -6,7 +6,7 @@ vi.mock('server-only', () => ({}));
 const validateApiKeyMock = vi.hoisted(() => vi.fn());
 const prismaMock = vi.hoisted(() => ({
   apiKey: {
-    findUnique: vi.fn(),
+    findFirst: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
   },
@@ -38,7 +38,7 @@ async function loadRoute() {
 describe('GET /api/setup', () => {
   beforeEach(() => {
     validateApiKeyMock.mockReset();
-    prismaMock.apiKey.findUnique.mockReset();
+    prismaMock.apiKey.findFirst.mockReset();
     prismaMock.apiKey.create.mockReset();
     prismaMock.apiKey.update.mockReset();
     validateApiKeyMock.mockReturnValue(null);
@@ -67,9 +67,9 @@ describe('GET /api/setup', () => {
     await expect(response.json()).resolves.toEqual({ error: 'API key not configured' });
   });
 
-  it('reactivates existing inactive key', async () => {
+  it('upgrades existing inactive key to active hash-only storage', async () => {
     process.env.NEWSLETTER_API_KEY = 'secret';
-    prismaMock.apiKey.findUnique.mockResolvedValueOnce({ id: 'k1', isActive: false });
+    prismaMock.apiKey.findFirst.mockResolvedValueOnce({ id: 'k1', isActive: false, key: 'secret' });
     prismaMock.apiKey.update.mockResolvedValueOnce({ id: 'k1', isActive: true });
     const { GET } = await loadRoute();
 
@@ -77,23 +77,35 @@ describe('GET /api/setup', () => {
 
     expect(prismaMock.apiKey.update).toHaveBeenCalledWith({
       where: { id: 'k1' },
-      data: expect.objectContaining({ isActive: true }),
+      data: expect.objectContaining({
+        isActive: true,
+        lastUsedAt: expect.any(Date),
+        keyHash: expect.any(String),
+        keyPrefix: 'secret',
+        key: null,
+      }),
     });
     expect(response.status).toBe(200);
     expect(response.headers.get('x-request-id')).toBeTruthy();
     await expect(response.json()).resolves.toEqual({ status: 'active', message: 'API key is ready' });
   });
 
-  it('creates new key when missing', async () => {
+  it('creates new hashed key when missing', async () => {
     process.env.NEWSLETTER_API_KEY = 'secret';
-    prismaMock.apiKey.findUnique.mockResolvedValueOnce(null);
+    prismaMock.apiKey.findFirst.mockResolvedValueOnce(null);
     prismaMock.apiKey.create.mockResolvedValueOnce({ id: 'k2' });
     const { GET } = await loadRoute();
 
     const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
 
     expect(prismaMock.apiKey.create).toHaveBeenCalledWith({
-      data: { key: 'secret', name: 'newsletter-app', isActive: true },
+      data: {
+        key: null,
+        keyHash: expect.any(String),
+        keyPrefix: 'secret',
+        name: 'newsletter-app',
+        isActive: true,
+      },
     });
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
