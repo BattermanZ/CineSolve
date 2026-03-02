@@ -1,17 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+vi.mock('server-only', () => ({}));
+
 vi.mock('@/lib/logger', () => ({
+  setRequestIdProvider: vi.fn(),
   logger: {
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
   },
-}));
-
-vi.mock('@/lib/route-context', () => ({
-  withRouteContext: vi.fn(async (_request: NextRequest, handler: () => Promise<Response>) => handler()),
 }));
 
 import { POST } from '../subscribe/route';
@@ -76,6 +75,7 @@ describe('POST /api/subscribe', () => {
       })
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     await expect(response.json()).resolves.toEqual({ success: true });
   });
 

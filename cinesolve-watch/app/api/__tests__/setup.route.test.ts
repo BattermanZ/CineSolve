@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+vi.mock('server-only', () => ({}));
+
 const validateApiKeyMock = vi.hoisted(() => vi.fn());
 const prismaMock = vi.hoisted(() => ({
   apiKey: {
@@ -19,16 +21,13 @@ vi.mock('@/lib/db', () => ({
 }));
 
 vi.mock('@/lib/logger', () => ({
+  setRequestIdProvider: vi.fn(),
   logger: {
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
   },
-}));
-
-vi.mock('@/lib/route-context', () => ({
-  withRouteContext: vi.fn(async (_request: NextRequest, handler: () => Promise<Response>) => handler()),
 }));
 
 async function loadRoute() {
@@ -81,6 +80,7 @@ describe('GET /api/setup', () => {
       data: expect.objectContaining({ isActive: true }),
     });
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     await expect(response.json()).resolves.toEqual({ status: 'active', message: 'API key is ready' });
   });
 

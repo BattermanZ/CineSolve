@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+vi.mock('server-only', () => ({}));
+
 const validateApiKeyMock = vi.hoisted(() => vi.fn());
 const prismaMock = vi.hoisted(() => ({
   newsletter: {
@@ -19,16 +21,13 @@ vi.mock('@/lib/db', () => ({
 }));
 
 vi.mock('@/lib/logger', () => ({
+  setRequestIdProvider: vi.fn(),
   logger: {
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
   },
-}));
-
-vi.mock('@/lib/route-context', () => ({
-  withRouteContext: vi.fn(async (_request: NextRequest, handler: () => Promise<Response>) => handler()),
 }));
 
 import { GET, POST } from '../newsletters/route';
@@ -102,6 +101,7 @@ describe('api/newsletters route', () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     const json = await response.json();
     expect(json).toMatchObject({
       id: 'n1',
@@ -126,6 +126,7 @@ describe('api/newsletters route', () => {
       expect.objectContaining({ skip: 3, take: 3 })
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     const json = await response.json();
     expect(json.pagination).toEqual({ total: 7, pages: 3, current: 2, limit: 3 });
   });

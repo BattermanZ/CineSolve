@@ -69,7 +69,7 @@ describe('proxy middleware', () => {
     expect(response.headers.get('x-request-id')).toBeTruthy();
   });
 
-  it('uses request origin as allow-origin for protected API paths', async () => {
+  it('uses request URL origin as allow-origin for protected API paths', async () => {
     const response = await proxy(
       req('http://localhost:2356/api/newsletters', {
         method: 'GET',

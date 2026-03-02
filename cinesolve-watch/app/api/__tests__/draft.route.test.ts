@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+vi.mock('server-only', () => ({}));
+
 const validateApiKeyMock = vi.hoisted(() => vi.fn());
 const prismaMock = vi.hoisted(() => ({
   draftNewsletter: {
@@ -19,16 +21,13 @@ vi.mock('@/lib/db', () => ({
 }));
 
 vi.mock('@/lib/logger', () => ({
+  setRequestIdProvider: vi.fn(),
   logger: {
     info: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
   },
-}));
-
-vi.mock('@/lib/route-context', () => ({
-  withRouteContext: vi.fn(async (_request: NextRequest, handler: () => Promise<Response>) => handler()),
 }));
 
 vi.mock('@prisma/client', () => {
@@ -101,6 +100,7 @@ describe('api/draft route', () => {
     const response = await GET(jsonReq('http://localhost:2356/api/draft', 'GET'));
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     const json = await response.json();
     expect(json.movies).toEqual([]);
   });
@@ -138,6 +138,7 @@ describe('api/draft route', () => {
 
     expect(prismaMock.draftNewsletter.upsert).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     const json = await response.json();
     expect(json.movies).toEqual([{ imdbId: 'tt1234567' }]);
   });
