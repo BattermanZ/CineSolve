@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      include: ['lib/**'],
+      include: ['lib/**', 'app/api/**', 'proxy.ts'],
       exclude: ['**/__tests__/**', '**/*.d.ts'],
     },
   },
@@ -21,4 +21,3 @@ export default defineConfig({
     },
   },
 });
-
