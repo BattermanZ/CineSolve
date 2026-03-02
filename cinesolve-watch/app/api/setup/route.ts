@@ -4,17 +4,16 @@ import { logger } from '@/lib/logger';
 import { validateApiKey } from '@/lib/auth';
 import { withRouteContext } from '@/lib/route-context';
 
-const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
-
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
     // Validate API key (this endpoint mutates DB state)
-    const authError = await validateApiKey(request);
+    const authError = await validateApiKey(request, { allowBootstrapEnvKey: true });
     if (authError) return authError;
 
     try {
+      const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
       if (!NEWSLETTER_API_KEY) {
         logger.error('NEWSLETTER_API_KEY is not set');
         return NextResponse.json({ error: 'API key not configured' }, { status: 500 });

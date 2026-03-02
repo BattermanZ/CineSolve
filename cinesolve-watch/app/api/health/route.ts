@@ -9,10 +9,7 @@ export async function GET(request: NextRequest) {
       const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
       if (!NEWSLETTER_API_KEY) {
         logger.error('NEWSLETTER_API_KEY environment variable is not set');
-        return NextResponse.json(
-          { status: 'error', message: 'API key not configured' },
-          { status: 500 }
-        );
+        return NextResponse.json({ status: 'unhealthy' }, { status: 500 });
       }
 
       // Check if the newsletter API key exists and is active
@@ -25,33 +22,19 @@ export async function GET(request: NextRequest) {
 
       if (!apiKey) {
         logger.error('Newsletter API key not found or inactive');
-        return NextResponse.json(
-          {
-            status: 'error',
-            message: 'Newsletter API key not properly configured',
-          },
-          { status: 500 }
-        );
+        return NextResponse.json({ status: 'unhealthy' }, { status: 500 });
       }
 
       // Check database connection by counting newsletters
-      const newsletterCount = await prisma.newsletter.count();
+      await prisma.newsletter.count();
 
       return NextResponse.json({
         status: 'healthy',
-        database: 'connected',
-        apiKey: 'configured',
-        newsletterCount,
+        checkedAt: new Date().toISOString(),
       });
     } catch (error) {
       logger.error('Health check failed:', { error });
-      return NextResponse.json(
-        {
-          status: 'error',
-          message: 'Health check failed',
-        },
-        { status: 500 }
-      );
+      return NextResponse.json({ status: 'unhealthy' }, { status: 500 });
     }
   });
 } 

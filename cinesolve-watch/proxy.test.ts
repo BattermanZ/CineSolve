@@ -30,6 +30,8 @@ describe('proxy middleware', () => {
     loggerMock.error.mockReset();
     limitMock.mockResolvedValue({ success: true, limit: 60, remaining: 59, reset: 9999999999 });
     process.env.NODE_ENV = 'test';
+    delete process.env.CINESOLVE_TRUST_PROXY_HEADERS;
+    delete process.env.CINESOLVE_RATE_LIMIT_FAIL_OPEN;
   });
 
   afterEach(() => {
@@ -83,6 +85,7 @@ describe('proxy middleware', () => {
   });
 
   it('normalizes /api/newsletters/:id for rate limit key', async () => {
+    process.env.CINESOLVE_TRUST_PROXY_HEADERS = '1';
     await proxy(
       req('http://localhost:2356/api/newsletters/n123', {
         method: 'DELETE',
@@ -91,6 +94,36 @@ describe('proxy middleware', () => {
     );
 
     expect(limitMock).toHaveBeenCalledWith('203.0.113.10:/api/newsletters/[id]');
+  });
+
+  it('uses unknown client key when proxy headers are not trusted', async () => {
+    await proxy(
+      req('http://localhost:2356/api/newsletters/n123', {
+        method: 'DELETE',
+        headers: { 'x-forwarded-for': '203.0.113.10' },
+      })
+    );
+
+    expect(limitMock).toHaveBeenCalledWith('unknown:/api/newsletters/[id]');
+  });
+
+  it('returns 503 when rate limiter throws and fail-open is disabled', async () => {
+    limitMock.mockRejectedValueOnce(new Error('limiter down'));
+
+    const response = await proxy(req('http://localhost:2356/api/newsletters', { method: 'GET' }));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
+  });
+
+  it('continues when rate limiter throws and fail-open is enabled', async () => {
+    process.env.CINESOLVE_RATE_LIMIT_FAIL_OPEN = '1';
+    limitMock.mockRejectedValueOnce(new Error('limiter down'));
+
+    const response = await proxy(req('http://localhost:2356/api/newsletters', { method: 'GET' }));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
   });
 
   it('sets strict headers in production and logs suspicious probes', async () => {

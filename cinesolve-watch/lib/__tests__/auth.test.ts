@@ -7,7 +7,17 @@ vi.mock('../logger', () => ({
     warn: vi.fn(),
     error: vi.fn(),
   },
+  setRequestIdProvider: vi.fn(),
 }));
+
+const prismaMock = vi.hoisted(() => ({
+  apiKey: {
+    findFirst: vi.fn(),
+    update: vi.fn(),
+  },
+}));
+
+vi.mock('../db', () => ({ prisma: prismaMock }));
 
 import { validateApiKey } from '../auth';
 
@@ -15,6 +25,9 @@ let originalApiKey: string | undefined;
 
 beforeEach(() => {
   originalApiKey = process.env.NEWSLETTER_API_KEY;
+  prismaMock.apiKey.findFirst.mockReset();
+  prismaMock.apiKey.update.mockReset();
+  prismaMock.apiKey.findFirst.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -35,36 +48,68 @@ function createReq(apiKey?: string) {
 
 describe('validateApiKey', () => {
   it('returns 401 when missing header', async () => {
-    process.env.NEWSLETTER_API_KEY = 'secret123';
-    const res = validateApiKey(createReq());
+    const res = await validateApiKey(createReq());
     expect(res).toBeInstanceOf(NextResponse);
     expect(res?.status).toBe(401);
   });
 
-  it('returns 401 when stored key missing', async () => {
-    delete process.env.NEWSLETTER_API_KEY;
-    const res = validateApiKey(createReq('abc'));
+  it('returns null and updates lastUsedAt for active db key', async () => {
+    prismaMock.apiKey.findFirst.mockResolvedValueOnce({ id: 'k1' });
+
+    const res = await validateApiKey(createReq('db-secret'));
+
+    expect(res).toBeNull();
+    expect(prismaMock.apiKey.findFirst).toHaveBeenCalledWith({
+      where: { key: 'db-secret', isActive: true },
+      select: { id: true },
+    });
+    expect(prismaMock.apiKey.update).toHaveBeenCalledWith({
+      where: { id: 'k1' },
+      data: { lastUsedAt: expect.any(Date) },
+    });
+  });
+
+  it('returns 401 when db key is missing and bootstrap mode is off', async () => {
+    process.env.NEWSLETTER_API_KEY = 'env-secret';
+
+    const res = await validateApiKey(createReq('env-secret'));
+
     expect(res).toBeInstanceOf(NextResponse);
     expect(res?.status).toBe(401);
   });
 
-  it('returns 401 when key mismatches', async () => {
-    process.env.NEWSLETTER_API_KEY = 'secret123';
-    const res = validateApiKey(createReq('wrong'));
-    expect(res).toBeInstanceOf(NextResponse);
-    expect(res?.status).toBe(401);
-  });
+  it('returns null when bootstrap env key matches and option is enabled', async () => {
+    process.env.NEWSLETTER_API_KEY = 'env-secret';
 
-  it('returns null when key matches', async () => {
-    process.env.NEWSLETTER_API_KEY = 'secret123';
-    const res = validateApiKey(createReq('secret123'));
+    const res = await validateApiKey(createReq('env-secret'), { allowBootstrapEnvKey: true });
+
     expect(res).toBeNull();
   });
 
-  it('handles timingSafeEqual length mismatch safely', async () => {
-    process.env.NEWSLETTER_API_KEY = 'a-very-long-secret';
-    const res = validateApiKey(createReq('short'));
+  it('returns 401 when bootstrap env key mismatches', async () => {
+    process.env.NEWSLETTER_API_KEY = 'env-secret';
+
+    const res = await validateApiKey(createReq('wrong'), { allowBootstrapEnvKey: true });
+
     expect(res).toBeInstanceOf(NextResponse);
     expect(res?.status).toBe(401);
+  });
+
+  it('returns 401 when bootstrap is enabled but env key is missing', async () => {
+    delete process.env.NEWSLETTER_API_KEY;
+
+    const res = await validateApiKey(createReq('anything'), { allowBootstrapEnvKey: true });
+
+    expect(res).toBeInstanceOf(NextResponse);
+    expect(res?.status).toBe(401);
+  });
+
+  it('returns 500 when db lookup throws', async () => {
+    prismaMock.apiKey.findFirst.mockRejectedValueOnce(new Error('db fail'));
+
+    const res = await validateApiKey(createReq('db-secret'));
+
+    expect(res).toBeInstanceOf(NextResponse);
+    expect(res?.status).toBe(500);
   });
 });

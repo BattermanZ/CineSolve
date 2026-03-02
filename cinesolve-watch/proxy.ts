@@ -5,6 +5,14 @@ import { logger } from './lib/logger';
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB limit
 
+function shouldTrustProxyHeaders(): boolean {
+  return process.env.CINESOLVE_TRUST_PROXY_HEADERS === '1';
+}
+
+function shouldFailOpenOnRateLimitError(): boolean {
+  return process.env.CINESOLVE_RATE_LIMIT_FAIL_OPEN === '1';
+}
+
 function getOrCreateRequestId(request: NextRequest): string {
   const existing = request.headers.get('x-request-id');
   if (existing) return existing;
@@ -16,6 +24,10 @@ function getOrCreateRequestId(request: NextRequest): string {
 }
 
 function getClientIp(request: NextRequest): string {
+  if (!shouldTrustProxyHeaders()) {
+    return 'unknown';
+  }
+
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
     return forwarded.split(',')[0]?.trim() || 'unknown';
@@ -97,9 +109,18 @@ export async function proxy(request: NextRequest) {
     } catch (error) {
       logger.error('Rate limiting error', {
         requestId,
+        ip: getClientIp(request),
+        path: request.nextUrl.pathname,
         error: error instanceof Error ? error.message : String(error),
+        failOpen: shouldFailOpenOnRateLimitError(),
       });
-      // Continue without rate limiting if there's an error
+
+      if (!shouldFailOpenOnRateLimitError()) {
+        return new NextResponse('Service unavailable', {
+          status: 503,
+          headers: { 'x-request-id': requestId },
+        });
+      }
     }
   }
 

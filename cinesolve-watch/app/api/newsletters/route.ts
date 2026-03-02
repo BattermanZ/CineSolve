@@ -5,6 +5,10 @@ import { logger } from '@/lib/logger';
 import { withRouteContext } from '@/lib/route-context';
 import { newsletterSchema } from '@/lib/validation';
 
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
 export async function POST(request: NextRequest) {
   return withRouteContext(request, async () => {
     // Validate API key
@@ -48,8 +52,23 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
     const searchParams = request.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const pageRaw = searchParams.get('page');
+    const limitRaw = searchParams.get('limit');
+    const page = pageRaw ? Number.parseInt(pageRaw, 10) : DEFAULT_PAGE;
+    const limit = limitRaw ? Number.parseInt(limitRaw, 10) : DEFAULT_LIMIT;
+
+    if (!Number.isFinite(page) || page < 1 || !Number.isFinite(limit) || limit < 1 || limit > MAX_LIMIT) {
+      return NextResponse.json(
+        {
+          error: 'Invalid pagination parameters',
+          details: {
+            page: 'must be a positive integer',
+            limit: `must be a positive integer <= ${MAX_LIMIT}`,
+          },
+        },
+        { status: 400 }
+      );
+    }
 
     try {
       const [newsletters, total] = await Promise.all([

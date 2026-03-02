@@ -39,10 +39,7 @@ describe('GET /api/health', () => {
     const response = await GET(new NextRequest('http://localhost:2356/api/health', { method: 'GET' }));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({
-      status: 'error',
-      message: 'API key not configured',
-    });
+    await expect(response.json()).resolves.toEqual({ status: 'unhealthy' });
   });
 
   it('returns 500 when active newsletter key is missing in db', async () => {
@@ -52,10 +49,7 @@ describe('GET /api/health', () => {
     const response = await GET(new NextRequest('http://localhost:2356/api/health', { method: 'GET' }));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({
-      status: 'error',
-      message: 'Newsletter API key not properly configured',
-    });
+    await expect(response.json()).resolves.toEqual({ status: 'unhealthy' });
   });
 
   it('returns healthy status when dependencies are available', async () => {
@@ -67,11 +61,9 @@ describe('GET /api/health', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('x-request-id')).toBeTruthy();
-    await expect(response.json()).resolves.toEqual({
+    await expect(response.json()).resolves.toMatchObject({
       status: 'healthy',
-      database: 'connected',
-      apiKey: 'configured',
-      newsletterCount: 42,
+      checkedAt: expect.any(String),
     });
   });
 
@@ -82,9 +74,6 @@ describe('GET /api/health', () => {
     const response = await GET(new NextRequest('http://localhost:2356/api/health', { method: 'GET' }));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({
-      status: 'error',
-      message: 'Health check failed',
-    });
+    await expect(response.json()).resolves.toEqual({ status: 'unhealthy' });
   });
 });
