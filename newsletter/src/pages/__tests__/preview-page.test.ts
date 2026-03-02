@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import Preview from '@/pages/preview';
@@ -35,6 +35,13 @@ describe('preview page', () => {
     vi.restoreAllMocks();
   });
 
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
   it('shows error when preview data is missing', async () => {
     const fetchMock = vi.fn();
     // @ts-expect-error test override
@@ -46,7 +53,7 @@ describe('preview page', () => {
     await flush();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('No preview data found. Please go back and select content.');
+    expect(container.textContent).toContain('No preview data found. Please go back and select content.');
   });
 
   it('loads preview html and renders iframe', async () => {
@@ -109,6 +116,6 @@ describe('preview page', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     });
-    expect(document.body.textContent).toContain('Newsletter sent successfully! Campaign ID: cmp-123');
+    expect(container.textContent).toContain('Newsletter sent successfully! Campaign ID: cmp-123');
   });
 });

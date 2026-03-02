@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import Home from '@/pages/index';
@@ -53,6 +53,13 @@ describe('index page', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     vi.restoreAllMocks();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
   });
 
   it('renders builder structure and mode controls', async () => {
