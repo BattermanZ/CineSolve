@@ -34,16 +34,9 @@ export const apiKeySchema = z.object({
   name: z.string().min(1, 'Name is required'),
 });
 
-// List of allowed HTML tags and their allowed attributes
-const ALLOWED_TAGS = new Set([
-  'html', 'head', 'body',
-  'div', 'p', 'span', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'strong', 'em', 'i', 'b', 'img', 'br', 'ul', 'ol', 'li'
-]);
-
-const ALLOWED_ATTRIBUTES = new Set([
-  'href', 'src', 'alt', 'title', 'class', 'id', 'style',
-  'target', 'rel'
+// Accept newsletter HTML broadly, but block known active-content vectors.
+const DISALLOWED_TAGS = new Set([
+  'script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select'
 ]);
 
 const ALLOWED_PROTOCOLS = new Set([
@@ -78,7 +71,7 @@ function validateNode(node: Node) {
     const element = node as Element;
     const tagName = element.tagName.toLowerCase();
 
-    if (!ALLOWED_TAGS.has(tagName)) {
+    if (DISALLOWED_TAGS.has(tagName)) {
       logger.warn('Disallowed HTML tag found:', { tag: tagName });
       throw new Error(`Disallowed HTML tag: ${tagName}`);
     }
@@ -86,8 +79,10 @@ function validateNode(node: Node) {
     for (let i = 0; i < element.attributes.length; i++) {
       const attr = element.attributes[i];
       const attrName = attr.name.toLowerCase();
-      if (!ALLOWED_ATTRIBUTES.has(attrName)) {
-        logger.warn('Disallowed attribute found:', { attribute: attrName, tag: tagName });
+
+      // Block inline event handlers like onclick/onerror.
+      if (attrName.startsWith('on')) {
+        logger.warn('Disallowed event handler attribute found:', { attribute: attrName, tag: tagName });
         throw new Error(`Disallowed attribute: ${attrName} on ${tagName}`);
       }
 
@@ -98,6 +93,14 @@ function validateNode(node: Node) {
           logger.warn('Disallowed URL protocol:', { protocol, url });
           throw new Error(`Disallowed URL protocol: ${protocol}`);
         }
+      }
+
+      if (
+        attrName === 'style' &&
+        /expression\s*\(|url\s*\(\s*['"]?\s*javascript:/i.test(attr.value)
+      ) {
+        logger.warn('Disallowed CSS content found:', { tag: tagName });
+        throw new Error(`Disallowed CSS content on ${tagName}`);
       }
     }
   }

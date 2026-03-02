@@ -41,6 +41,16 @@ describe('newsletterSchema', () => {
     expect(result.title).toBe('CineSolve - Weekly Picks');
   });
 
+  it('accepts newsletter-style table layout html', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve - Table Layout',
+      html: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F6EFE9;"><tr><td align="center"><a href="https://example.com/read">Read online</a></td></tr></table>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
   it('rejects invalid datetime format', () => {
     const parsed = newsletterSchema.safeParse({
       title: 'CineSolve',
@@ -75,6 +85,16 @@ describe('newsletterSchema', () => {
     const parsed = newsletterSchema.safeParse({
       title: 'CineSolve',
       html: '<div><a href="javascript:alert(1)">x</a></div>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it('rejects inline event handler attributes', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<div><img src="https://example.com/x.png" onerror="alert(1)" /></div>',
       sentAt: '2026-03-02T10:00:00.000Z',
     });
 

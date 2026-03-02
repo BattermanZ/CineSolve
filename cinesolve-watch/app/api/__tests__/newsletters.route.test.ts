@@ -31,7 +31,6 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { GET, POST } from '../newsletters/route';
-import { newsletterSchema } from '@/lib/validation';
 
 function jsonReq(url: string, method: 'GET' | 'POST', body?: unknown) {
   return new NextRequest(url, {
@@ -101,11 +100,9 @@ describe('api/newsletters route', () => {
     process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL = 'https://watch.example/';
     const validPayload = {
       title: 'CineSolve - T',
-      html: '<div><p>Hello <a href="https://example.com">world</a></p><img src="https://example.com/poster.jpg" alt="Poster" /></div>',
+      html: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F6EFE9;"><tr><td align="center"><a href="https://example.com/read">Read online</a></td></tr></table>',
       sentAt: '2026-03-02T10:00:00.000Z',
     };
-    const parsed = newsletterSchema.safeParse(validPayload);
-    expect(parsed.success).toBe(true);
 
     prismaMock.newsletter.create.mockResolvedValueOnce({
       id: 'n1',
