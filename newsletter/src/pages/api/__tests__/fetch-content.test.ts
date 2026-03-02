@@ -47,6 +47,21 @@ describe('POST /api/fetch-content', () => {
     expect(getDatabasePropertiesMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for cross-origin mutating request', async () => {
+    const req = createMockReq({
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'localhost:2355', 'x-forwarded-proto': 'https' },
+      body: {},
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+    expect(getDatabasePropertiesMock).not.toHaveBeenCalled();
+  });
+
   it('fetches all movies when fromDate missing', async () => {
     const req = createMockReq({ method: 'POST', body: {} });
     const r = createMockRes();

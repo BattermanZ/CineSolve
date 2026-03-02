@@ -73,6 +73,21 @@ describe('POST /api/send-newsletter', () => {
     expect(sendNewsletterMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for cross-origin mutating request', async () => {
+    const req = createMockReq({
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'localhost:2355', 'x-forwarded-proto': 'https' },
+      body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+    expect(archiveNewsletterMock).not.toHaveBeenCalled();
+  });
+
   it('preview-only returns html and does not archive/send', async () => {
     const req = createMockReq({
       method: 'POST',
@@ -92,11 +107,11 @@ describe('POST /api/send-newsletter', () => {
   });
 
   it('preview-only header is case-insensitive (Preview-Only)', async () => {
-    const req = createMockReq({
+    const req = {
       method: 'POST',
       headers: { 'Preview-Only': 'true' },
       body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
-    });
+    } as any;
     const r = createMockRes();
 
     await handler(req, r.res);

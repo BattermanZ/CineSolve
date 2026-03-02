@@ -37,6 +37,27 @@ describe('GET/PUT/DELETE /api/draft', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for cross-origin mutating request', async () => {
+    process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const fetchMock = vi.fn();
+    // @ts-expect-error - vitest global override
+    global.fetch = fetchMock;
+
+    const req = createMockReq({
+      method: 'PUT',
+      headers: { origin: 'https://evil.example', host: 'localhost:2355', 'x-forwarded-proto': 'https' },
+      body: { subject: 'Subject', introduction: 'Intro', movies: [] },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('proxies GET to watch api/draft', async () => {
     process.env.CINESOLVE_WATCH_URL = 'http://watch:2356';
     process.env.NEWSLETTER_API_KEY = 'secret';

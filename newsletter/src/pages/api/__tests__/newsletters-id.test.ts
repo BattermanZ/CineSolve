@@ -39,6 +39,21 @@ describe('DELETE /api/newsletters/[id]', () => {
     expect(deleteNewsletterMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for cross-origin mutating request', async () => {
+    const req = createMockReq({
+      method: 'DELETE',
+      query: { id: 'n1' },
+      headers: { origin: 'https://evil.example', host: 'localhost:2355', 'x-forwarded-proto': 'https' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+    expect(deleteNewsletterMock).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when id is missing', async () => {
     const req = createMockReq({ method: 'DELETE', query: {} });
     const r = createMockRes();

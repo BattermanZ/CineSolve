@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import path from 'node:path';
 import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
 
 const existsSyncMock = vi.fn(() => true);
@@ -66,6 +67,22 @@ describe('POST /api/log', () => {
     expect(appendFileMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for cross-origin mutating request', async () => {
+    const handler = await loadHandler();
+    const req = createMockReq({
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'localhost:2355', 'x-forwarded-proto': 'https' },
+      body: { level: 'info', message: 'x' },
+    });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+    expect(appendFileMock).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for missing fields', async () => {
     const handler = await loadHandler();
     const req = createMockReq({ method: 'POST', body: { level: 'info' } });
@@ -107,7 +124,7 @@ describe('POST /api/log', () => {
     await handler(req, r.res);
 
     expect(appendFileMock).toHaveBeenCalledTimes(1);
-    expect(String(appendFileMock.mock.calls[0][0])).toContain('logs/cinesolve.log');
+    expect(String(appendFileMock.mock.calls[0][0])).toContain(path.join('logs', 'cinesolve.log'));
     const entry = appendFileMock.mock.calls[0][1] as string;
     expect(entry).toContain(' WARN CLIENT hello world');
     expect(r.statusCode).toBe(200);

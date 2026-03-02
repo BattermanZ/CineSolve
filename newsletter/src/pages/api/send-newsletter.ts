@@ -13,6 +13,15 @@ interface NotionData {
   subject?: string;
 }
 
+function getHeaderValue(req: NextApiRequest, name: string): string | null {
+  const target = name.toLowerCase();
+  for (const [key, raw] of Object.entries(req.headers ?? {})) {
+    if (key.toLowerCase() !== target) continue;
+    return Array.isArray(raw) ? (raw[0] ?? null) : (raw ?? null);
+  }
+  return null;
+}
+
 function getWatchBaseUrl(): string {
   const base = process.env.CINESOLVE_WATCH_URL || process.env.NEXT_PUBLIC_CINESOLVE_WATCH_URL;
   if (!base) {
@@ -70,13 +79,14 @@ export default async function handler(
         return;
       }
 
-      logger.info('Newsletter request received', { previewOnly: req.headers['preview-only'] === 'true' });
+      const previewOnly = getHeaderValue(req, 'preview-only') === 'true';
+      logger.info('Newsletter request received', { previewOnly });
 
       const genStart = Date.now();
       const htmlContent = generateHtml(introduction || '', movies);
       const htmlDurationMs = Date.now() - genStart;
 
-      if (req.headers['preview-only'] === 'true') {
+      if (previewOnly) {
         logger.info('Preview generated', { durationMs: Date.now() - startedAt, htmlDurationMs });
         res.json({ html: prependOnlineBanner(htmlContent), subject });
         return;
