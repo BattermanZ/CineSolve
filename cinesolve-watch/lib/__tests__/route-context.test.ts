@@ -67,4 +67,16 @@ describe('route-context', () => {
       })
     );
   });
+
+  it('generates request id when header is absent', async () => {
+    const uuidSpy = vi.spyOn(globalThis.crypto, 'randomUUID').mockReturnValueOnce('generated-req-id');
+    const request = new NextRequest('http://localhost:2356/api/health', {
+      method: 'GET',
+    });
+
+    const response = await withRouteContext(request, async () => NextResponse.json({ ok: true }));
+
+    expect(uuidSpy).toHaveBeenCalledTimes(1);
+    expect(response.headers.get('x-request-id')).toBe('generated-req-id');
+  });
 });

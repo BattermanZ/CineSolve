@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
+const loggerMock = vi.hoisted(() => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+  debug: vi.fn(),
+}));
+
 vi.mock('../logger', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
+  logger: loggerMock,
   setRequestIdProvider: vi.fn(),
 }));
 
@@ -21,6 +23,7 @@ describe('csrf', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    loggerMock.error.mockReset();
   });
 
   it('generates a 64-char hex token', async () => {
@@ -35,11 +38,15 @@ describe('csrf', () => {
     await expect(validateToken('session-b', token)).resolves.toBe(false);
   });
 
-  it('returns false for unknown session or wrong token', async () => {
+  it('returns false for unknown session or wrong token and logs length mismatch safely', async () => {
     await expect(validateToken('missing', 'token')).resolves.toBe(false);
 
     const token = await generateToken('session-c');
     await expect(validateToken('session-c', `${token}00`)).resolves.toBe(false);
+    expect(loggerMock.error).toHaveBeenCalledWith(
+      'Failed to validate CSRF token:',
+      expect.objectContaining({ error: expect.any(Error) })
+    );
   });
 
   it('returns false when token is expired', async () => {
