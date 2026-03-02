@@ -9,6 +9,14 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
+function parsePositiveInt(raw: string | null, fallback: number): number | null {
+  if (raw === null) return fallback;
+  if (!/^\d+$/.test(raw)) return null;
+
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 export async function POST(request: NextRequest) {
   return withRouteContext(request, async () => {
     // Validate API key
@@ -52,12 +60,10 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
     const searchParams = request.nextUrl.searchParams;
-    const pageRaw = searchParams.get('page');
-    const limitRaw = searchParams.get('limit');
-    const page = pageRaw ? Number.parseInt(pageRaw, 10) : DEFAULT_PAGE;
-    const limit = limitRaw ? Number.parseInt(limitRaw, 10) : DEFAULT_LIMIT;
+    const page = parsePositiveInt(searchParams.get('page'), DEFAULT_PAGE);
+    const limit = parsePositiveInt(searchParams.get('limit'), DEFAULT_LIMIT);
 
-    if (!Number.isFinite(page) || page < 1 || !Number.isFinite(limit) || limit < 1 || limit > MAX_LIMIT) {
+    if (page === null || limit === null || page < 1 || limit < 1 || limit > MAX_LIMIT) {
       return NextResponse.json(
         {
           error: 'Invalid pagination parameters',

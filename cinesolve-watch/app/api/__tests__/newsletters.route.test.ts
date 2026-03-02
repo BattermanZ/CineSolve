@@ -159,6 +159,18 @@ describe('api/newsletters route', () => {
     expect(prismaMock.newsletter.findMany).not.toHaveBeenCalled();
   });
 
+  it('GET returns 400 for malformed pagination params', async () => {
+    const response = await GET(
+      jsonReq('http://localhost:2356/api/newsletters?page=1abc&limit=10foo', 'GET')
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'Invalid pagination parameters',
+    });
+    expect(prismaMock.newsletter.findMany).not.toHaveBeenCalled();
+  });
+
   it('GET returns 500 when prisma fails', async () => {
     prismaMock.newsletter.findMany.mockRejectedValueOnce(new Error('db down'));
 
