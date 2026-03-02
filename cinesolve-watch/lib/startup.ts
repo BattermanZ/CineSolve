@@ -1,6 +1,6 @@
 import { prisma } from './db';
 import { logger } from './logger';
-import { getApiKeyPrefix, hashApiKey } from './api-key';
+import { hashApiKey } from './api-key';
 
 export async function ensureApiKey() {
   const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
@@ -12,8 +12,6 @@ export async function ensureApiKey() {
 
   try {
     const keyHash = hashApiKey(NEWSLETTER_API_KEY);
-    const keyPrefix = getApiKeyPrefix(NEWSLETTER_API_KEY);
-
     const existingKey = await prisma.apiKey.findFirst({
       where: {
         name: 'newsletter-app',
@@ -26,21 +24,37 @@ export async function ensureApiKey() {
         data: {
           key: null,
           keyHash,
-          keyPrefix,
+          keyPrefix: null,
           name: 'newsletter-app',
           isActive: true,
         },
       });
       logger.info('Created hashed newsletter API key in database');
+      await prisma.apiKey.updateMany({
+        where: {
+          name: 'newsletter-app',
+          isActive: true,
+          NOT: { keyHash },
+        },
+        data: { isActive: false },
+      });
     } else {
       await prisma.apiKey.update({
         where: { id: existingKey.id },
         data: {
           isActive: true,
           keyHash,
-          keyPrefix,
+          keyPrefix: null,
           key: null,
         },
+      });
+      await prisma.apiKey.updateMany({
+        where: {
+          name: 'newsletter-app',
+          isActive: true,
+          NOT: { id: existingKey.id },
+        },
+        data: { isActive: false },
       });
       logger.info('Ensured newsletter API key is active in hash-only storage');
     }

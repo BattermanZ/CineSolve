@@ -1,12 +1,9 @@
 import crypto from 'crypto';
 
-const API_KEY_PREFIX_LENGTH = 12;
-
 export function hashApiKey(apiKey: string): string {
-  return crypto.createHash('sha256').update(apiKey, 'utf8').digest('hex');
+  const pepper = process.env.CINESOLVE_API_KEY_PEPPER;
+  if (!pepper) {
+    throw new Error('CINESOLVE_API_KEY_PEPPER is not set');
+  }
+  return crypto.createHmac('sha256', pepper).update(apiKey, 'utf8').digest('hex');
 }
-
-export function getApiKeyPrefix(apiKey: string): string {
-  return apiKey.slice(0, API_KEY_PREFIX_LENGTH);
-}
-

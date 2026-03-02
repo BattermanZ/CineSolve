@@ -22,9 +22,12 @@ vi.mock('../db', () => ({ prisma: prismaMock }));
 import { validateApiKey } from '../auth';
 
 let originalApiKey: string | undefined;
+let originalPepper: string | undefined;
 
 beforeEach(() => {
   originalApiKey = process.env.NEWSLETTER_API_KEY;
+  originalPepper = process.env.CINESOLVE_API_KEY_PEPPER;
+  process.env.CINESOLVE_API_KEY_PEPPER = 'test-pepper';
   prismaMock.apiKey.findFirst.mockReset();
   prismaMock.apiKey.update.mockReset();
   prismaMock.apiKey.findFirst.mockResolvedValue(null);
@@ -35,6 +38,11 @@ afterEach(() => {
     delete process.env.NEWSLETTER_API_KEY;
   } else {
     process.env.NEWSLETTER_API_KEY = originalApiKey;
+  }
+  if (typeof originalPepper === 'undefined') {
+    delete process.env.CINESOLVE_API_KEY_PEPPER;
+  } else {
+    process.env.CINESOLVE_API_KEY_PEPPER = originalPepper;
   }
 });
 

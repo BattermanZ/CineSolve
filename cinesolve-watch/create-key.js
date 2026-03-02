@@ -47,11 +47,11 @@ function generateKey() {
 }
 
 function hashApiKey(apiKey) {
-  return crypto.createHash('sha256').update(apiKey, 'utf8').digest('hex');
-}
-
-function getApiKeyPrefix(apiKey) {
-  return apiKey.slice(0, 12);
+  const pepper = process.env.CINESOLVE_API_KEY_PEPPER;
+  if (!pepper) {
+    throw new Error('CINESOLVE_API_KEY_PEPPER is not set');
+  }
+  return crypto.createHmac('sha256', pepper).update(apiKey, 'utf8').digest('hex');
 }
 
 async function createApiKey() {
@@ -65,7 +65,7 @@ async function createApiKey() {
       data: {
         key: null,
         keyHash: hashApiKey(keyValue),
-        keyPrefix: getApiKeyPrefix(keyValue),
+        keyPrefix: null,
         name: nameValue,
         isActive: true,
       }

@@ -9,6 +9,7 @@ const prismaMock = vi.hoisted(() => ({
     findFirst: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
 }));
 
@@ -41,8 +42,10 @@ describe('GET /api/setup', () => {
     prismaMock.apiKey.findFirst.mockReset();
     prismaMock.apiKey.create.mockReset();
     prismaMock.apiKey.update.mockReset();
+    prismaMock.apiKey.updateMany.mockReset();
     validateApiKeyMock.mockReturnValue(null);
     delete process.env.NEWSLETTER_API_KEY;
+    process.env.CINESOLVE_API_KEY_PEPPER = 'test-pepper';
   });
 
   it('returns auth response when unauthorized', async () => {
@@ -81,9 +84,17 @@ describe('GET /api/setup', () => {
         isActive: true,
         lastUsedAt: expect.any(Date),
         keyHash: expect.any(String),
-        keyPrefix: 'secret',
+        keyPrefix: null,
         key: null,
       }),
+    });
+    expect(prismaMock.apiKey.updateMany).toHaveBeenCalledWith({
+      where: {
+        name: 'newsletter-app',
+        isActive: true,
+        NOT: { id: 'k1' },
+      },
+      data: { isActive: false },
     });
     expect(response.status).toBe(200);
     expect(response.headers.get('x-request-id')).toBeTruthy();
@@ -102,10 +113,18 @@ describe('GET /api/setup', () => {
       data: {
         key: null,
         keyHash: expect.any(String),
-        keyPrefix: 'secret',
+        keyPrefix: null,
         name: 'newsletter-app',
         isActive: true,
       },
+    });
+    expect(prismaMock.apiKey.updateMany).toHaveBeenCalledWith({
+      where: {
+        name: 'newsletter-app',
+        isActive: true,
+        NOT: { id: 'k2' },
+      },
+      data: { isActive: false },
     });
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({

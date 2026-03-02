@@ -5,6 +5,7 @@ const prismaMock = vi.hoisted(() => ({
     findFirst: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
   },
 }));
 
@@ -27,7 +28,9 @@ describe('ensureApiKey', () => {
     prismaMock.apiKey.findFirst.mockReset();
     prismaMock.apiKey.create.mockReset();
     prismaMock.apiKey.update.mockReset();
+    prismaMock.apiKey.updateMany.mockReset();
     delete process.env.NEWSLETTER_API_KEY;
+    process.env.CINESOLVE_API_KEY_PEPPER = 'test-pepper';
   });
 
   it('throws when NEWSLETTER_API_KEY is missing', async () => {
@@ -45,10 +48,18 @@ describe('ensureApiKey', () => {
       data: {
         key: null,
         keyHash: expect.any(String),
-        keyPrefix: 'secret',
+        keyPrefix: null,
         name: 'newsletter-app',
         isActive: true,
       },
+    });
+    expect(prismaMock.apiKey.updateMany).toHaveBeenCalledWith({
+      where: {
+        name: 'newsletter-app',
+        isActive: true,
+        NOT: { keyHash: expect.any(String) },
+      },
+      data: { isActive: false },
     });
   });
 
@@ -64,9 +75,17 @@ describe('ensureApiKey', () => {
       data: {
         isActive: true,
         keyHash: expect.any(String),
-        keyPrefix: 'secret',
+        keyPrefix: null,
         key: null,
       },
+    });
+    expect(prismaMock.apiKey.updateMany).toHaveBeenCalledWith({
+      where: {
+        name: 'newsletter-app',
+        isActive: true,
+        NOT: { id: 'k2' },
+      },
+      data: { isActive: false },
     });
   });
 

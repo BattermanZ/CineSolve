@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { validateApiKey } from '@/lib/auth';
 import { withRouteContext } from '@/lib/route-context';
-import { getApiKeyPrefix, hashApiKey } from '@/lib/api-key';
+import { hashApiKey } from '@/lib/api-key';
 
 export const runtime = 'nodejs';
 
@@ -21,7 +21,6 @@ export async function GET(request: NextRequest) {
       }
 
       const keyHash = hashApiKey(NEWSLETTER_API_KEY);
-      const keyPrefix = getApiKeyPrefix(NEWSLETTER_API_KEY);
       const existingKey = await prisma.apiKey.findFirst({
         where: {
           name: 'newsletter-app',
@@ -36,22 +35,38 @@ export async function GET(request: NextRequest) {
             isActive: true,
             lastUsedAt: new Date(),
             keyHash,
-            keyPrefix,
+            keyPrefix: null,
             key: null,
           },
+        });
+        await prisma.apiKey.updateMany({
+          where: {
+            name: 'newsletter-app',
+            isActive: true,
+            NOT: { id: existingKey.id },
+          },
+          data: { isActive: false },
         });
         logger.info('Ensured existing API key in hash-only storage');
         return NextResponse.json({ status: 'active', message: 'API key is ready' });
       }
 
-      await prisma.apiKey.create({
+      const createdKey = await prisma.apiKey.create({
         data: {
           key: null,
           keyHash,
-          keyPrefix,
+          keyPrefix: null,
           name: 'newsletter-app',
           isActive: true,
         },
+      });
+      await prisma.apiKey.updateMany({
+        where: {
+          name: 'newsletter-app',
+          isActive: true,
+          NOT: { id: createdKey.id },
+        },
+        data: { isActive: false },
       });
       logger.info('Created new API key in hash-only storage');
 
