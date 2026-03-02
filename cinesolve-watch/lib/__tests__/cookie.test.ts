@@ -46,7 +46,7 @@ describe('cookie helpers', () => {
   it('deleteCookie expires cookie immediately', () => {
     const cookie = deleteCookie('session_id');
     expect(cookie).toContain('session_id=');
-    expect(cookie).not.toContain('Max-Age=');
+    expect(cookie).toContain('Max-Age=0');
     expect(cookie).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT');
   });
 
