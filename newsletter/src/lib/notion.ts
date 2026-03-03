@@ -1,8 +1,10 @@
 import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
-import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
-import type { QueryDatabaseParameters } from '@notionhq/client/build/src/api-endpoints';
+import type {
+  PageObjectResponse,
+  QueryDatabaseParameters,
+} from '@notionhq/client/build/src/api-endpoints';
 
 // Create a function to get a fresh Notion client instance
 function getNotionClient() {

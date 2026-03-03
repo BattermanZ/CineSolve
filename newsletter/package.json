@@ -19,7 +19,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.8",
     "@mui/material": "^7.3.8",
-    "@notionhq/client": "^4.0.1",
+    "@notionhq/client": "^5.11.1",
     "@react-email/components": "^1.0.8",
     "@react-email/render": "^2.0.4",
     "@tiptap/extension-hard-break": "^3.20.0",
