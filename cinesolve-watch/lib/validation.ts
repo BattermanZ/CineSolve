@@ -43,11 +43,15 @@ const ALLOWED_PROTOCOLS = new Set([
   'http:', 'https:', 'mailto:', 'tel:'
 ]);
 
-function createDomParser(): { parseFromString: (input: string, mimeType: string) => Document } {
+type HtmlParser = {
+  parseFromString: (input: string, mimeType: DOMParserSupportedType) => Document;
+};
+
+function createDomParser(): HtmlParser {
   if (typeof DOMParser !== 'undefined') {
     return new DOMParser();
   }
-  return new XmlDomParser() as unknown as { parseFromString: (input: string, mimeType: string) => Document };
+  return new XmlDomParser() as unknown as HtmlParser;
 }
 
 function validateHtml(html: string): boolean {
