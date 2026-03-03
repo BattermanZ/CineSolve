@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest';
+import handler from '@/pages/api/fetch-content';
+import { createMockReq, createMockRes } from '@/__tests__/helpers/next';
+
+const getDatabasePropertiesMock = vi.fn(async () => ({
+  movies: [{ id: 'm1' }],
+  categories: { cinema: [], movies: [], tvShows: [] },
+}));
+
+vi.mock('@/lib/notion', () => {
+  return {
+    getDatabaseProperties: (...args: unknown[]) => getDatabasePropertiesMock(...args),
+  };
+});
+
+describe('POST /api/fetch-content', () => {
+  it('returns 405 for non-POST', async () => {
+    const req = createMockReq({ method: 'GET' });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(r.headers['cache-control']).toBe('no-store, max-age=0');
+    expect(r.statusCode).toBe(405);
+    expect(r.jsonBody).toEqual({ error: 'Method not allowed' });
+  });
+
+  it('fetches all movies when fromDate missing', async () => {
+    getDatabasePropertiesMock.mockClear();
+    const req = createMockReq({ method: 'POST', body: {} });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(getDatabasePropertiesMock).toHaveBeenCalledTimes(1);
+    expect(getDatabasePropertiesMock).toHaveBeenCalledWith();
+    expect(r.statusCode).toBe(200);
+    expect(r.jsonBody).toMatchObject({ movies: [{ id: 'm1' }] });
+  });
+
+  it('passes fromDate/toDate to Notion when provided', async () => {
+    getDatabasePropertiesMock.mockClear();
+    const req = createMockReq({ method: 'POST', body: { fromDate: '2026-01-01', toDate: '2026-01-15' } });
+    const r = createMockRes();
+
+    await handler(req, r.res);
+
+    expect(getDatabasePropertiesMock).toHaveBeenCalledTimes(1);
+    expect(getDatabasePropertiesMock).toHaveBeenCalledWith('2026-01-01', '2026-01-15');
+    expect(r.statusCode).toBe(200);
+  });
+});
