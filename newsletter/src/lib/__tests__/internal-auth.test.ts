@@ -47,6 +47,24 @@ describe('requireInternalAccess', () => {
     expect(r.jsonBody).toEqual({ error: 'Unauthorized' });
   });
 
+  it('allows same-origin browser request without token when configured', () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
+    const req = createMockReq({
+      method: 'POST',
+      headers: {
+        origin: 'https://localhost:2355',
+        host: 'localhost:2355',
+        'x-forwarded-proto': 'https',
+      },
+    });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(true);
+    expect(r.statusCode).toBe(200);
+  });
+
   it('accepts x-internal-token header', () => {
     process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
     const req = createMockReq({ method: 'GET', headers: { 'x-internal-token': 'secret-token' } });

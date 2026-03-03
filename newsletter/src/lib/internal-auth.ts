@@ -5,6 +5,11 @@ function getExpectedToken(): string | null {
   return raw ? raw.trim() : null;
 }
 
+function hasOriginHeader(req: NextApiRequest): boolean {
+  const originHeader = req.headers?.origin;
+  return typeof originHeader === 'string' && originHeader.length > 0;
+}
+
 function isSameOrigin(req: NextApiRequest): boolean {
   const headers = req.headers ?? {};
   const originHeader = headers.origin;
@@ -33,9 +38,11 @@ function getProvidedToken(req: NextApiRequest): string | null {
 }
 
 export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse): boolean {
+  const sameOrigin = isSameOrigin(req);
+
   // Basic CSRF-style protection for browser requests.
   // This is "free" hardening for a local/internal app and doesn't require client changes.
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method || '') && !isSameOrigin(req)) {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method || '') && !sameOrigin) {
     res.status(403).json({ error: 'Forbidden' });
     return false;
   }
@@ -50,6 +57,16 @@ export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse)
   }
 
   const provided = getProvidedToken(req);
+  if (provided && provided === expected) {
+    return true;
+  }
+
+  // Browser requests from the same origin are allowed without exposing the
+  // shared internal token to client-side JavaScript.
+  if (hasOriginHeader(req) && sameOrigin) {
+    return true;
+  }
+
   if (!provided || provided !== expected) {
     res.status(401).json({ error: 'Unauthorized' });
     return false;
