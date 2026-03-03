@@ -1,5 +1,6 @@
 import { prisma } from './db';
 import { logger } from './logger';
+import { hashApiKey } from './api-key';
 
 export async function ensureApiKey() {
   const NEWSLETTER_API_KEY = process.env.NEWSLETTER_API_KEY;
@@ -10,30 +11,52 @@ export async function ensureApiKey() {
   }
 
   try {
-    // Check if the API key already exists
-    const existingKey = await prisma.apiKey.findUnique({
-      where: { key: NEWSLETTER_API_KEY }
+    const keyHash = hashApiKey(NEWSLETTER_API_KEY);
+    const existingKey = await prisma.apiKey.findFirst({
+      where: {
+        name: 'newsletter-app',
+        OR: [{ keyHash }, { key: NEWSLETTER_API_KEY }],
+      },
     });
 
     if (!existingKey) {
-      // Create the API key if it doesn't exist
       await prisma.apiKey.create({
         data: {
-          key: NEWSLETTER_API_KEY,
+          key: null,
+          keyHash,
+          keyPrefix: null,
           name: 'newsletter-app',
-          isActive: true
-        }
+          isActive: true,
+        },
       });
-      logger.info('Created newsletter API key in database');
+      logger.info('Created hashed newsletter API key in database');
+      await prisma.apiKey.updateMany({
+        where: {
+          name: 'newsletter-app',
+          isActive: true,
+          NOT: { keyHash },
+        },
+        data: { isActive: false },
+      });
     } else {
-      // Ensure the key is active
-      if (!existingKey.isActive) {
-        await prisma.apiKey.update({
-          where: { id: existingKey.id },
-          data: { isActive: true }
-        });
-        logger.info('Activated existing newsletter API key');
-      }
+      await prisma.apiKey.update({
+        where: { id: existingKey.id },
+        data: {
+          isActive: true,
+          keyHash,
+          keyPrefix: null,
+          key: null,
+        },
+      });
+      await prisma.apiKey.updateMany({
+        where: {
+          name: 'newsletter-app',
+          isActive: true,
+          NOT: { id: existingKey.id },
+        },
+        data: { isActive: false },
+      });
+      logger.info('Ensured newsletter API key is active in hash-only storage');
     }
   } catch (error) {
     logger.error('Failed to ensure API key exists:', { error });

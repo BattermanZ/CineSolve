@@ -20,6 +20,7 @@ const prismaMock = vi.hoisted(() => ({
 vi.mock('../db', () => ({ prisma: prismaMock }));
 
 import { cacheStreamingInfo, getCachedStreamingInfo } from '../cache';
+import { cleanupExpiredCache } from '../cache';
 
 describe('cache', () => {
   it('returns null when no cache entry', async () => {
@@ -64,11 +65,47 @@ describe('cache', () => {
     expect(args.where).toEqual({ imdbId: 'tt1234567' });
     expect(args.update.data).toBe(JSON.stringify({ hello: 'world' }));
     expect(new Date(args.update.expiresAt).getTime()).toBeGreaterThan(before);
-    // Default TTL is 30 days; allow a small clock skew window.
+    // Default TTL is 30 days; allow DST/clock skew window.
     const approx30DaysMs = 30 * 24 * 60 * 60 * 1000;
-    expect(new Date(args.update.expiresAt).getTime()).toBeGreaterThanOrEqual(before + approx30DaysMs - 5 * 60 * 1000);
-    expect(new Date(args.update.expiresAt).getTime()).toBeLessThanOrEqual(before + approx30DaysMs + 5 * 60 * 1000);
+    const toleranceMs = 2 * 60 * 60 * 1000;
+    expect(new Date(args.update.expiresAt).getTime()).toBeGreaterThanOrEqual(before + approx30DaysMs - toleranceMs);
+    expect(new Date(args.update.expiresAt).getTime()).toBeLessThanOrEqual(before + approx30DaysMs + toleranceMs);
     expect(args.update.fetchedAt).toBeInstanceOf(Date);
     expect(args.create.imdbId).toBe('tt1234567');
+  });
+
+  it('returns null when cache JSON is invalid', async () => {
+    prismaMock.streamingCache.findUnique.mockResolvedValueOnce({
+      id: 'id3',
+      imdbId: 'tt1234567',
+      data: '{broken',
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const res = await getCachedStreamingInfo('tt1234567');
+    expect(res).toBeNull();
+  });
+
+  it('returns null when prisma read throws', async () => {
+    prismaMock.streamingCache.findUnique.mockRejectedValueOnce(new Error('db read fail'));
+    const res = await getCachedStreamingInfo('tt1234567');
+    expect(res).toBeNull();
+  });
+
+  it('does not throw when upsert fails', async () => {
+    prismaMock.streamingCache.upsert.mockRejectedValueOnce(new Error('db write fail'));
+    await expect(cacheStreamingInfo('tt1234567', { hello: 'world' })).resolves.toBeUndefined();
+  });
+
+  it('deletes expired records in cleanupExpiredCache', async () => {
+    prismaMock.streamingCache.deleteMany.mockResolvedValueOnce({ count: 3 });
+
+    await expect(cleanupExpiredCache()).resolves.toBeUndefined();
+    expect(prismaMock.streamingCache.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('swallows cleanup errors', async () => {
+    prismaMock.streamingCache.deleteMany.mockRejectedValueOnce(new Error('delete fail'));
+    await expect(cleanupExpiredCache()).resolves.toBeUndefined();
   });
 });

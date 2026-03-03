@@ -6,11 +6,21 @@ import { archiveNewsletter, deleteNewsletter } from '@/lib/archive';
 import { NotionMovie } from '@/types/notion';
 import { requireInternalAccess } from '@/lib/internal-auth';
 import { withRequestContext } from '@/lib/request-context';
+import { consumeRateLimit } from '@/lib/rate-limit';
 
 interface NotionData {
   introduction?: string;
   movies: NotionMovie[];
   subject?: string;
+}
+
+function getHeaderValue(req: NextApiRequest, name: string): string | null {
+  const target = name.toLowerCase();
+  for (const [key, raw] of Object.entries(req.headers ?? {})) {
+    if (key.toLowerCase() !== target) continue;
+    return Array.isArray(raw) ? (raw[0] ?? null) : (raw ?? null);
+  }
+  return null;
 }
 
 function getWatchBaseUrl(): string {
@@ -57,6 +67,9 @@ export default async function handler(
       if (!requireInternalAccess(req, res)) {
         return;
       }
+      if (!consumeRateLimit(req, res, 'api-send-newsletter', { windowMs: 60_000, max: 6 })) {
+        return;
+      }
 
       const { introduction, movies, subject } = req.body as NotionData;
 
@@ -70,13 +83,14 @@ export default async function handler(
         return;
       }
 
-      logger.info('Newsletter request received', { previewOnly: req.headers['preview-only'] === 'true' });
+      const previewOnly = getHeaderValue(req, 'preview-only') === 'true';
+      logger.info('Newsletter request received', { previewOnly });
 
       const genStart = Date.now();
       const htmlContent = generateHtml(introduction || '', movies);
       const htmlDurationMs = Date.now() - genStart;
 
-      if (req.headers['preview-only'] === 'true') {
+      if (previewOnly) {
         logger.info('Preview generated', { durationMs: Date.now() - startedAt, htmlDurationMs });
         res.json({ html: prependOnlineBanner(htmlContent), subject });
         return;

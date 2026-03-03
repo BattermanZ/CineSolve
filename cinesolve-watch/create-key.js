@@ -46,6 +46,14 @@ function generateKey() {
   return `cinesolve_newsletter-app_${Date.now()}_${suffix}`;
 }
 
+function hashApiKey(apiKey) {
+  const pepper = process.env.CINESOLVE_API_KEY_PEPPER;
+  if (!pepper) {
+    throw new Error('CINESOLVE_API_KEY_PEPPER is not set');
+  }
+  return crypto.createHmac('sha256', pepper).update(apiKey, 'utf8').digest('hex');
+}
+
 async function createApiKey() {
   try {
     const keyFromArg = getArgValue('--key');
@@ -55,7 +63,9 @@ async function createApiKey() {
 
     const key = await prisma.apiKey.create({
       data: {
-        key: keyValue,
+        key: null,
+        keyHash: hashApiKey(keyValue),
+        keyPrefix: null,
         name: nameValue,
         isActive: true,
       }

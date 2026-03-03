@@ -3,13 +3,19 @@ import { validateApiKey } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { withRouteContext } from '@/lib/route-context';
-import { z } from 'zod';
+import { newsletterSchema } from '@/lib/validation';
 
-const newsletterSchema = z.object({
-  title: z.string().min(1),
-  html: z.string().min(1),
-  sentAt: z.string().datetime(),
-});
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
+function parsePositiveInt(raw: string | null, fallback: number): number | null {
+  if (raw === null) return fallback;
+  if (!/^\d+$/.test(raw)) return null;
+
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
 
 export async function POST(request: NextRequest) {
   return withRouteContext(request, async () => {
@@ -54,8 +60,21 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
     const searchParams = request.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = parsePositiveInt(searchParams.get('page'), DEFAULT_PAGE);
+    const limit = parsePositiveInt(searchParams.get('limit'), DEFAULT_LIMIT);
+
+    if (page === null || limit === null || page < 1 || limit < 1 || limit > MAX_LIMIT) {
+      return NextResponse.json(
+        {
+          error: 'Invalid pagination parameters',
+          details: {
+            page: 'must be a positive integer',
+            limit: `must be a positive integer <= ${MAX_LIMIT}`,
+          },
+        },
+        { status: 400 }
+      );
+    }
 
     try {
       const [newsletters, total] = await Promise.all([

@@ -16,7 +16,7 @@ const draftSchema = z.object({
 
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
-    const authError = validateApiKey(request);
+    const authError = await validateApiKey(request);
     if (authError) return authError;
 
     try {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   return withRouteContext(request, async () => {
-    const authError = validateApiKey(request);
+    const authError = await validateApiKey(request);
     if (authError) return authError;
 
     try {
@@ -90,7 +90,7 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   return withRouteContext(request, async () => {
-    const authError = validateApiKey(request);
+    const authError = await validateApiKey(request);
     if (authError) return authError;
 
     try {

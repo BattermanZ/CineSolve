@@ -30,7 +30,7 @@ vi.mock('../rate-limit', () => ({
 }));
 
 import { cacheStreamingInfo, getCachedStreamingInfo } from '../cache';
-import { getStreamingInfo } from '../streaming';
+import { getStreamingInfo, organizeStreamingServices } from '../streaming';
 
 describe('getStreamingInfo', () => {
   afterEach(() => {
@@ -114,5 +114,81 @@ describe('getStreamingInfo', () => {
     expect(res.posterUrl).toBe('poster');
     expect(res.streamingServices.length).toBe(1);
     expect(vi.mocked(cacheStreamingInfo)).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws a timeout message on AbortError', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        const err = new Error('aborted');
+        err.name = 'AbortError';
+        throw err;
+      })
+    );
+
+    await expect(getStreamingInfo('tt1234567')).rejects.toThrow(
+      'Streaming provider request timed out. Please try again.'
+    );
+  });
+
+  it('falls back to firstAirYear when releaseYear is missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          imdbId: 'tt1234567',
+          title: 'Series',
+          firstAirYear: 1999,
+          streamingOptions: {},
+        }),
+      } as any))
+    );
+
+    const res = await getStreamingInfo('tt1234567');
+    expect(res.year).toBe(1999);
+  });
+});
+
+describe('organizeStreamingServices', () => {
+  it('groups by country and prioritizes nl, fr, gb first', () => {
+    const services = [
+      {
+        name: 'Netflix',
+        streamingType: 'subscription',
+        link: 'https://x',
+        availableCountries: ['us'],
+        serviceId: 'netflix',
+        serviceName: 'Netflix',
+        serviceHomePage: 'https://netflix.com',
+      },
+      {
+        name: 'Prime',
+        streamingType: 'subscription',
+        link: 'https://x',
+        availableCountries: ['fr'],
+        serviceId: 'prime',
+        serviceName: 'Prime',
+        serviceHomePage: 'https://primevideo.com',
+      },
+      {
+        name: 'BBC',
+        streamingType: 'free',
+        link: 'https://x',
+        availableCountries: ['gb'],
+        serviceId: 'bbc',
+        serviceName: 'BBC',
+        serviceHomePage: 'https://bbc.co.uk',
+      },
+    ] as any;
+
+    const result = organizeStreamingServices(services);
+    expect(result.priorityCountries).toEqual(['nl', 'fr', 'gb']);
+    expect(result.allCountries.slice(0, 3)).toEqual(['nl', 'fr', 'gb']);
+    expect(result.byCountry.nl).toEqual([]);
+    expect(result.byCountry.fr).toHaveLength(1);
+    expect(result.byCountry.gb).toHaveLength(1);
+    expect(result.byCountry.us).toHaveLength(1);
   });
 });

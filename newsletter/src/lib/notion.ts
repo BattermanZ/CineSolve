@@ -1,8 +1,11 @@
 import { Client, isFullPage } from '@notionhq/client';
 import { CONFIG } from '@/config/constants';
 import { logger } from '@/lib/logger';
-import { PageObjectResponse } from '@notionhq/client/build/src/api-endpoints';
-import type { QueryDatabaseParameters } from '@notionhq/client/build/src/api-endpoints';
+import type {
+  GetDatabaseResponse,
+  PageObjectResponse,
+  QueryDataSourceParameters,
+} from '@notionhq/client/build/src/api-endpoints';
 
 // Create a function to get a fresh Notion client instance
 function getNotionClient() {
@@ -74,9 +77,53 @@ function extractImdbIdFromImdbUrl(input: string | null): string | null {
 
 type NotionPageWithUrl = PageObjectResponse & { publicUrl?: string | null };
 
+function getConfiguredDataSourceId(): string | null {
+  const raw = process.env.NOTION_DATA_SOURCE_ID;
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return trimmed || null;
+}
+
+function getConfiguredDatabaseId(): string {
+  return CONFIG.NOTION.DATABASE_ID;
+}
+
+async function resolveDataSourceId(notion: Client): Promise<string> {
+  const explicitDataSourceId = getConfiguredDataSourceId();
+  if (explicitDataSourceId) {
+    return explicitDataSourceId;
+  }
+
+  const configuredId = getConfiguredDatabaseId();
+  if (!configuredId) {
+    throw new Error('NOTION_DATABASE_ID is not configured');
+  }
+
+  try {
+    const database = (await notion.databases.retrieve({
+      database_id: configuredId,
+    })) as GetDatabaseResponse;
+    if (
+      'object' in database &&
+      database.object === 'database' &&
+      'data_sources' in database &&
+      Array.isArray(database.data_sources) &&
+      database.data_sources.length > 0
+    ) {
+      return database.data_sources[0].id;
+    }
+  } catch (error) {
+    logger.warn('Failed to resolve data source from database id; falling back to configured id', { error });
+  }
+
+  // Compatibility fallback if existing config already stores a data_source_id.
+  return configuredId;
+}
+
 export async function getDatabaseProperties(fromDate?: string, toDate?: string) {
   try {
     const notion = getNotionClient();
+    const dataSourceId = await resolveDataSourceId(notion);
     const startedAt = Date.now();
     logger.info('Notion fetch started', { fromDate: fromDate || null, toDate: toDate || null });
 
@@ -112,11 +159,11 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
       });
     }
 
-    const filterPayload = { and: dateFilters } as unknown as QueryDatabaseParameters['filter'];
+    const filterPayload = { and: dateFilters } as unknown as QueryDataSourceParameters['filter'];
 
     while (hasMore) {
-      const queryArgs: Parameters<typeof notion.databases.query>[0] = {
-        database_id: CONFIG.NOTION.DATABASE_ID,
+      const queryArgs: Parameters<typeof notion.dataSources.query>[0] = {
+        data_source_id: dataSourceId,
         start_cursor: startCursor,
         page_size: 100,
         sorts: [
@@ -128,7 +175,7 @@ export async function getDatabaseProperties(fromDate?: string, toDate?: string) 
         filter: filterPayload
       };
 
-      const response = await notion.databases.query(queryArgs);
+      const response = await notion.dataSources.query(queryArgs);
 
       const pageResults = response.results;
       

@@ -26,7 +26,7 @@ export function setCookie(
   const opts = { ...defaultOptions, ...options };
   const parts: string[] = [`${name}=${encodeURIComponent(value)}`];
 
-  if (opts.maxAge) {
+  if (typeof opts.maxAge !== 'undefined') {
     parts.push(`Max-Age=${opts.maxAge}`);
   }
 
