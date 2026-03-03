@@ -2,11 +2,15 @@ import path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@prisma/client', () => ({
-  PrismaClient: vi.fn(() => ({})),
+  PrismaClient: vi.fn(function PrismaClientMock() {
+    return {};
+  }),
 }));
 
 vi.mock('@prisma/adapter-libsql', () => ({
-  PrismaLibSql: vi.fn(() => ({})),
+  PrismaLibSql: vi.fn(function PrismaLibSqlMock() {
+    return {};
+  }),
 }));
 
 vi.mock('fs', () => ({
