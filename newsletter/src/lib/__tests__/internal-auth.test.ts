@@ -65,6 +65,42 @@ describe('requireInternalAccess', () => {
     expect(r.statusCode).toBe(200);
   });
 
+  it('allows same-origin browser GET without origin when fetch metadata is present', () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
+    const req = createMockReq({
+      method: 'GET',
+      headers: {
+        host: 'localhost:2355',
+        'x-forwarded-proto': 'https',
+        'sec-fetch-site': 'same-origin',
+      },
+    });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(true);
+    expect(r.statusCode).toBe(200);
+  });
+
+  it('allows same-origin browser GET without origin when referer matches host', () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
+    const req = createMockReq({
+      method: 'GET',
+      headers: {
+        host: 'localhost:2355',
+        'x-forwarded-proto': 'https',
+        referer: 'https://localhost:2355/',
+      },
+    });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(true);
+    expect(r.statusCode).toBe(200);
+  });
+
   it('accepts x-internal-token header', () => {
     process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
     const req = createMockReq({ method: 'GET', headers: { 'x-internal-token': 'secret-token' } });

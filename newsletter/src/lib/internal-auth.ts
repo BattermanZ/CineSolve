@@ -10,6 +10,13 @@ function hasOriginHeader(req: NextApiRequest): boolean {
   return typeof originHeader === 'string' && originHeader.length > 0;
 }
 
+function getSingleHeader(
+  value: string | string[] | undefined
+): string | null {
+  if (!value) return null;
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
 function isSameOrigin(req: NextApiRequest): boolean {
   const headers = req.headers ?? {};
   const originHeader = headers.origin;
@@ -24,6 +31,34 @@ function isSameOrigin(req: NextApiRequest): boolean {
 
   const expected = `${scheme}://${host}`.toLowerCase();
   return originHeader.toLowerCase() === expected;
+}
+
+function isSameOriginBrowserRequest(req: NextApiRequest, sameOrigin: boolean): boolean {
+  if (!sameOrigin) return false;
+
+  if (hasOriginHeader(req)) return true;
+
+  // Browsers generally send Fetch Metadata headers for fetch/XHR calls.
+  // Same-origin browser requests may omit Origin on some methods.
+  const fetchSite = getSingleHeader(req.headers?.['sec-fetch-site']);
+  if (fetchSite?.toLowerCase() === 'same-origin') {
+    return true;
+  }
+
+  // Fallback for user agents/proxies that drop fetch metadata but keep Referer.
+  const referer = getSingleHeader(req.headers?.referer);
+  const host = getSingleHeader(req.headers?.host);
+  if (!referer || !host) return false;
+
+  const protoHeader = getSingleHeader(req.headers?.['x-forwarded-proto']);
+  const scheme = protoHeader || 'http';
+  const expectedOrigin = `${scheme}://${host}`.toLowerCase();
+
+  try {
+    return new URL(referer).origin.toLowerCase() === expectedOrigin;
+  } catch {
+    return false;
+  }
 }
 
 function getProvidedToken(req: NextApiRequest): string | null {
@@ -63,7 +98,7 @@ export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse)
 
   // Browser requests from the same origin are allowed without exposing the
   // shared internal token to client-side JavaScript.
-  if (hasOriginHeader(req) && sameOrigin) {
+  if (isSameOriginBrowserRequest(req, sameOrigin)) {
     return true;
   }
 
