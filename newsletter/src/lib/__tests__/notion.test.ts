@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const queryMock = vi.fn();
+const retrieveDatabaseMock = vi.fn();
 
 vi.mock('@/config/constants', () => ({
   CONFIG: {
@@ -13,7 +14,12 @@ vi.mock('@/config/constants', () => ({
 
 vi.mock('@notionhq/client', () => {
   class Client {
-    databases = { query: (...args: unknown[]) => queryMock(...args) };
+    databases = {
+      retrieve: (...args: unknown[]) => retrieveDatabaseMock(...args),
+    };
+    dataSources = {
+      query: (...args: unknown[]) => queryMock(...args),
+    };
   }
 
   return {
@@ -99,10 +105,17 @@ function notionPage(input: {
 describe('notion lib', () => {
   beforeEach(() => {
     queryMock.mockReset();
+    retrieveDatabaseMock.mockReset();
     vi.resetModules();
+    delete process.env.NOTION_DATA_SOURCE_ID;
   });
 
   it('queries in pages and maps/sorts/categories results', async () => {
+    retrieveDatabaseMock.mockResolvedValueOnce({
+      object: 'database',
+      id: 'db_1',
+      data_sources: [{ id: 'ds_1', name: 'Main' }],
+    });
     queryMock
       .mockResolvedValueOnce({
         results: [
@@ -153,8 +166,9 @@ describe('notion lib', () => {
     const result = await getDatabaseProperties('2026-01-01', '2026-01-31');
 
     expect(queryMock).toHaveBeenCalledTimes(2);
+    expect(retrieveDatabaseMock).toHaveBeenCalledWith({ database_id: 'db_1' });
     const firstArgs = queryMock.mock.calls[0][0];
-    expect(firstArgs.database_id).toBe('db_1');
+    expect(firstArgs.data_source_id).toBe('ds_1');
     expect(firstArgs.filter.and).toEqual([
       { property: 'Watch date', date: { is_not_empty: true } },
       { property: 'Watch date', date: { on_or_after: '2026-01-01' } },
@@ -170,6 +184,11 @@ describe('notion lib', () => {
   });
 
   it('generateNewsletterData returns movies from database properties', async () => {
+    retrieveDatabaseMock.mockResolvedValueOnce({
+      object: 'database',
+      id: 'db_1',
+      data_sources: [{ id: 'ds_1', name: 'Main' }],
+    });
     queryMock.mockResolvedValueOnce({
       results: [
         notionPage({
@@ -193,9 +212,29 @@ describe('notion lib', () => {
   });
 
   it('propagates query errors', async () => {
+    retrieveDatabaseMock.mockResolvedValueOnce({
+      object: 'database',
+      id: 'db_1',
+      data_sources: [{ id: 'ds_1', name: 'Main' }],
+    });
     queryMock.mockRejectedValueOnce(new Error('notion unavailable'));
     const { getDatabaseProperties } = await import('@/lib/notion');
 
     await expect(getDatabaseProperties()).rejects.toThrow('notion unavailable');
+  });
+
+  it('uses NOTION_DATA_SOURCE_ID directly when configured', async () => {
+    process.env.NOTION_DATA_SOURCE_ID = 'ds_explicit';
+    queryMock.mockResolvedValueOnce({
+      results: [],
+      has_more: false,
+      next_cursor: null,
+    });
+
+    const { getDatabaseProperties } = await import('@/lib/notion');
+    await getDatabaseProperties();
+
+    expect(retrieveDatabaseMock).not.toHaveBeenCalled();
+    expect(queryMock.mock.calls[0][0].data_source_id).toBe('ds_explicit');
   });
 });
