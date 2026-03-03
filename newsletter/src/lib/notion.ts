@@ -103,7 +103,13 @@ async function resolveDataSourceId(notion: Client): Promise<string> {
     const database = (await notion.databases.retrieve({
       database_id: configuredId,
     })) as GetDatabaseResponse;
-    if ('object' in database && database.object === 'database' && database.data_sources?.length) {
+    if (
+      'object' in database &&
+      database.object === 'database' &&
+      'data_sources' in database &&
+      Array.isArray(database.data_sources) &&
+      database.data_sources.length > 0
+    ) {
       return database.data_sources[0].id;
     }
   } catch (error) {
