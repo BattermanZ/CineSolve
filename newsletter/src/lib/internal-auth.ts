@@ -17,20 +17,38 @@ function getSingleHeader(
   return Array.isArray(value) ? value[0] ?? null : value;
 }
 
+function getRequestHost(req: NextApiRequest): string | null {
+  const forwardedHost = getSingleHeader(req.headers?.['x-forwarded-host']);
+  const host = forwardedHost || getSingleHeader(req.headers?.host);
+  if (!host) return null;
+  return host.trim().toLowerCase();
+}
+
+function getExpectedOrigins(req: NextApiRequest): string[] {
+  const host = getRequestHost(req);
+  if (!host) return [];
+
+  const protoHeader = getSingleHeader(req.headers?.['x-forwarded-proto']);
+  const protos = protoHeader
+    ? protoHeader
+        .split(',')
+        .map((part) => part.trim().toLowerCase())
+        .filter(Boolean)
+    : ['https', 'http'];
+
+  return [...new Set(protos.map((proto) => `${proto}://${host}`))];
+}
+
 function isSameOrigin(req: NextApiRequest): boolean {
   const headers = req.headers ?? {};
   const originHeader = headers.origin;
   if (!originHeader) return true; // non-browser clients/tests
 
-  const host = headers.host;
-  if (!host) return false;
+  const origin = originHeader.toLowerCase();
+  const expectedOrigins = getExpectedOrigins(req);
+  if (!expectedOrigins.length) return false;
 
-  const protoHeader = headers['x-forwarded-proto'];
-  const proto = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader;
-  const scheme = proto || 'http';
-
-  const expected = `${scheme}://${host}`.toLowerCase();
-  return originHeader.toLowerCase() === expected;
+  return expectedOrigins.includes(origin);
 }
 
 function isSameOriginBrowserRequest(req: NextApiRequest, sameOrigin: boolean): boolean {
@@ -47,15 +65,13 @@ function isSameOriginBrowserRequest(req: NextApiRequest, sameOrigin: boolean): b
 
   // Fallback for user agents/proxies that drop fetch metadata but keep Referer.
   const referer = getSingleHeader(req.headers?.referer);
-  const host = getSingleHeader(req.headers?.host);
-  if (!referer || !host) return false;
+  if (!referer) return false;
 
-  const protoHeader = getSingleHeader(req.headers?.['x-forwarded-proto']);
-  const scheme = protoHeader || 'http';
-  const expectedOrigin = `${scheme}://${host}`.toLowerCase();
+  const expectedOrigins = getExpectedOrigins(req);
+  if (!expectedOrigins.length) return false;
 
   try {
-    return new URL(referer).origin.toLowerCase() === expectedOrigin;
+    return expectedOrigins.includes(new URL(referer).origin.toLowerCase());
   } catch {
     return false;
   }

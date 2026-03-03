@@ -65,6 +65,23 @@ describe('requireInternalAccess', () => {
     expect(r.statusCode).toBe(200);
   });
 
+  it('allows same-origin browser request when x-forwarded-proto is absent', () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
+    const req = createMockReq({
+      method: 'POST',
+      headers: {
+        origin: 'https://localhost:2355',
+        host: 'localhost:2355',
+      },
+    });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(true);
+    expect(r.statusCode).toBe(200);
+  });
+
   it('allows same-origin browser GET without origin when fetch metadata is present', () => {
     process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
     const req = createMockReq({
@@ -73,6 +90,23 @@ describe('requireInternalAccess', () => {
         host: 'localhost:2355',
         'x-forwarded-proto': 'https',
         'sec-fetch-site': 'same-origin',
+      },
+    });
+    const r = createMockRes();
+
+    const allowed = requireInternalAccess(req, r.res);
+
+    expect(allowed).toBe(true);
+    expect(r.statusCode).toBe(200);
+  });
+
+  it('allows same-origin browser GET when x-forwarded-host is provided', () => {
+    process.env.NEWSLETTER_INTERNAL_TOKEN = 'secret-token';
+    const req = createMockReq({
+      method: 'GET',
+      headers: {
+        'x-forwarded-host': 'localhost:2355',
+        referer: 'https://localhost:2355/',
       },
     });
     const r = createMockRes();
