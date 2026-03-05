@@ -104,12 +104,6 @@ function getFallbackFingerprint(req: NextApiRequest): string | null {
   return `fp:${hashFingerprint(parts.join('|'))}`;
 }
 
-function getDeterministicNoSignalId(req: NextApiRequest): string {
-  const method = (req.method || '').trim().toUpperCase();
-  const url = (req.url || '').trim();
-  return `nosignal:${hashFingerprint(`${method}|${url}` || 'default')}`;
-}
-
 function getClientId(req: NextApiRequest, res: NextApiResponse): string {
   const headers = req.headers ?? {};
   if (shouldTrustProxyHeaders()) {
@@ -139,7 +133,7 @@ function getClientId(req: NextApiRequest, res: NextApiResponse): string {
   const issuedClientId = createClientId();
   setCookieClientId(res, issuedClientId);
 
-  return getDeterministicNoSignalId(req);
+  return `cid:${issuedClientId}`;
 }
 
 function shouldEnforceInCurrentEnv(): boolean {

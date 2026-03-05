@@ -56,6 +56,30 @@ export function isSameOriginRequest(req: NextApiRequest): boolean {
   return expectedOrigins.includes(origin);
 }
 
+export function isBrowserSameOriginRequest(req: NextApiRequest): boolean {
+  const sameOrigin = isSameOriginRequest(req);
+  if (!sameOrigin) return false;
+
+  if (hasOriginHeader(req)) return true;
+
+  const fetchSite = getSingleHeader(req.headers?.['sec-fetch-site']);
+  if (fetchSite?.toLowerCase() === 'same-origin') {
+    return true;
+  }
+
+  const referer = getSingleHeader(req.headers?.referer);
+  if (!referer) return false;
+
+  const expectedOrigins = getExpectedOrigins(req);
+  if (!expectedOrigins.length) return false;
+
+  try {
+    return expectedOrigins.includes(new URL(referer).origin.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 function isSameOriginBrowserRequest(req: NextApiRequest, sameOrigin: boolean): boolean {
   if (!sameOrigin) return false;
 

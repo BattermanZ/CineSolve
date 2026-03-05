@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { consumeRateLimit } from '@/lib/rate-limit';
-import { isSameOriginRequest } from '@/lib/internal-auth';
+import { isBrowserSameOriginRequest } from '@/lib/internal-auth';
 import {
   getConfiguredAdminPasswordHash,
   isSessionAuthConfigured,
@@ -15,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  if (!isSameOriginRequest(req)) {
+  if (!isBrowserSameOriginRequest(req)) {
     res.status(403).json({ error: 'Forbidden' });
     return;
   }
@@ -55,4 +55,3 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   issueSessionCookie(res);
   res.status(200).json({ success: true });
 }
-

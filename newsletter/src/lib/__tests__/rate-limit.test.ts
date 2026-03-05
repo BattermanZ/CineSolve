@@ -48,7 +48,10 @@ describe('newsletter rate-limit client identity', () => {
     const second = createRes();
 
     expect(consumeRateLimit(reqA, first.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(true);
-    expect(consumeRateLimit(reqB, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
+    const setCookie = first.headers['set-cookie'];
+    const cookieValue = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+    const reqBWithCookie = createReq({ host: 'b.local', cookie: String(cookieValue || '') });
+    expect(consumeRateLimit(reqBWithCookie, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
     expect(second.res.statusCode).toBe(429);
   });
 
@@ -86,13 +89,16 @@ describe('newsletter rate-limit client identity', () => {
     expect(second.res.statusCode).toBe(429);
   });
 
-  it('uses deterministic fallback identity when no socket and no fingerprint headers exist', () => {
+  it('uses cookie-issued identity when no socket and no fingerprint headers exist', () => {
     const req = createReq({});
     const first = createRes();
     const second = createRes();
 
     expect(consumeRateLimit(req, first.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(true);
-    expect(consumeRateLimit(req, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
+    const setCookie = first.headers['set-cookie'];
+    const cookieValue = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+    const reqWithCookie = createReq({ cookie: String(cookieValue || '') });
+    expect(consumeRateLimit(reqWithCookie, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
     expect(second.res.statusCode).toBe(429);
   });
 });

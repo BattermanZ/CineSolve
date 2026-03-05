@@ -70,6 +70,22 @@ describe('POST /api/auth/login', () => {
     expect(setCookie).toBeTruthy();
     expect(String(setCookie)).toContain('newsletter_session=');
   });
+
+  it('returns 403 when origin/fetch metadata are both absent', async () => {
+    process.env.NEWSLETTER_SESSION_SECRET = 'test-session-secret';
+    process.env.NEWSLETTER_ADMIN_PASSWORD_HASH = await hashPassword('right-password');
+    const req = createMockReq({
+      method: 'POST',
+      headers: { host: 'localhost:2355' },
+      body: { password: 'right-password' },
+    });
+    const r = createMockRes();
+
+    await loginHandler(req, r.res);
+
+    expect(r.statusCode).toBe(403);
+    expect(r.jsonBody).toEqual({ error: 'Forbidden' });
+  });
 });
 
 describe('POST /api/auth/logout', () => {
@@ -87,4 +103,3 @@ describe('POST /api/auth/logout', () => {
     expect(String(r.headers['set-cookie'])).toContain('Max-Age=0');
   });
 });
-
