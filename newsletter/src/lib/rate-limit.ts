@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import crypto from 'crypto';
 
 type Bucket = {
   count: number;
@@ -36,12 +35,12 @@ function getFallbackFingerprint(req: NextApiRequest): string | null {
   return `fp:${hashFingerprint(parts.join('|'))}`;
 }
 
-function createEphemeralClientId(): string {
-  try {
-    return `ephemeral:${crypto.randomUUID().replace(/-/g, '')}`;
-  } catch {
-    return `ephemeral:${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
-  }
+function getDeterministicNoSignalId(req: NextApiRequest): string {
+  const method = (req.method || '').trim().toUpperCase();
+  const url = (req.url || '').trim();
+  const host = getSingleHeader(req.headers?.host)?.trim().toLowerCase() || '';
+  const source = `${method}|${url}|${host}`;
+  return `nosignal:${hashFingerprint(source || 'default')}`;
 }
 
 function getClientId(req: NextApiRequest): string {
@@ -65,7 +64,7 @@ function getClientId(req: NextApiRequest): string {
   const fingerprint = getFallbackFingerprint(req);
   if (fingerprint) return fingerprint;
 
-  return createEphemeralClientId();
+  return getDeterministicNoSignalId(req);
 }
 
 function shouldEnforceInCurrentEnv(): boolean {

@@ -72,12 +72,13 @@ describe('newsletter rate-limit client identity', () => {
     expect(second.res.statusCode).toBe(429);
   });
 
-  it('does not share a global unknown bucket when no socket and no fingerprint headers exist', () => {
+  it('uses deterministic fallback identity when no socket and no fingerprint headers exist', () => {
     const req = createReq({});
     const first = createRes();
     const second = createRes();
 
     expect(consumeRateLimit(req, first.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(true);
-    expect(consumeRateLimit(req, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(true);
+    expect(consumeRateLimit(req, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
+    expect(second.res.statusCode).toBe(429);
   });
 });
