@@ -4,6 +4,8 @@ import { limit } from './lib/ratelimit';
 import { logger } from './lib/logger';
 
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB limit
+const RATE_LIMIT_CLIENT_COOKIE = 'cinesolve_rl_client';
+const RATE_LIMIT_CLIENT_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 function shouldTrustProxyHeaders(): boolean {
   return process.env.CINESOLVE_TRUST_PROXY_HEADERS === '1';
@@ -63,10 +65,72 @@ function getFallbackClientFingerprint(request: NextRequest): string {
   return `fp:${hashFingerprint(fingerprintSource)}`;
 }
 
-function getRateLimitClientKey(request: NextRequest): string {
+function parseCookieHeader(cookieHeader: string | null): Record<string, string> {
+  if (!cookieHeader) return {};
+  return cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .reduce((acc, part) => {
+      const [name, ...rest] = part.split('=');
+      if (!name || rest.length === 0) return acc;
+      acc[name] = decodeURIComponent(rest.join('='));
+      return acc;
+    }, {} as Record<string, string>);
+}
+
+function getCookie(request: NextRequest, name: string): string | null {
+  const cookies = parseCookieHeader(request.headers.get('cookie'));
+  return cookies[name] ?? null;
+}
+
+function isValidRateLimitClientId(value: string | null): boolean {
+  return typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
+}
+
+function createRateLimitClientId(): string {
+  try {
+    return crypto.randomUUID().replace(/-/g, '');
+  } catch {
+    return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`.slice(0, 32);
+  }
+}
+
+function setRateLimitClientCookie(headers: Headers, clientId: string, secure: boolean) {
+  const parts = [
+    `${RATE_LIMIT_CLIENT_COOKIE}=${encodeURIComponent(clientId)}`,
+    `Max-Age=${RATE_LIMIT_CLIENT_TTL_SECONDS}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+  ];
+  if (secure) parts.push('Secure');
+  headers.set('Set-Cookie', parts.join('; '));
+}
+
+type RateLimitClient = {
+  key: string;
+  issuedClientId: string | null;
+};
+
+function getRateLimitClient(request: NextRequest): RateLimitClient {
   const ip = getClientIp(request);
-  if (ip) return ip;
-  return getFallbackClientFingerprint(request);
+  if (ip) {
+    return { key: ip, issuedClientId: null };
+  }
+
+  const existingClientId = getCookie(request, RATE_LIMIT_CLIENT_COOKIE);
+  if (isValidRateLimitClientId(existingClientId)) {
+    return { key: `cid:${existingClientId}`, issuedClientId: null };
+  }
+
+  const issuedClientId = createRateLimitClientId();
+  const fingerprint = getFallbackClientFingerprint(request);
+  if (fingerprint !== 'unknown') {
+    return { key: fingerprint, issuedClientId };
+  }
+
+  return { key: `cid:${issuedClientId}`, issuedClientId };
 }
 
 function isProtectedApiPath(pathname: string): boolean {
@@ -85,6 +149,7 @@ function normalizeRateLimitPath(pathname: string): string {
 }
 
 export async function proxy(request: NextRequest) {
+  const isDevelopment = process.env.NODE_ENV === 'development';
   const requestId = getOrCreateRequestId(request);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
@@ -100,17 +165,24 @@ export async function proxy(request: NextRequest) {
         contentLength,
         maxSize: MAX_BODY_SIZE
       });
-      return new NextResponse('Request entity too large', {
+      const response = new NextResponse('Request entity too large', {
         status: 413,
         headers: { 'x-request-id': requestId },
       });
+      const client = getRateLimitClient(request);
+      if (client.issuedClientId) {
+        setRateLimitClientCookie(response.headers, client.issuedClientId, !isDevelopment);
+      }
+      return response;
     }
   }
 
   // Apply rate limiting to API routes
+  let rateLimitClient: RateLimitClient | null = null;
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
-      const clientKey = getRateLimitClientKey(request);
+      rateLimitClient = getRateLimitClient(request);
+      const clientKey = rateLimitClient.key;
       const rateLimitPath = normalizeRateLimitPath(request.nextUrl.pathname);
       const { success, limit: rateLimit, reset, remaining } = await limit(`${clientKey}:${rateLimitPath}`);
       
@@ -123,7 +195,7 @@ export async function proxy(request: NextRequest) {
           limit: rateLimit,
           reset
         });
-        return new NextResponse('Too Many Requests', {
+        const response = new NextResponse('Too Many Requests', {
           status: 429,
           headers: {
             'Retry-After': reset.toString(),
@@ -133,28 +205,35 @@ export async function proxy(request: NextRequest) {
             'x-request-id': requestId,
           },
         });
+        if (rateLimitClient.issuedClientId) {
+          setRateLimitClientCookie(response.headers, rateLimitClient.issuedClientId, !isDevelopment);
+        }
+        return response;
       }
     } catch (error) {
       logger.error('Rate limiting error', {
         requestId,
-        clientKey: getRateLimitClientKey(request),
+        clientKey: rateLimitClient?.key || getRateLimitClient(request).key,
         path: request.nextUrl.pathname,
         error: error instanceof Error ? error.message : String(error),
         failOpen: shouldFailOpenOnRateLimitError(),
       });
 
       if (!shouldFailOpenOnRateLimitError()) {
-        return new NextResponse('Service unavailable', {
+        const response = new NextResponse('Service unavailable', {
           status: 503,
           headers: { 'x-request-id': requestId },
         });
+        if (rateLimitClient?.issuedClientId) {
+          setRateLimitClientCookie(response.headers, rateLimitClient.issuedClientId, !isDevelopment);
+        }
+        return response;
       }
     }
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   const headers = response.headers;
-  const isDevelopment = process.env.NODE_ENV === 'development';
   const pathname = request.nextUrl.pathname;
   const allowOrigin = isProtectedApiPath(pathname) ? request.nextUrl.origin : '*';
 
@@ -225,10 +304,11 @@ export async function proxy(request: NextRequest) {
     ];
 
     if (suspiciousPatterns.some(pattern => pattern.test(pathname))) {
+      const logClientKey = getClientIp(request) || getFallbackClientFingerprint(request);
       logger.warn('Suspicious request detected', {
         requestId,
         path: pathname,
-        clientKey: getRateLimitClientKey(request),
+        clientKey: logClientKey || 'unknown',
         userAgent: request.headers.get('user-agent')
       });
     }
@@ -256,6 +336,9 @@ export async function proxy(request: NextRequest) {
   }
 
   headers.set('x-request-id', requestId);
+  if (rateLimitClient?.issuedClientId) {
+    setRateLimitClientCookie(headers, rateLimitClient.issuedClientId, !isDevelopment);
+  }
   return response;
 }
 

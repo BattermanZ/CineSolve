@@ -111,6 +111,21 @@ describe('proxy middleware', () => {
     expect(limitMock).toHaveBeenCalledWith(expect.stringMatching(/^fp:[0-9a-f]+:\/api\/newsletters\/\[id\]$/));
   });
 
+  it('never falls back to shared unknown rate-limit key', async () => {
+    const response = await proxy(
+      req('http://localhost:2356/api/newsletters/n123', {
+        method: 'DELETE',
+        headers: { 'x-request-id': 'fixed-request-id' },
+      })
+    );
+
+    expect(limitMock).toHaveBeenCalledWith(
+      expect.stringMatching(/^(fp:[0-9a-f]+|cid:[0-9a-f]{32}):\/api\/newsletters\/\[id\]$/)
+    );
+    expect(limitMock).not.toHaveBeenCalledWith('unknown:/api/newsletters/[id]');
+    expect(response.headers.get('Set-Cookie')).toMatch(/^cinesolve_rl_client=[a-f0-9]{32};/);
+  });
+
   it('returns 503 when rate limiter throws and fail-open is disabled', async () => {
     limitMock.mockRejectedValueOnce(new Error('limiter down'));
 
