@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import crypto from 'crypto';
 
 type Bucket = {
   count: number;
@@ -6,6 +7,8 @@ type Bucket = {
 };
 
 const buckets = new Map<string, Bucket>();
+const RATE_LIMIT_CLIENT_COOKIE = 'newsletter_rl_client';
+const RATE_LIMIT_CLIENT_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 function shouldTrustProxyHeaders(): boolean {
   return process.env.NEWSLETTER_TRUST_PROXY_HEADERS === '1';
@@ -14,6 +17,72 @@ function shouldTrustProxyHeaders(): boolean {
 function getSingleHeader(value: string | string[] | undefined): string | null {
   if (!value) return null;
   return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+function parseCookies(cookieHeader: string | null): Record<string, string> {
+  if (!cookieHeader) return {};
+  const cookies: Record<string, string> = {};
+  for (const rawPart of cookieHeader.split(';')) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const name = part.slice(0, idx);
+    const rawValue = part.slice(idx + 1);
+    try {
+      cookies[name] = decodeURIComponent(rawValue);
+    } catch {
+      cookies[name] = rawValue;
+    }
+  }
+  return cookies;
+}
+
+function appendSetCookie(res: NextApiResponse, value: string) {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) {
+    res.setHeader('Set-Cookie', value);
+    return;
+  }
+  if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, value]);
+    return;
+  }
+  res.setHeader('Set-Cookie', [String(existing), value]);
+}
+
+function createClientId(): string {
+  try {
+    return crypto.randomUUID().replace(/-/g, '');
+  } catch {
+    return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`.slice(0, 32);
+  }
+}
+
+function isValidClientId(value: string | undefined): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
+}
+
+function getCookieClientId(req: NextApiRequest): string | null {
+  const cookieHeader = getSingleHeader(req.headers?.cookie);
+  const cookies = parseCookies(cookieHeader);
+  const raw = cookies[RATE_LIMIT_CLIENT_COOKIE];
+  if (!isValidClientId(raw)) return null;
+  return raw;
+}
+
+function setCookieClientId(res: NextApiResponse, clientId: string): void {
+  const cookie = [
+    `${RATE_LIMIT_CLIENT_COOKIE}=${encodeURIComponent(clientId)}`,
+    `Max-Age=${RATE_LIMIT_CLIENT_TTL_SECONDS}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    process.env.NODE_ENV === 'production' ? 'Secure' : null,
+  ]
+    .filter(Boolean)
+    .join('; ');
+  appendSetCookie(res, cookie);
 }
 
 function hashFingerprint(value: string): string {
@@ -38,12 +107,10 @@ function getFallbackFingerprint(req: NextApiRequest): string | null {
 function getDeterministicNoSignalId(req: NextApiRequest): string {
   const method = (req.method || '').trim().toUpperCase();
   const url = (req.url || '').trim();
-  const host = getSingleHeader(req.headers?.host)?.trim().toLowerCase() || '';
-  const source = `${method}|${url}|${host}`;
-  return `nosignal:${hashFingerprint(source || 'default')}`;
+  return `nosignal:${hashFingerprint(`${method}|${url}` || 'default')}`;
 }
 
-function getClientId(req: NextApiRequest): string {
+function getClientId(req: NextApiRequest, res: NextApiResponse): string {
   const headers = req.headers ?? {};
   if (shouldTrustProxyHeaders()) {
     const forwarded = getSingleHeader(headers['x-forwarded-for']);
@@ -64,6 +131,14 @@ function getClientId(req: NextApiRequest): string {
   const fingerprint = getFallbackFingerprint(req);
   if (fingerprint) return fingerprint;
 
+  const existingClientId = getCookieClientId(req);
+  if (existingClientId) {
+    return `cid:${existingClientId}`;
+  }
+
+  const issuedClientId = createClientId();
+  setCookieClientId(res, issuedClientId);
+
   return getDeterministicNoSignalId(req);
 }
 
@@ -81,7 +156,7 @@ export function consumeRateLimit(
   if (!shouldEnforceInCurrentEnv()) return true;
 
   const now = Date.now();
-  const key = `${scope}:${getClientId(req)}`;
+  const key = `${scope}:${getClientId(req, res)}`;
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {

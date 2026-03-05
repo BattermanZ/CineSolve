@@ -10,12 +10,15 @@ function createReq(headers: Record<string, string>, remoteAddress?: string): Nex
 }
 
 function createRes() {
-  const store: Record<string, string> = {};
+  const store: Record<string, string | string[]> = {};
   const res = {
     statusCode: 200,
     body: null as unknown,
-    setHeader(name: string, value: string) {
+    setHeader(name: string, value: string | string[]) {
       store[name.toLowerCase()] = value;
+    },
+    getHeader(name: string) {
+      return store[name.toLowerCase()];
     },
     status(code: number) {
       this.statusCode = code;
@@ -36,6 +39,17 @@ describe('newsletter rate-limit client identity', () => {
     process.env.NODE_ENV = 'test';
     process.env.NEWSLETTER_RATE_LIMIT_ENFORCE_TEST = '1';
     delete process.env.NEWSLETTER_TRUST_PROXY_HEADERS;
+  });
+
+  it('does not allow host header rotation to evade no-signal throttling', () => {
+    const reqA = createReq({ host: 'a.local' });
+    const reqB = createReq({ host: 'b.local' });
+    const first = createRes();
+    const second = createRes();
+
+    expect(consumeRateLimit(reqA, first.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(true);
+    expect(consumeRateLimit(reqB, second.res, 'scope', { windowMs: 60_000, max: 1 })).toBe(false);
+    expect(second.res.statusCode).toBe(429);
   });
 
   it('ignores untrusted x-forwarded-for and keys by socket address', () => {
