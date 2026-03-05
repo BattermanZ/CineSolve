@@ -3,6 +3,7 @@ import { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { fetchNewsletters } from '@/lib/archive';
 import { logger } from '@/lib/logger';
+import { requirePageAuth } from '@/lib/page-auth';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import {
@@ -27,6 +28,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import LogoutIcon from '@mui/icons-material/Logout';
 
 interface Newsletter {
   id: string;
@@ -108,6 +110,14 @@ export default function ArchivePage({ newsletters: initialNewsletters, paginatio
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.href = '/login';
+    }
+  };
+
   return (
     <>
       <Head>
@@ -154,10 +164,25 @@ export default function ArchivePage({ newsletters: initialNewsletters, paginatio
               />
             </Stack>
 
-            <Link href="/" passHref>
+            <Stack direction="row" gap={1}>
+              <Link href="/" passHref>
+                <Button
+                  variant="contained"
+                  startIcon={<ArrowBackIcon />}
+                  sx={{
+                    backgroundImage: 'none',
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
+                  }}
+                >
+                  Back to Builder
+                </Button>
+              </Link>
               <Button
                 variant="contained"
-                startIcon={<ArrowBackIcon />}
+                startIcon={<LogoutIcon />}
+                onClick={handleLogout}
                 sx={{
                   backgroundImage: 'none',
                   backgroundColor: 'rgba(255,255,255,0.14)',
@@ -165,9 +190,9 @@ export default function ArchivePage({ newsletters: initialNewsletters, paginatio
                   '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
                 }}
               >
-                Back to Builder
+                Logout
               </Button>
-            </Link>
+            </Stack>
           </Stack>
 
           <Stack spacing={1} sx={{ mt: { xs: 2.5, sm: 4 } }}>
@@ -371,9 +396,12 @@ export default function ArchivePage({ newsletters: initialNewsletters, paginatio
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ query }) => {
+export const getServerSideProps: GetServerSideProps = async (context) => {
+  const authResult = requirePageAuth(context);
+  if (authResult) return authResult;
+
   try {
-    const page = Number(query.page) || 1;
+    const page = Number(context.query.page) || 1;
     const { newsletters, pagination } = await fetchNewsletters(page);
 
     return {

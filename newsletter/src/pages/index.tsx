@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
+import type { GetServerSideProps } from 'next';
 import {
   Alert,
   Box,
@@ -30,6 +31,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import Link from 'next/link';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { formatDistanceToNow } from 'date-fns';
 import {
   getSelectedMovies,
@@ -41,6 +43,7 @@ import {
   type SeenById,
   type SelectionById,
 } from '@/lib/selection';
+import { requirePageAuth } from '@/lib/page-auth';
 
 interface HomeProps {
   movies?: NotionMovie[];
@@ -314,6 +317,14 @@ export default function Home({ movies }: HomeProps) {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.href = '/login';
+    }
+  };
+
   return (
     <>
       <Head>
@@ -359,10 +370,25 @@ export default function Home({ movies }: HomeProps) {
               />
             </Stack>
 
-            <Link href="/archive" passHref>
+            <Stack direction="row" gap={1}>
+              <Link href="/archive" passHref>
+                <Button
+                  variant="contained"
+                  startIcon={<ArchiveIcon />}
+                  sx={{
+                    backgroundImage: 'none',
+                    backgroundColor: 'rgba(255,255,255,0.14)',
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
+                  }}
+                >
+                  Archive
+                </Button>
+              </Link>
               <Button
                 variant="contained"
-                startIcon={<ArchiveIcon />}
+                startIcon={<LogoutIcon />}
+                onClick={handleLogout}
                 sx={{
                   backgroundImage: 'none',
                   backgroundColor: 'rgba(255,255,255,0.14)',
@@ -370,9 +396,9 @@ export default function Home({ movies }: HomeProps) {
                   '&:hover': { backgroundColor: 'rgba(255,255,255,0.20)' },
                 }}
               >
-                Archive
+                Logout
               </Button>
-            </Link>
+            </Stack>
           </Stack>
 
           <Stack spacing={1} sx={{ mt: { xs: 2.5, sm: 4 } }}>
@@ -652,3 +678,12 @@ export default function Home({ movies }: HomeProps) {
     </>
   );
 }
+
+export const getServerSideProps: GetServerSideProps = async (context) => {
+  const authResult = requirePageAuth(context);
+  if (authResult) return authResult;
+
+  return {
+    props: {},
+  };
+};

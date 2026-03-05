@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start -p 2355",
     "lint": "eslint .",
+    "hash-password": "node scripts/hash-password.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

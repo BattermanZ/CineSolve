@@ -1,4 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import {
+  hasValidSession,
+  isSessionAuthConfigured,
+  isSessionAuthMisconfigured,
+} from './session-auth';
 
 function getExpectedToken(): string | null {
   const raw = process.env.NEWSLETTER_INTERNAL_TOKEN;
@@ -39,7 +44,7 @@ function getExpectedOrigins(req: NextApiRequest): string[] {
   return [...new Set(protos.map((proto) => `${proto}://${host}`))];
 }
 
-function isSameOrigin(req: NextApiRequest): boolean {
+export function isSameOriginRequest(req: NextApiRequest): boolean {
   const headers = req.headers ?? {};
   const originHeader = headers.origin;
   if (!originHeader) return true; // non-browser clients/tests
@@ -78,18 +83,19 @@ function isSameOriginBrowserRequest(req: NextApiRequest, sameOrigin: boolean): b
 }
 
 function getProvidedToken(req: NextApiRequest): string | null {
-  const header = req.headers['x-internal-token'];
+  const headers = req.headers ?? {};
+  const header = headers['x-internal-token'];
   const value = Array.isArray(header) ? header[0] : header;
   if (value) return value;
 
-  const authHeader = req.headers.authorization;
+  const authHeader = headers.authorization;
   if (!authHeader) return null;
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   return match?.[1] ?? null;
 }
 
 export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse): boolean {
-  const sameOrigin = isSameOrigin(req);
+  const sameOrigin = isSameOriginRequest(req);
 
   // Basic CSRF-style protection for browser requests.
   // This is "free" hardening for a local/internal app and doesn't require client changes.
@@ -98,17 +104,32 @@ export function requireInternalAccess(req: NextApiRequest, res: NextApiResponse)
     return false;
   }
 
+  const sessionConfigured = isSessionAuthConfigured();
+  if (sessionConfigured && hasValidSession(req)) {
+    return true;
+  }
+
   const expected = getExpectedToken();
+  const provided = getProvidedToken(req);
+  if (expected && provided === expected) {
+    return true;
+  }
+
+  if (isSessionAuthMisconfigured()) {
+    res.status(503).json({ error: 'Server misconfigured: session auth secret is required' });
+    return false;
+  }
+
+  if (sessionConfigured) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return false;
+  }
+
   if (!expected) {
     if (process.env.NODE_ENV === 'production') {
       res.status(503).json({ error: 'Server misconfigured: internal token is required' });
       return false;
     }
-    return true;
-  }
-
-  const provided = getProvidedToken(req);
-  if (provided && provided === expected) {
     return true;
   }
 

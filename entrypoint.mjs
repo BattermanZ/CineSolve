@@ -138,6 +138,8 @@ async function main() {
   requireEnv('NOTION_DATABASE_ID');
   requireEnv('NOTION_API_KEY');
   requireEnv('NEWSLETTER_API_KEY');
+  requireEnv('NEWSLETTER_ADMIN_PASSWORD_HASH');
+  requireEnv('NEWSLETTER_SESSION_SECRET');
 
   process.env.LISTMONK_API_URL = process.env.LISTMONK_API_URL || 'http://localhost:9100/api';
   requireEnv('LISTMONK_API_USER');

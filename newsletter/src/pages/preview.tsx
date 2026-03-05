@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import type { GetServerSideProps } from 'next';
 import { CircularProgress, Box, Button, Snackbar, Alert } from '@mui/material';
 import { logger } from '@/lib/logger';
+import { requirePageAuth } from '@/lib/page-auth';
 
 export default function Preview() {
   const [loading, setLoading] = useState(true);
@@ -113,6 +115,14 @@ export default function Preview() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.href = '/login';
+    }
+  };
+
   if (loading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
@@ -124,6 +134,14 @@ export default function Preview() {
   return (
     <>
       <Box mb={4} display="flex" justifyContent="center">
+        <Button
+          variant="outlined"
+          color="inherit"
+          onClick={handleLogout}
+          sx={{ position: 'fixed', top: 20, left: 20, zIndex: 1000 }}
+        >
+          Logout
+        </Button>
         <Button
           variant="contained"
           color="primary"
@@ -184,3 +202,12 @@ export default function Preview() {
     </>
   );
 } 
+
+export const getServerSideProps: GetServerSideProps = async (context) => {
+  const authResult = requirePageAuth(context);
+  if (authResult) return authResult;
+
+  return {
+    props: {},
+  };
+};

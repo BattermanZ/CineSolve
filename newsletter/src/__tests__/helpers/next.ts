@@ -17,16 +17,20 @@ export function createMockReq(partial: Partial<NextApiRequest>): NextApiRequest 
 }
 
 export function createMockRes() {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string | string[]> = {};
   let statusCode = 200;
   let jsonBody: JsonValue | undefined;
   let sentBody: unknown;
 
   const res: Partial<NextApiResponse> = {};
 
-  res.setHeader = (name: string, value: string) => {
+  res.setHeader = (name: string, value: string | string[]) => {
     headers[name.toLowerCase()] = value;
     return res as NextApiResponse;
+  };
+
+  res.getHeader = (name: string) => {
+    return headers[name.toLowerCase()];
   };
 
   res.status = (code: number) => {
@@ -55,7 +59,7 @@ export function createMockRes() {
     get sentBody() {
       return sentBody;
     },
-    get headers() {
+    get headers(): Record<string, string | string[]> {
       return { ...headers };
     },
   };
