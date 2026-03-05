@@ -96,15 +96,19 @@ describe('proxy middleware', () => {
     expect(limitMock).toHaveBeenCalledWith('203.0.113.10:/api/newsletters/[id]');
   });
 
-  it('uses unknown client key when proxy headers are not trusted', async () => {
+  it('uses fingerprint client key when proxy headers are not trusted', async () => {
     await proxy(
       req('http://localhost:2356/api/newsletters/n123', {
         method: 'DELETE',
-        headers: { 'x-forwarded-for': '203.0.113.10' },
+        headers: {
+          'x-forwarded-for': '203.0.113.10',
+          'user-agent': 'vitest-client',
+          'accept-language': 'en-US',
+        },
       })
     );
 
-    expect(limitMock).toHaveBeenCalledWith('unknown:/api/newsletters/[id]');
+    expect(limitMock).toHaveBeenCalledWith(expect.stringMatching(/^fp:[0-9a-f]+:\/api\/newsletters\/\[id\]$/));
   });
 
   it('returns 503 when rate limiter throws and fail-open is disabled', async () => {

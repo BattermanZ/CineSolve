@@ -4,11 +4,39 @@ import { logger } from '@/lib/logger';
 import { validateApiKey } from '@/lib/auth';
 import { withRouteContext } from '@/lib/route-context';
 import { hashApiKey } from '@/lib/api-key';
+import crypto from 'crypto';
 
 export const runtime = 'nodejs';
 
+function validateSetupToken(request: NextRequest): NextResponse | null {
+  const expected = process.env.SETUP_TOKEN;
+  if (!expected) {
+    logger.error('SETUP_TOKEN is not configured');
+    return NextResponse.json({ error: 'Setup token not configured' }, { status: 500 });
+  }
+
+  const provided = request.headers.get('x-setup-token');
+  if (!provided) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (provided.length !== expected.length) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const isValid = crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+  if (!isValid) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  return null;
+}
+
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async () => {
+    const setupTokenError = validateSetupToken(request);
+    if (setupTokenError) return setupTokenError;
+
     // Validate API key (this endpoint mutates DB state)
     const authError = await validateApiKey(request, { allowBootstrapEnvKey: true });
     if (authError) return authError;

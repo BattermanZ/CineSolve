@@ -144,6 +144,7 @@ Ensures an `ApiKey` record exists in the database for `NEWSLETTER_API_KEY`.
 
 Auth:
 - Requires `x-api-key` header equal to server env `NEWSLETTER_API_KEY`.
+- Requires `x-setup-token` header equal to server env `SETUP_TOKEN`.
 
 Implementation:
 - `cinesolve-watch/app/api/setup/route.ts`

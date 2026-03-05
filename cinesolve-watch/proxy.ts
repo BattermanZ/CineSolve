@@ -25,7 +25,7 @@ function getOrCreateRequestId(request: NextRequest): string {
 
 function getClientIp(request: NextRequest): string {
   if (!shouldTrustProxyHeaders()) {
-    return 'unknown';
+    return '';
   }
 
   const forwarded = request.headers.get('x-forwarded-for');
@@ -38,7 +38,35 @@ function getClientIp(request: NextRequest): string {
     return realIp;
   }
 
-  return 'unknown';
+  return '';
+}
+
+function hashFingerprint(value: string): string {
+  let hash = 5381;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 33) ^ value.charCodeAt(i);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+function getFallbackClientFingerprint(request: NextRequest): string {
+  const ua = request.headers.get('user-agent') || '';
+  const lang = request.headers.get('accept-language') || '';
+  const secChUa = request.headers.get('sec-ch-ua') || '';
+  const secChPlatform = request.headers.get('sec-ch-ua-platform') || '';
+  const fingerprintSource = `${ua}|${lang}|${secChUa}|${secChPlatform}`.trim();
+
+  if (!fingerprintSource) {
+    return 'unknown';
+  }
+
+  return `fp:${hashFingerprint(fingerprintSource)}`;
+}
+
+function getRateLimitClientKey(request: NextRequest): string {
+  const ip = getClientIp(request);
+  if (ip) return ip;
+  return getFallbackClientFingerprint(request);
 }
 
 function isProtectedApiPath(pathname: string): boolean {
@@ -82,14 +110,14 @@ export async function proxy(request: NextRequest) {
   // Apply rate limiting to API routes
   if (request.nextUrl.pathname.startsWith('/api')) {
     try {
-      const ip = getClientIp(request);
+      const clientKey = getRateLimitClientKey(request);
       const rateLimitPath = normalizeRateLimitPath(request.nextUrl.pathname);
-      const { success, limit: rateLimit, reset, remaining } = await limit(`${ip}:${rateLimitPath}`);
+      const { success, limit: rateLimit, reset, remaining } = await limit(`${clientKey}:${rateLimitPath}`);
       
       if (!success) {
         logger.warn('Rate limit exceeded', {
           requestId,
-          ip,
+          clientKey,
           path: request.nextUrl.pathname,
           rateLimitPath,
           limit: rateLimit,
@@ -109,7 +137,7 @@ export async function proxy(request: NextRequest) {
     } catch (error) {
       logger.error('Rate limiting error', {
         requestId,
-        ip: getClientIp(request),
+        clientKey: getRateLimitClientKey(request),
         path: request.nextUrl.pathname,
         error: error instanceof Error ? error.message : String(error),
         failOpen: shouldFailOpenOnRateLimitError(),
@@ -200,7 +228,7 @@ export async function proxy(request: NextRequest) {
       logger.warn('Suspicious request detected', {
         requestId,
         path: pathname,
-        ip: getClientIp(request),
+        clientKey: getRateLimitClientKey(request),
         userAgent: request.headers.get('user-agent')
       });
     }

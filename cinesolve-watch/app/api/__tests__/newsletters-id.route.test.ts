@@ -109,6 +109,6 @@ describe('api/newsletters/[id] route', () => {
     const response = await DELETE(req('DELETE'), { params: Promise.resolve({ id: 'n1' }) });
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: 'Failed to delete newsletter: db explode' });
+    await expect(response.json()).resolves.toEqual({ error: 'Failed to delete newsletter' });
   });
 });

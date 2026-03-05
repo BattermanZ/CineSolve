@@ -37,6 +37,13 @@ async function loadRoute() {
 }
 
 describe('GET /api/setup', () => {
+  function setupRequest() {
+    return new NextRequest('http://localhost:2356/api/setup', {
+      method: 'GET',
+      headers: { 'x-setup-token': 'setup-secret' },
+    });
+  }
+
   beforeEach(() => {
     validateApiKeyMock.mockReset();
     prismaMock.apiKey.findFirst.mockReset();
@@ -45,7 +52,31 @@ describe('GET /api/setup', () => {
     prismaMock.apiKey.updateMany.mockReset();
     validateApiKeyMock.mockReturnValue(null);
     delete process.env.NEWSLETTER_API_KEY;
+    process.env.SETUP_TOKEN = 'setup-secret';
     process.env.CINESOLVE_API_KEY_PEPPER = 'test-pepper';
+  });
+
+  it('returns 401 when setup token is missing', async () => {
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    const { GET } = await loadRoute();
+
+    const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
+    expect(validateApiKeyMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 when setup token env is missing', async () => {
+    process.env.NEWSLETTER_API_KEY = 'secret';
+    delete process.env.SETUP_TOKEN;
+    const { GET } = await loadRoute();
+
+    const response = await GET(setupRequest());
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({ error: 'Setup token not configured' });
+    expect(validateApiKeyMock).not.toHaveBeenCalled();
   });
 
   it('returns auth response when unauthorized', async () => {
@@ -55,7 +86,7 @@ describe('GET /api/setup', () => {
     );
     const { GET } = await loadRoute();
 
-    const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
+    const response = await GET(setupRequest());
 
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
@@ -64,7 +95,7 @@ describe('GET /api/setup', () => {
   it('returns 500 when NEWSLETTER_API_KEY is missing', async () => {
     const { GET } = await loadRoute();
 
-    const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
+    const response = await GET(setupRequest());
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: 'API key not configured' });
@@ -76,7 +107,7 @@ describe('GET /api/setup', () => {
     prismaMock.apiKey.update.mockResolvedValueOnce({ id: 'k1', isActive: true });
     const { GET } = await loadRoute();
 
-    const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
+    const response = await GET(setupRequest());
 
     expect(prismaMock.apiKey.update).toHaveBeenCalledWith({
       where: { id: 'k1' },
@@ -107,7 +138,7 @@ describe('GET /api/setup', () => {
     prismaMock.apiKey.create.mockResolvedValueOnce({ id: 'k2' });
     const { GET } = await loadRoute();
 
-    const response = await GET(new NextRequest('http://localhost:2356/api/setup', { method: 'GET' }));
+    const response = await GET(setupRequest());
 
     expect(prismaMock.apiKey.create).toHaveBeenCalledWith({
       data: {

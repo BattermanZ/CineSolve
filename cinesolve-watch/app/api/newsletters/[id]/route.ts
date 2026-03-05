@@ -72,10 +72,7 @@ export async function DELETE(
         id,
         stack: error instanceof Error ? error.stack : undefined,
       });
-      return NextResponse.json(
-        { error: `Failed to delete newsletter: ${errorMessage}` },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: 'Failed to delete newsletter' }, { status: 500 });
     }
   });
 } 
