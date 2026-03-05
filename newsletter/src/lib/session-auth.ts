@@ -21,6 +21,20 @@ function getSessionSecret(): string | null {
   return raw ? raw.trim() : null;
 }
 
+function shouldUseSecureSessionCookie(): boolean {
+  const configured = process.env.NEWSLETTER_SESSION_COOKIE_SECURE;
+  if (!configured) {
+    return process.env.NODE_ENV === 'production';
+  }
+
+  const normalized = configured.trim().toLowerCase();
+  if (!normalized) {
+    return process.env.NODE_ENV === 'production';
+  }
+
+  return normalized === '1' || normalized === 'true';
+}
+
 export function isPasswordAuthEnabled(): boolean {
   return Boolean(getAdminPasswordHash());
 }
@@ -112,7 +126,7 @@ export function issueSessionCookie(res: NextApiResponse): void {
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    process.env.NODE_ENV === 'production' ? 'Secure' : null,
+    shouldUseSecureSessionCookie() ? 'Secure' : null,
   ]
     .filter(Boolean)
     .join('; ');
@@ -148,7 +162,7 @@ export function clearSessionCookie(res: NextApiResponse): void {
     'HttpOnly',
     'SameSite=Lax',
     'Max-Age=0',
-    process.env.NODE_ENV === 'production' ? 'Secure' : null,
+    shouldUseSecureSessionCookie() ? 'Secure' : null,
   ]
     .filter(Boolean)
     .join('; ');
