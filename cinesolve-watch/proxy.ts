@@ -74,7 +74,12 @@ function parseCookieHeader(cookieHeader: string | null): Record<string, string> 
     .reduce((acc, part) => {
       const [name, ...rest] = part.split('=');
       if (!name || rest.length === 0) return acc;
-      acc[name] = decodeURIComponent(rest.join('='));
+      const rawValue = rest.join('=');
+      try {
+        acc[name] = decodeURIComponent(rawValue);
+      } catch {
+        acc[name] = rawValue;
+      }
       return acc;
     }, {} as Record<string, string>);
 }

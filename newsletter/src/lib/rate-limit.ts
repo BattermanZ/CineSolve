@@ -7,17 +7,52 @@ type Bucket = {
 
 const buckets = new Map<string, Bucket>();
 
+function shouldTrustProxyHeaders(): boolean {
+  return process.env.NEWSLETTER_TRUST_PROXY_HEADERS === '1';
+}
+
+function getSingleHeader(value: string | string[] | undefined): string | null {
+  if (!value) return null;
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+function hashFingerprint(value: string): string {
+  let hash = 5381;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 33) ^ value.charCodeAt(i);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+function getFallbackFingerprint(req: NextApiRequest): string {
+  const ua = getSingleHeader(req.headers?.['user-agent']) || '';
+  const lang = getSingleHeader(req.headers?.['accept-language']) || '';
+  const secChUa = getSingleHeader(req.headers?.['sec-ch-ua']) || '';
+  const secChPlatform = getSingleHeader(req.headers?.['sec-ch-ua-platform']) || '';
+  const source = `${ua}|${lang}|${secChUa}|${secChPlatform}`.trim();
+  if (!source) return 'unknown';
+  return `fp:${hashFingerprint(source)}`;
+}
+
 function getClientId(req: NextApiRequest): string {
   const headers = req.headers ?? {};
-  const forwarded = headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0]?.trim() || 'unknown';
+  if (shouldTrustProxyHeaders()) {
+    const forwarded = getSingleHeader(headers['x-forwarded-for']);
+    if (forwarded && forwarded.trim()) {
+      return forwarded.split(',')[0]?.trim() || 'unknown';
+    }
+    const realIp = getSingleHeader(headers['x-real-ip']);
+    if (realIp && realIp.trim()) {
+      return realIp.trim();
+    }
   }
-  const realIp = headers['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
+
+  const socketIp = req.socket?.remoteAddress?.trim();
+  if (socketIp) {
+    return socketIp;
   }
-  return 'unknown';
+
+  return getFallbackFingerprint(req);
 }
 
 function shouldEnforceInCurrentEnv(): boolean {

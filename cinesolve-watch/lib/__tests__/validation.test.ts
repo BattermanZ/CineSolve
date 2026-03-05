@@ -9,7 +9,7 @@ vi.mock('../logger', () => ({
   },
 }));
 
-import { apiKeySchema, newsletterSchema, validateImdbId } from '../validation';
+import { apiKeySchema, newsletterSchema, validateImdbId, validateNewsletterHtml } from '../validation';
 
 if (!(globalThis as any).DOMParser) {
   (globalThis as any).DOMParser = XmlDomParser;
@@ -99,6 +99,36 @@ describe('newsletterSchema', () => {
     });
 
     expect(parsed.success).toBe(false);
+  });
+
+  it('rejects svg payloads with xlink:href javascript vectors', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<svg><a xlink:href="javascript:alert(1)">x</a></svg>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it('rejects srcdoc attributes', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe('validateNewsletterHtml', () => {
+  it('accepts safe relative URLs', () => {
+    expect(validateNewsletterHtml('<div><a href="/newsletters/123">Read</a></div>')).toBe(true);
+  });
+
+  it('rejects unsafe URL attributes beyond href/src', () => {
+    expect(validateNewsletterHtml('<div><a xlink:href="javascript:alert(1)">x</a></div>')).toBe(false);
   });
 });
 

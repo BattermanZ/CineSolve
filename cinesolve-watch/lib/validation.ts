@@ -36,12 +36,32 @@ export const apiKeySchema = z.object({
 
 // Accept newsletter HTML broadly, but block known active-content vectors.
 const DISALLOWED_TAGS = new Set([
-  'script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select'
+  'script',
+  'iframe',
+  'object',
+  'embed',
+  'form',
+  'input',
+  'button',
+  'textarea',
+  'select',
+  'svg',
+  'math',
+  'style',
+  'base',
+  'link',
+  'meta',
+  'template',
+  'frame',
+  'frameset',
+  'applet',
 ]);
 
 const ALLOWED_PROTOCOLS = new Set([
   'http:', 'https:', 'mailto:', 'tel:'
 ]);
+
+const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'poster', 'xlink:href']);
 
 type HtmlParser = {
   parseFromString: (input: string, mimeType: DOMParserSupportedType) => Document;
@@ -70,6 +90,26 @@ function validateHtml(html: string): boolean {
   }
 }
 
+export function validateNewsletterHtml(html: string): boolean {
+  return validateHtml(html);
+}
+
+function isAllowedUrlValue(rawValue: string): boolean {
+  const value = rawValue.trim();
+  if (!value) return false;
+  if (/[\u0000-\u001F\u007F]/.test(value)) return false;
+  if (value.startsWith('#')) return true;
+  if (value.startsWith('//')) return true;
+  if (value.startsWith('/') || value.startsWith('./') || value.startsWith('../')) return true;
+
+  const explicitSchemeMatch = value.match(/^([a-zA-Z][a-zA-Z\d+\-.]*):/);
+  if (!explicitSchemeMatch) {
+    return true;
+  }
+
+  return ALLOWED_PROTOCOLS.has(explicitSchemeMatch[1].toLowerCase() + ':');
+}
+
 function validateNode(node: Node) {
   if (node.nodeType === 1) { // ELEMENT_NODE
     const element = node as Element;
@@ -90,12 +130,11 @@ function validateNode(node: Node) {
         throw new Error(`Disallowed attribute: ${attrName} on ${tagName}`);
       }
 
-      if (attrName === 'href' || attrName === 'src') {
-        const url = attr.value.toLowerCase();
-        const protocol = url.split(':')[0] + ':';
-        if (!ALLOWED_PROTOCOLS.has(protocol)) {
-          logger.warn('Disallowed URL protocol:', { protocol, url });
-          throw new Error(`Disallowed URL protocol: ${protocol}`);
+      if (URL_ATTRIBUTES.has(attrName)) {
+        const url = attr.value;
+        if (!isAllowedUrlValue(url)) {
+          logger.warn('Disallowed URL value in attribute', { attribute: attrName, url });
+          throw new Error(`Disallowed URL in attribute: ${attrName}`);
         }
       }
 
@@ -105,6 +144,11 @@ function validateNode(node: Node) {
       ) {
         logger.warn('Disallowed CSS content found:', { tag: tagName });
         throw new Error(`Disallowed CSS content on ${tagName}`);
+      }
+
+      if (attrName === 'srcdoc') {
+        logger.warn('Disallowed srcdoc attribute found:', { tag: tagName });
+        throw new Error(`Disallowed attribute: srcdoc on ${tagName}`);
       }
     }
   }

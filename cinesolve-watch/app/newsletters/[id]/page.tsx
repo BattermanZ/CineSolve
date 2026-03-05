@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { validateNewsletterHtml } from '@/lib/validation';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   try {
@@ -137,8 +138,14 @@ export default async function NewsletterPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
+  const rawHtml = newsletter.html || '';
+  if (rawHtml && !validateNewsletterHtml(rawHtml)) {
+    logger.warn('Blocked unsafe newsletter HTML during render', { newsletterId: id });
+    return <NewsletterErrorFallback />;
+  }
+
   // Transform the HTML layout before removing share section
-  let transformedHtml = newsletter.html ? transformMovieLayout(newsletter.html) : '';
+  let transformedHtml = rawHtml ? transformMovieLayout(rawHtml) : '';
   transformedHtml = removeShareSection(transformedHtml);
 
   return (

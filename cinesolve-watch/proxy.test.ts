@@ -145,6 +145,18 @@ describe('proxy middleware', () => {
     expect(response.headers.get('x-request-id')).toBeTruthy();
   });
 
+  it('does not fail when cookie contains invalid percent-encoding', async () => {
+    const response = await proxy(
+      req('http://localhost:2356/api/newsletters', {
+        method: 'GET',
+        headers: { cookie: 'cinesolve_rl_client=%E0%A4%A' },
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(limitMock).toHaveBeenCalled();
+  });
+
   it('sets strict headers in production and logs suspicious probes', async () => {
     process.env.NODE_ENV = 'production';
 
