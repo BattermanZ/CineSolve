@@ -47,10 +47,7 @@ const DISALLOWED_TAGS = new Set([
   'select',
   'svg',
   'math',
-  'style',
   'base',
-  'link',
-  'meta',
   'template',
   'frame',
   'frameset',
@@ -149,6 +146,30 @@ function validateNode(node: Node) {
       if (attrName === 'srcdoc') {
         logger.warn('Disallowed srcdoc attribute found:', { tag: tagName });
         throw new Error(`Disallowed attribute: srcdoc on ${tagName}`);
+      }
+    }
+
+    if (tagName === 'style') {
+      const css = element.textContent || '';
+      if (/expression\s*\(|url\s*\(\s*['"]?\s*javascript:|@import\s+['"]?\s*javascript:/i.test(css)) {
+        logger.warn('Disallowed CSS content found in style tag');
+        throw new Error('Disallowed CSS content in style tag');
+      }
+    }
+
+    if (tagName === 'link') {
+      const rel = (element.getAttribute('rel') || '').trim().toLowerCase();
+      if (rel !== 'stylesheet') {
+        logger.warn('Disallowed link rel value', { rel });
+        throw new Error('Disallowed link rel value');
+      }
+    }
+
+    if (tagName === 'meta') {
+      const httpEquiv = (element.getAttribute('http-equiv') || '').trim().toLowerCase();
+      if (httpEquiv === 'refresh') {
+        logger.warn('Disallowed meta http-equiv refresh');
+        throw new Error('Disallowed meta refresh');
       }
     }
   }

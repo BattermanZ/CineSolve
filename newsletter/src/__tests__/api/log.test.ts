@@ -167,13 +167,21 @@ describe('POST /api/log', () => {
     const handler = await loadHandler();
 
     for (let i = 0; i < 30; i += 1) {
-      const req = createMockReq({ method: 'POST', body: { level: 'info', message: `m${i}` } });
+      const req = createMockReq({
+        method: 'POST',
+        headers: { 'user-agent': 'vitest-log-client' },
+        body: { level: 'info', message: `m${i}` },
+      });
       const r = createMockRes();
       await handler(req, r.res);
       expect(r.statusCode).toBe(200);
     }
 
-    const blockedReq = createMockReq({ method: 'POST', body: { level: 'info', message: 'blocked' } });
+    const blockedReq = createMockReq({
+      method: 'POST',
+      headers: { 'user-agent': 'vitest-log-client' },
+      body: { level: 'info', message: 'blocked' },
+    });
     const blockedRes = createMockRes();
     await handler(blockedReq, blockedRes.res);
 

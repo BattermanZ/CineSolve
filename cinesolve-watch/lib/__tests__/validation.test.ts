@@ -120,6 +120,36 @@ describe('newsletterSchema', () => {
 
     expect(parsed.success).toBe(false);
   });
+
+  it('accepts generated newsletter head markup with meta/link/style', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve - Head Markup',
+      html: `
+        <!doctype html>
+        <html>
+          <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <link href="https://fonts.googleapis.com/css2?family=Italiana&amp;display=swap" rel="stylesheet" />
+            <style>@media only screen and (max-width: 480px) { .content { padding: 16px !important; } }</style>
+          </head>
+          <body><div class="content">ok</div></body>
+        </html>
+      `,
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it('rejects meta refresh', () => {
+    const parsed = newsletterSchema.safeParse({
+      title: 'CineSolve',
+      html: '<meta http-equiv="refresh" content="0;url=https://evil.example" />',
+      sentAt: '2026-03-02T10:00:00.000Z',
+    });
+
+    expect(parsed.success).toBe(false);
+  });
 });
 
 describe('validateNewsletterHtml', () => {

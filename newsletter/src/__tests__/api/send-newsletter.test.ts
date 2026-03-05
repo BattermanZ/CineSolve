@@ -284,6 +284,7 @@ describe('POST /api/send-newsletter', () => {
     for (let i = 0; i < 6; i += 1) {
       const req = createMockReq({
         method: 'POST',
+        headers: { 'user-agent': 'vitest-send-client' },
         body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
       });
       const r = createMockRes();
@@ -293,6 +294,7 @@ describe('POST /api/send-newsletter', () => {
 
     const blockedReq = createMockReq({
       method: 'POST',
+      headers: { 'user-agent': 'vitest-send-client' },
       body: { introduction: 'Hi', movies: [], subject: 'CineSolve - Subject' },
     });
     const blockedRes = createMockRes();

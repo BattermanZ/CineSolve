@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import crypto from 'crypto';
 
 type Bucket = {
   count: number;
@@ -24,14 +25,23 @@ function hashFingerprint(value: string): string {
   return (hash >>> 0).toString(16);
 }
 
-function getFallbackFingerprint(req: NextApiRequest): string {
-  const ua = getSingleHeader(req.headers?.['user-agent']) || '';
-  const lang = getSingleHeader(req.headers?.['accept-language']) || '';
-  const secChUa = getSingleHeader(req.headers?.['sec-ch-ua']) || '';
-  const secChPlatform = getSingleHeader(req.headers?.['sec-ch-ua-platform']) || '';
-  const source = `${ua}|${lang}|${secChUa}|${secChPlatform}`.trim();
-  if (!source) return 'unknown';
-  return `fp:${hashFingerprint(source)}`;
+function getFallbackFingerprint(req: NextApiRequest): string | null {
+  const parts = [
+    (getSingleHeader(req.headers?.['user-agent']) || '').trim(),
+    (getSingleHeader(req.headers?.['accept-language']) || '').trim(),
+    (getSingleHeader(req.headers?.['sec-ch-ua']) || '').trim(),
+    (getSingleHeader(req.headers?.['sec-ch-ua-platform']) || '').trim(),
+  ];
+  if (parts.every((part) => !part)) return null;
+  return `fp:${hashFingerprint(parts.join('|'))}`;
+}
+
+function createEphemeralClientId(): string {
+  try {
+    return `ephemeral:${crypto.randomUUID().replace(/-/g, '')}`;
+  } catch {
+    return `ephemeral:${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+  }
 }
 
 function getClientId(req: NextApiRequest): string {
@@ -52,7 +62,10 @@ function getClientId(req: NextApiRequest): string {
     return socketIp;
   }
 
-  return getFallbackFingerprint(req);
+  const fingerprint = getFallbackFingerprint(req);
+  if (fingerprint) return fingerprint;
+
+  return createEphemeralClientId();
 }
 
 function shouldEnforceInCurrentEnv(): boolean {
