@@ -49,3 +49,6 @@ yarn-error.log*
 # Prisma
 .prisma/
 docker-compose.yml
+
+# CodeGraph local index (machine-local, do not commit)
+.codegraph/
