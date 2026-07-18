@@ -1,8 +1,12 @@
 # CineSolve
 
-A two-app Next.js monorepo for publishing movie/TV newsletters and helping readers find where to watch titles online.
+CineSolve turns a Notion database of movie and TV reviews into a curated email
+newsletter and a public companion site where readers browse the archive,
+subscribe, and find where to stream each title. It runs as two Next.js apps in
+one monorepo: an internal builder for composing and sending issues, and a public
+site for readers.
 
-**Version:** `v2.3.0`
+**Live:** the public site runs at [cine.battercloud.cc](https://cine.battercloud.cc).
 
 ## Overview
 
@@ -30,7 +34,7 @@ CineSolve is split into two applications:
 - Send flow with archive-first strategy and rollback on send failure
 
 ### Watch App (`cinesolve-watch`)
-- Public subscribe form forwarding to Listmonk form endpoint
+- Public subscribe form forwarding to a Listmonk subscription endpoint
 - Public archive index and newsletter detail pages
 - Streaming availability lookup via Movie of the Night API (RapidAPI)
 - 30-day SQLite cache for streaming results
@@ -105,9 +109,10 @@ cd cinesolve-watch && npm run dev
 
 ## Environment Variables
 
-Create a root `.env` (or `.env.local` for local usage) with required values.
+Copy `.env.example` to a root `.env` (or `.env.local` for local usage) and fill
+in real values.
 
-### Required for newsletter flow
+### Required for the newsletter flow
 
 ```env
 NOTION_DATABASE_ID=
@@ -121,14 +126,16 @@ LISTMONK_LIST_ID=
 LISTMONK_FROM_EMAIL=
 ```
 
-### Required for watch flow
+### Required for the watch flow
 
 ```env
 MOVIE_OF_NIGHT_API_KEY=
 SETUP_TOKEN=
+# Public subscribe form: the list UUID from your Listmonk instance's form page
+LISTMONK_LIST_UUID=
 ```
 
-### Optional/shared
+### Optional / shared
 
 ```env
 NEXT_PUBLIC_CINESOLVE_WATCH_URL=http://localhost:2356
@@ -175,7 +182,8 @@ cd cinesolve-watch && npm test
 
 ## Docker / Production
 
-The project includes a multi-stage `Dockerfile` that builds both apps and runs them in one distroless container.
+The project includes a multi-stage `Dockerfile` that builds both apps and runs
+them in one distroless container.
 
 Container startup (`entrypoint.mjs`) does:
 1. Load `/app/.env` (if present)
@@ -203,4 +211,4 @@ See `@docs/`:
 
 ## License
 
-GNU Affero General Public License (AGPL).
+GNU Affero General Public License v3.0 (AGPL-3.0). See `LICENSE`.

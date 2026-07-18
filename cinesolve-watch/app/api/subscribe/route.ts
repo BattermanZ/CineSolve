@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
         body: new URLSearchParams({
           email: email.toString(),
           name: name?.toString() || '',
-          l: '2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad',
+          l: process.env.LISTMONK_LIST_UUID || '',
         }),
         signal: controller.signal,
       }).finally(() => {

@@ -143,12 +143,6 @@ export default function SubscribePage() {
                 />
               </div>
 
-              <input
-                type="hidden"
-                name="l"
-                value="2bcff54d-b7cf-4431-bdbf-0a5d7e0fb8ad"
-              />
-
               {error && (
                 <div className="text-sm text-red-600 text-center">
                   {error}
