@@ -19,7 +19,7 @@ vi.mock('./lib/logger', () => ({
 
 import { proxy } from './proxy';
 
-function req(url: string, init?: RequestInit) {
+function req(url: string, init?: ConstructorParameters<typeof NextRequest>[1]) {
   return new NextRequest(url, init);
 }
 
@@ -29,7 +29,7 @@ describe('proxy middleware', () => {
     loggerMock.warn.mockReset();
     loggerMock.error.mockReset();
     limitMock.mockResolvedValue({ success: true, limit: 60, remaining: 59, reset: 9999999999 });
-    process.env.NODE_ENV = 'test';
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'test';
     delete process.env.CINESOLVE_TRUST_PROXY_HEADERS;
     delete process.env.CINESOLVE_RATE_LIMIT_FAIL_OPEN;
   });
@@ -158,7 +158,7 @@ describe('proxy middleware', () => {
   });
 
   it('sets strict headers in production and logs suspicious probes', async () => {
-    process.env.NODE_ENV = 'production';
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
 
     const response = await proxy(
       req('http://localhost:2356/.env', {

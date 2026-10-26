@@ -144,7 +144,7 @@ describe('api/draft route', () => {
   });
 
   it('DELETE returns success when prisma reports P2025', async () => {
-    const p2025 = new Prisma.PrismaClientKnownRequestError('not found', { code: 'P2025' });
+    const p2025 = new Prisma.PrismaClientKnownRequestError('not found', { code: 'P2025', clientVersion: 'test' });
     prismaMock.draftNewsletter.delete.mockRejectedValueOnce(p2025);
 
     const response = await DELETE(jsonReq('http://localhost:2356/api/draft', 'DELETE'));
