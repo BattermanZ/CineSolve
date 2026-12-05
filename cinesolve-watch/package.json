@@ -1,6 +1,6 @@
 {
   "name": "cinesolve-watch",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "private": true,
   "engines": {
     "node": ">=24.0.0"
@@ -48,6 +48,7 @@
   "overrides": {
     "hono": "4.13.14",
     "@hono/node-server": "1.19.17",
-    "@mrleebo/prisma-ast": "0.14.0"
+    "@mrleebo/prisma-ast": "0.14.0",
+    "effect": "^3.22.1"
   }
 }
